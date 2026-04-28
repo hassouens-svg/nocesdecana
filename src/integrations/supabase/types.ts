@@ -172,6 +172,8 @@ export type Database = {
       gallery_photos: {
         Row: {
           ai_analyzed: boolean
+          ai_confidence: string | null
+          ai_description: string | null
           has_couple: boolean
           id: string
           is_approved: boolean
@@ -182,6 +184,8 @@ export type Database = {
         }
         Insert: {
           ai_analyzed?: boolean
+          ai_confidence?: string | null
+          ai_description?: string | null
           has_couple?: boolean
           id?: string
           is_approved?: boolean
@@ -192,6 +196,8 @@ export type Database = {
         }
         Update: {
           ai_analyzed?: boolean
+          ai_confidence?: string | null
+          ai_description?: string | null
           has_couple?: boolean
           id?: string
           is_approved?: boolean
@@ -254,6 +260,7 @@ export type Database = {
           created_at: string
           id: string
           is_approved: boolean
+          is_pinned: boolean
           message: string
           name: string
           photo_url: string | null
@@ -263,6 +270,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_approved?: boolean
+          is_pinned?: boolean
           message: string
           name: string
           photo_url?: string | null
@@ -272,6 +280,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_approved?: boolean
+          is_pinned?: boolean
           message?: string
           name?: string
           photo_url?: string | null
@@ -486,6 +495,42 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_config: {
+        Row: {
+          cgu_text: string | null
+          id: string
+          maintenance_message: string | null
+          maintenance_mode: boolean | null
+          plan_limits: Json | null
+          privacy_text: string | null
+          signups_enabled: boolean | null
+          support_email: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          cgu_text?: string | null
+          id?: string
+          maintenance_message?: string | null
+          maintenance_mode?: boolean | null
+          plan_limits?: Json | null
+          privacy_text?: string | null
+          signups_enabled?: boolean | null
+          support_email?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          cgu_text?: string | null
+          id?: string
+          maintenance_message?: string | null
+          maintenance_mode?: boolean | null
+          plan_limits?: Json | null
+          privacy_text?: string | null
+          signups_enabled?: boolean | null
+          support_email?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       tasks: {
         Row: {
           assigned_to: string | null
@@ -605,6 +650,10 @@ export type Database = {
           email: string
           font_pair: string | null
           id: string
+          is_suspended: boolean
+          notify_photo: boolean
+          notify_rsvp: boolean
+          notify_tasks: boolean
           page_password: string | null
           partner1_name: string
           partner2_name: string
@@ -635,6 +684,10 @@ export type Database = {
           email: string
           font_pair?: string | null
           id?: string
+          is_suspended?: boolean
+          notify_photo?: boolean
+          notify_rsvp?: boolean
+          notify_tasks?: boolean
           page_password?: string | null
           partner1_name: string
           partner2_name: string
@@ -665,6 +718,10 @@ export type Database = {
           email?: string
           font_pair?: string | null
           id?: string
+          is_suspended?: boolean
+          notify_photo?: boolean
+          notify_rsvp?: boolean
+          notify_tasks?: boolean
           page_password?: string | null
           partner1_name?: string
           partner2_name?: string

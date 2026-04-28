@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Search, Download, Upload, Trash2, X } from "lucide-react";
+import { Plus, Search, Download, Upload, Trash2, X, Users } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Guests() {
@@ -11,7 +11,7 @@ export default function Guests() {
   const [side, setSide] = useState<string>("p1");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [open, setOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
 
   const load = async () => {
@@ -29,6 +29,10 @@ export default function Guests() {
     return true;
   });
 
+  const sideCounts = {
+    p1: guests.filter(g => g.side === "p1").length,
+    p2: guests.filter(g => g.side === "p2").length,
+  };
   const counts = {
     total: guests.length,
     yes: guests.filter(g => g.rsvp_status === "yes").length,
@@ -46,23 +50,30 @@ export default function Guests() {
   };
 
   const importCSV = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0]; if (!f) return;
-    const text = await f.text();
-    const lines = text.split("\n").slice(1).filter(Boolean);
-    const rows = lines.map(l => {
-      const m = l.match(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g) || [];
-      return m.map(x => x.replace(/^"|"$|,$/g, "").replace(/""/g, '"').trim());
-    });
-    const inserts = rows.map(r => ({
-      wedding_id: wedding.id,
-      first_name: r[0] || "Sans nom",
-      last_name: r[1] || null,
-      email: r[2] || null,
-      phone: r[3] || null,
-      side: r[4] || null,
-    }));
+    const file = e.target.files?.[0]; if (!file) return;
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    if (!lines.length) return;
+    // Detect header
+    const first = lines[0].toLowerCase();
+    const hasHeader = first.includes("prénom") || first.includes("prenom") || first.includes("first") || first.includes("nom");
+    const dataLines = hasHeader ? lines.slice(1) : lines;
+    const inserts = dataLines.map(l => {
+      const cells = l.match(/("(?:[^"]|"")*"|[^,;\t]*)([,;\t]|$)/g) || [];
+      const r = cells.map(x => x.replace(/^"|"$|[,;\t]$/g, "").replace(/""/g, '"').trim());
+      return {
+        wedding_id: wedding.id,
+        first_name: r[0] || "Sans nom",
+        last_name: r[1] || null,
+        email: r[2] || null,
+        phone: r[3] || null,
+        side: r[4]?.toLowerCase().includes("2") ? "p2" : "p1",
+      };
+    }).filter(g => g.first_name && g.first_name !== "Sans nom" || g.last_name);
+    if (!inserts.length) { toast.error("Aucun invité valide trouvé dans le fichier"); return; }
     const { error } = await supabase.from("guests").insert(inserts);
     if (error) toast.error(error.message); else { toast.success(`${inserts.length} invités importés`); load(); }
+    e.target.value = "";
   };
 
   const deleteGuest = async (id: string) => {
@@ -84,7 +95,7 @@ export default function Guests() {
         <div className="flex bg-card border border-border">
           {["p1", "p2"].map(s => (
             <button key={s} onClick={() => setSide(s)} className={`px-4 py-2 text-sm ${side === s ? "bg-gradient-gold text-soft-black" : "hover:bg-secondary"}`}>
-              Côté {s === "p1" ? wedding.partner1_name : wedding.partner2_name}
+              Côté {s === "p1" ? wedding.partner1_name : wedding.partner2_name} <span className="text-[10px] opacity-60 ml-1">({sideCounts[s as 'p1'|'p2']})</span>
             </button>
           ))}
         </div>
@@ -99,11 +110,12 @@ export default function Guests() {
           <option value="no_response">Sans réponse</option>
         </select>
         <label className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 cursor-pointer hover:bg-secondary">
-          <Upload className="w-4 h-4" /> Import
+          <Upload className="w-4 h-4" /> Import CSV
           <input type="file" accept=".csv" hidden onChange={importCSV} />
         </label>
         <button onClick={exportCSV} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 hover:bg-secondary"><Download className="w-4 h-4" /> Export</button>
-        <button onClick={() => { setEditing({ side }); setOpen(true); }} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter</button>
+        <button onClick={() => setBulkOpen(true)} className="px-4 py-2 border border-gold-dark text-gold-dark text-sm flex items-center gap-2 hover:bg-secondary"><Users className="w-4 h-4" /> Ajout en masse</button>
+        <button onClick={() => setEditing({ side })} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter 1</button>
       </div>
 
       <div className="bg-card border border-border overflow-x-auto">
@@ -113,7 +125,7 @@ export default function Guests() {
           </thead>
           <tbody>
             {filtered.map(g => (
-              <tr key={g.id} className="border-t border-border hover:bg-secondary/40 cursor-pointer" onClick={() => { setEditing(g); setOpen(true); }}>
+              <tr key={g.id} className="border-t border-border hover:bg-secondary/40 cursor-pointer" onClick={() => setEditing(g)}>
                 <td className="p-3">{g.first_name}</td>
                 <td className="p-3">{g.last_name}</td>
                 <td className="p-3 text-foreground/70">{g.email}</td>
@@ -124,17 +136,18 @@ export default function Guests() {
                 <td className="p-3"><button onClick={(e) => { e.stopPropagation(); deleteGuest(g.id); }} className="text-foreground/40 hover:text-destructive"><Trash2 className="w-4 h-4" /></button></td>
               </tr>
             ))}
-            {filtered.length === 0 && <tr><td colSpan={8} className="p-12 text-center text-foreground/50">Aucun invité</td></tr>}
+            {filtered.length === 0 && <tr><td colSpan={8} className="p-12 text-center text-foreground/50">Aucun invité — clique sur « Ajout en masse » pour saisir ta liste rapidement</td></tr>}
           </tbody>
         </table>
       </div>
 
-      {open && <GuestDrawer guest={editing} weddingId={wedding.id} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); load(); }} />}
+      {editing && <GuestDrawer guest={editing} weddingId={wedding.id} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
+      {bulkOpen && <BulkAddDrawer weddingId={wedding.id} defaultSide={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} onClose={() => setBulkOpen(false)} onSaved={() => { setBulkOpen(false); load(); }} />}
     </DashboardLayout>
   );
 }
 
-function Stat({ label, value, color = "" }: { label: string; value: number; color?: string }) {
+function Stat({ label, value, color = "" }: any) {
   return (
     <div className="bg-card border border-border p-4">
       <div className="text-xs uppercase tracking-widest text-foreground/60">{label}</div>
@@ -153,6 +166,156 @@ function RsvpBadge({ status }: { status?: string }) {
   return <span className={`text-[10px] uppercase tracking-widest px-2 py-1 ${m.cls}`}>{m.label}</span>;
 }
 
+/* ------------------------------------------------------------------ */
+/*  BULK ADD — Excel-like editable grid                               */
+/* ------------------------------------------------------------------ */
+
+function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, onSaved }: any) {
+  const [step, setStep] = useState<"setup" | "grid">("setup");
+  const [side, setSide] = useState(defaultSide || "p1");
+  const [count, setCount] = useState(20);
+  const [rows, setRows] = useState<any[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  const startGrid = () => {
+    const n = Math.max(1, Math.min(500, count));
+    setRows(Array.from({ length: n }, () => ({ first_name: "", last_name: "", email: "", phone: "", group_type: "" })));
+    setStep("grid");
+  };
+
+  const updateCell = (i: number, k: string, v: string) => {
+    const next = [...rows]; next[i] = { ...next[i], [k]: v }; setRows(next);
+  };
+
+  const handlePaste = (e: React.ClipboardEvent, startRow: number) => {
+    const text = e.clipboardData.getData("text");
+    if (!text.includes("\t") && !text.includes("\n")) return;
+    e.preventDefault();
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    const next = [...rows];
+    lines.forEach((line, idx) => {
+      const cells = line.split(/\t|;/);
+      const i = startRow + idx;
+      if (i >= next.length) next.push({ first_name: "", last_name: "", email: "", phone: "", group_type: "" });
+      next[i] = {
+        first_name: cells[0] || next[i]?.first_name || "",
+        last_name: cells[1] || next[i]?.last_name || "",
+        email: cells[2] || next[i]?.email || "",
+        phone: cells[3] || next[i]?.phone || "",
+        group_type: cells[4] || next[i]?.group_type || "",
+      };
+    });
+    setRows(next);
+  };
+
+  const addRow = () => setRows([...rows, { first_name: "", last_name: "", email: "", phone: "", group_type: "" }]);
+  const removeRow = (i: number) => setRows(rows.filter((_, x) => x !== i));
+
+  const save = async () => {
+    const valid = rows.filter(r => r.first_name?.trim() && r.last_name?.trim());
+    if (!valid.length) { toast.error("Aucune ligne valide. Prénom et nom sont obligatoires."); return; }
+    setSaving(true);
+    const inserts = valid.map(r => ({
+      wedding_id: weddingId,
+      first_name: r.first_name.trim(),
+      last_name: r.last_name.trim(),
+      email: r.email?.trim() || null,
+      phone: r.phone?.trim() || null,
+      group_type: r.group_type?.trim() || null,
+      side,
+    }));
+    const { error } = await supabase.from("guests").insert(inserts);
+    setSaving(false);
+    if (error) toast.error(error.message);
+    else { toast.success(`${inserts.length} invités ajoutés côté ${side === "p1" ? partner1 : partner2}`); onSaved(); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/50" />
+      <div className="relative ml-auto w-full max-w-5xl bg-background h-full overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between p-6 border-b border-border">
+          <div>
+            <h2 className="display text-2xl">Ajout en masse d'invités</h2>
+            <p className="text-xs text-foreground/60 mt-1">Saisis ou colle ta liste depuis Excel — Prénom et Nom sont obligatoires.</p>
+          </div>
+          <button onClick={onClose}><X /></button>
+        </div>
+
+        {step === "setup" && (
+          <div className="p-10 flex-1 flex items-center justify-center">
+            <div className="max-w-md w-full space-y-6">
+              <div>
+                <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Côté</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[["p1", partner1 || "Marié 1"], ["p2", partner2 || "Marié 2"]].map(([v, l]) => (
+                    <button key={v} onClick={() => setSide(v)} className={`py-3 text-sm uppercase tracking-widest ${side === v ? "bg-soft-black text-ivory" : "border border-border bg-card"}`}>{l}</button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Combien d'invités à ajouter ?</label>
+                <input type="number" min={1} max={500} value={count} onChange={e => setCount(Math.max(1, Math.min(500, parseInt(e.target.value) || 1)))}
+                  className="w-full bg-card border border-border py-3 px-4 text-2xl display focus:border-gold-dark focus:outline-none" />
+                <p className="text-xs text-foreground/50 mt-2">Une grille de {count} lignes va s'ouvrir. Tu pourras coller depuis Excel (Ctrl+V).</p>
+              </div>
+              <button onClick={startGrid} className="w-full py-4 bg-soft-black text-ivory text-sm uppercase tracking-widest">Ouvrir la grille</button>
+            </div>
+          </div>
+        )}
+
+        {step === "grid" && (
+          <>
+            <div className="px-6 py-3 bg-secondary/50 text-xs flex flex-wrap gap-4 items-center">
+              <span><strong>{rows.length}</strong> lignes — côté <strong>{side === "p1" ? partner1 : partner2}</strong></span>
+              <span className="text-foreground/60">💡 Tu peux copier-coller depuis Excel (Tab entre les colonnes)</span>
+              <button onClick={addRow} className="ml-auto text-gold-dark hover:underline">+ Ligne</button>
+            </div>
+            <div className="flex-1 overflow-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-secondary sticky top-0">
+                  <tr>
+                    <th className="w-10 p-2 text-foreground/40">#</th>
+                    {["Prénom *", "Nom *", "Email", "Téléphone", "Groupe (famille, amis…)"].map(h => <th key={h} className="text-left p-2 text-xs uppercase tracking-wider">{h}</th>)}
+                    <th className="w-10"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={i} className="border-t border-border">
+                      <td className="text-center text-xs text-foreground/40">{i + 1}</td>
+                      {["first_name", "last_name", "email", "phone", "group_type"].map(k => (
+                        <td key={k} className="p-0 border-l border-border">
+                          <input value={r[k] || ""} onChange={e => updateCell(i, k, e.target.value)} onPaste={e => handlePaste(e, i)}
+                            className="w-full px-2 py-2 bg-transparent focus:bg-secondary/40 focus:outline-none" />
+                        </td>
+                      ))}
+                      <td className="text-center"><button onClick={() => removeRow(i)} className="text-foreground/30 hover:text-destructive"><Trash2 className="w-3 h-3" /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="p-4 border-t border-border flex justify-between items-center">
+              <button onClick={() => setStep("setup")} className="text-sm text-foreground/60">← Recommencer</button>
+              <div className="flex gap-2">
+                <button onClick={onClose} className="px-4 py-2 border border-border text-sm">Annuler</button>
+                <button onClick={save} disabled={saving} className="px-6 py-2 bg-soft-black text-ivory text-sm uppercase tracking-widest disabled:opacity-50">
+                  {saving ? "Enregistrement…" : `Enregistrer ${rows.filter(r => r.first_name && r.last_name).length} invités`}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Single guest drawer                                               */
+/* ------------------------------------------------------------------ */
+
 function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
   const [form, setForm] = useState({
     first_name: guest?.first_name || "",
@@ -163,7 +326,6 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
     group_type: guest?.group_type || "",
     guest_count: guest?.guest_count || 1,
     rsvp_status: guest?.rsvp_status || "no_response",
-    message: guest?.message || "",
   });
   const save = async () => {
     if (!form.first_name) { toast.error("Prénom requis"); return; }
@@ -183,11 +345,11 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
           <button onClick={onClose}><X /></button>
         </div>
         <div className="p-6 space-y-4">
-          {[
-            ["first_name", "Prénom"], ["last_name", "Nom"], ["email", "Email"], ["phone", "Téléphone"], ["group_type", "Groupe"]
-          ].map(([k, l]) => (
-            <Field key={k} label={l}><input value={(form as any)[k]} onChange={e => setForm({ ...form, [k]: e.target.value })} className="input" /></Field>
-          ))}
+          <Field label="Prénom *"><input value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} className="input" /></Field>
+          <Field label="Nom"><input value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} className="input" /></Field>
+          <Field label="Email"><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="input" /></Field>
+          <Field label="Téléphone"><input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className="input" /></Field>
+          <Field label="Groupe"><input value={form.group_type} onChange={e => setForm({ ...form, group_type: e.target.value })} className="input" /></Field>
           <Field label="Côté">
             <select value={form.side} onChange={e => setForm({ ...form, side: e.target.value })} className="input">
               <option value="p1">Marié 1</option><option value="p2">Marié 2</option>
@@ -198,24 +360,15 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
               <option value="no_response">Sans réponse</option><option value="yes">Confirmé</option><option value="no">Refusé</option>
             </select>
           </Field>
-          <Field label="Nombre d'invités">
-            <input type="number" min={1} value={form.guest_count} onChange={e => setForm({ ...form, guest_count: +e.target.value })} className="input" />
-          </Field>
+          <Field label="Nombre d'invités"><input type="number" min={1} value={form.guest_count} onChange={e => setForm({ ...form, guest_count: +e.target.value })} className="input" /></Field>
           <button onClick={save} className="w-full py-3 bg-soft-black text-ivory text-sm tracking-widest uppercase">Enregistrer</button>
         </div>
-        <style>{`.input { @apply w-full bg-card border border-border focus:border-gold-dark py-2 px-3 focus:outline-none; }`}</style>
+        <style>{`.input { width: 100%; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); padding: 0.5rem 0.75rem; outline: none; } .input:focus { border-color: hsl(var(--gold-dark)); }`}</style>
       </div>
     </div>
   );
 }
 
 function Field({ label, children }: any) {
-  return (
-    <div>
-      <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">{label}</label>
-      <div className="[&_input]:w-full [&_input]:bg-card [&_input]:border [&_input]:border-border [&_input]:py-2 [&_input]:px-3 [&_input]:focus:border-gold-dark [&_input]:focus:outline-none [&_select]:w-full [&_select]:bg-card [&_select]:border [&_select]:border-border [&_select]:py-2 [&_select]:px-3">
-        {children}
-      </div>
-    </div>
-  );
+  return <div><label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">{label}</label>{children}</div>;
 }

@@ -35,7 +35,7 @@ export default function AdminWeddings() {
     setRows((weddings || []).map(w => ({ ...w, _guests: guestStats[w.id] || { total: 0, confirmed: 0 }, _budget: budgetStats[w.id] || 0 })));
     setLoading(false);
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => { if (isAdmin) load(); }, [isAdmin]);
 
   const filtered = useMemo(() => rows.filter(r => {
     if (q && !`${r.partner1_name} ${r.partner2_name} ${r.email}`.toLowerCase().includes(q.toLowerCase())) return false;

@@ -51,7 +51,7 @@ export default function AdminDashboard() {
       if (k in buckets) buckets[k]++;
     });
     setSignupSeries(Object.entries(buckets).map(([d, n]) => ({ d, n })));
-  })(); }, []);
+  })(); }, [isAdmin]);
 
   if (!stats) return <AdminLayout title="Vue globale"><Loader2 className="w-5 h-5 animate-spin" /></AdminLayout>;
 

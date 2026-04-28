@@ -168,7 +168,7 @@ function RoomPreview({ shape }: { shape: string }) {
 
 function TableShape({ shape, chairs, guests }: any) {
   const seats = Array.from({ length: chairs }, (_, i) => i + 1);
-  const taken = new Map(guests.map((g: any) => [g.seat_number, g]));
+  const taken = new Map<number, any>((guests as any[]).map((g) => [g.seat_number, g]));
 
   if (shape === "round") {
     const r = 60;
@@ -180,17 +180,16 @@ function TableShape({ shape, chairs, guests }: any) {
           const x = 80 + Math.cos(a) * r - 10;
           const y = 80 + Math.sin(a) * r - 10;
           const g = taken.get(n);
-          return <div key={n} title={g ? `${g.first_name} ${g.last_name}` : `Chaise ${n}`} className={`absolute w-5 h-5 rounded-full text-[9px] flex items-center justify-center ${g ? "bg-gold-dark text-ivory" : "bg-secondary text-foreground/50"}`} style={{ left: x, top: y }}>{n}</div>;
+          return <div key={n} title={g ? `${g.first_name} ${g.last_name || ''}` : `Chaise ${n}`} className={`absolute w-5 h-5 rounded-full text-[9px] flex items-center justify-center ${g ? "bg-gold-dark text-ivory" : "bg-secondary text-foreground/50"}`} style={{ left: x, top: y }}>{n}</div>;
         })}
       </div>
     );
   }
-  // rect / square / u — show as a rectangle with chairs around
   return (
     <div className="grid grid-cols-6 gap-1 text-[9px]">
       {seats.map(n => {
         const g = taken.get(n);
-        return <div key={n} className={`w-7 h-7 flex items-center justify-center ${g ? "bg-gold-dark text-ivory" : "bg-secondary text-foreground/50"}`} title={g ? `${g.first_name} ${g.last_name}` : `Chaise ${n}`}>{n}</div>;
+        return <div key={n} className={`w-7 h-7 flex items-center justify-center ${g ? "bg-gold-dark text-ivory" : "bg-secondary text-foreground/50"}`} title={g ? `${g.first_name} ${g.last_name || ''}` : `Chaise ${n}`}>{n}</div>;
       })}
     </div>
   );

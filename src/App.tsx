@@ -13,6 +13,7 @@ import RsvpPage from "./pages/RsvpPage";
 import RsvpConfirmation from "./pages/RsvpConfirmation";
 import InvitePage from "./pages/InvitePage";
 import PhotoUpload from "./pages/PhotoUpload";
+import TeamMemberPage from "./pages/TeamMemberPage";
 import NotFound from "./pages/NotFound";
 import DashboardHome from "./pages/dashboard/Home";
 import Guests from "./pages/dashboard/Guests";

@@ -650,8 +650,10 @@ export type Database = {
         Row: {
           accommodations: Json | null
           ceremony_address: string | null
+          ceremony_image_url: string | null
           ceremony_location: string | null
           ceremony_time: string | null
+          closing_image_url: string | null
           color_palette_text: string | null
           couple_photo_url: string | null
           created_at: string
@@ -675,6 +677,7 @@ export type Database = {
           primary_color: string | null
           program_items: Json | null
           reception_address: string | null
+          reception_image_url: string | null
           reception_location: string | null
           reception_time: string | null
           room_length: number | null
@@ -683,8 +686,10 @@ export type Database = {
           rsvp_deadline: string | null
           rsvp_questions: Json | null
           secondary_color: string | null
+          section_images: Json
           sections_enabled: Json | null
           slug: string
+          story_image_url: string | null
           story_text: string | null
           template_id: string | null
           user_id: string
@@ -695,8 +700,10 @@ export type Database = {
         Insert: {
           accommodations?: Json | null
           ceremony_address?: string | null
+          ceremony_image_url?: string | null
           ceremony_location?: string | null
           ceremony_time?: string | null
+          closing_image_url?: string | null
           color_palette_text?: string | null
           couple_photo_url?: string | null
           created_at?: string
@@ -720,6 +727,7 @@ export type Database = {
           primary_color?: string | null
           program_items?: Json | null
           reception_address?: string | null
+          reception_image_url?: string | null
           reception_location?: string | null
           reception_time?: string | null
           room_length?: number | null
@@ -728,8 +736,10 @@ export type Database = {
           rsvp_deadline?: string | null
           rsvp_questions?: Json | null
           secondary_color?: string | null
+          section_images?: Json
           sections_enabled?: Json | null
           slug: string
+          story_image_url?: string | null
           story_text?: string | null
           template_id?: string | null
           user_id: string
@@ -740,8 +750,10 @@ export type Database = {
         Update: {
           accommodations?: Json | null
           ceremony_address?: string | null
+          ceremony_image_url?: string | null
           ceremony_location?: string | null
           ceremony_time?: string | null
+          closing_image_url?: string | null
           color_palette_text?: string | null
           couple_photo_url?: string | null
           created_at?: string
@@ -765,6 +777,7 @@ export type Database = {
           primary_color?: string | null
           program_items?: Json | null
           reception_address?: string | null
+          reception_image_url?: string | null
           reception_location?: string | null
           reception_time?: string | null
           room_length?: number | null
@@ -773,8 +786,10 @@ export type Database = {
           rsvp_deadline?: string | null
           rsvp_questions?: Json | null
           secondary_color?: string | null
+          section_images?: Json
           sections_enabled?: Json | null
           slug?: string
+          story_image_url?: string | null
           story_text?: string | null
           template_id?: string | null
           user_id?: string

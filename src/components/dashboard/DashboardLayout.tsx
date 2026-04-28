@@ -25,6 +25,7 @@ const NAV = [
   { to: "/dashboard/cadeaux", icon: Gift, label: "Cadeaux & Dons" },
   { to: "/dashboard/moodboard", icon: Palette, label: "Moodboard" },
   { to: "/dashboard/journal", icon: BookOpen, label: "Journal" },
+  { to: "/dashboard/livre-dor", icon: BookOpen, label: "Livre d'or" },
   { to: "/dashboard/parametres", icon: Settings, label: "Paramètres" },
 ];
 

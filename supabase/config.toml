@@ -1,1 +1,7 @@
 project_id = "tvjeeorrjrngrleypzyn"
+
+[functions.admin-bootstrap]
+verify_jwt = false
+
+[functions.analyze-photo]
+verify_jwt = false

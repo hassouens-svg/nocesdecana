@@ -20,6 +20,7 @@ const SECTIONS = [
 
 const TABS = [
   { id: "design", label: "Design" },
+  { id: "images", label: "Images" },
   { id: "content", label: "Contenu" },
   { id: "program", label: "Programme" },
   { id: "places", label: "Lieux" },

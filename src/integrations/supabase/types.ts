@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      activities: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          type: string
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          type: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          type?: string
+          wedding_id?: string
+        }
+        Relationships: []
+      }
       admins: {
         Row: {
           created_at: string
@@ -82,6 +106,69 @@ export type Database = {
           },
         ]
       }
+      cagnotte: {
+        Row: {
+          created_at: string
+          current_amount: number | null
+          description: string | null
+          goal_amount: number | null
+          iban: string | null
+          id: string
+          payment_url: string | null
+          title: string
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_amount?: number | null
+          description?: string | null
+          goal_amount?: number | null
+          iban?: string | null
+          id?: string
+          payment_url?: string | null
+          title?: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          current_amount?: number | null
+          description?: string | null
+          goal_amount?: number | null
+          iban?: string | null
+          id?: string
+          payment_url?: string | null
+          title?: string
+          wedding_id?: string
+        }
+        Relationships: []
+      }
+      envelope_invites: {
+        Row: {
+          created_at: string
+          id: string
+          message: string | null
+          style: string
+          token: string
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message?: string | null
+          style?: string
+          token?: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string | null
+          style?: string
+          token?: string
+          wedding_id?: string
+        }
+        Relationships: []
+      }
       gallery_photos: {
         Row: {
           ai_analyzed: boolean
@@ -122,6 +209,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      gift_items: {
+        Row: {
+          created_at: string
+          description: string | null
+          external_url: string | null
+          id: string
+          image_url: string | null
+          price: number | null
+          reserved_at: string | null
+          reserved_by_name: string | null
+          title: string
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          external_url?: string | null
+          id?: string
+          image_url?: string | null
+          price?: number | null
+          reserved_at?: string | null
+          reserved_by_name?: string | null
+          title: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          external_url?: string | null
+          id?: string
+          image_url?: string | null
+          price?: number | null
+          reserved_at?: string | null
+          reserved_by_name?: string | null
+          title?: string
+          wedding_id?: string
+        }
+        Relationships: []
       }
       guestbook_entries: {
         Row: {
@@ -229,6 +355,30 @@ export type Database = {
           },
         ]
       }
+      journal_entries: {
+        Row: {
+          author: string
+          content: string
+          created_at: string
+          id: string
+          wedding_id: string
+        }
+        Insert: {
+          author: string
+          content: string
+          created_at?: string
+          id?: string
+          wedding_id: string
+        }
+        Update: {
+          author?: string
+          content?: string
+          created_at?: string
+          id?: string
+          wedding_id?: string
+        }
+        Relationships: []
+      }
       menus: {
         Row: {
           created_at: string
@@ -269,6 +419,72 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      moodboard_items: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          image_url: string
+          liked_by_p1: boolean
+          liked_by_p2: boolean
+          note: string | null
+          wedding_id: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          id?: string
+          image_url: string
+          liked_by_p1?: boolean
+          liked_by_p2?: boolean
+          note?: string | null
+          wedding_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          image_url?: string
+          liked_by_p1?: boolean
+          liked_by_p2?: boolean
+          note?: string | null
+          wedding_id?: string
+        }
+        Relationships: []
+      }
+      plan_tables: {
+        Row: {
+          capacity: number
+          created_at: string
+          id: string
+          name: string
+          position_x: number | null
+          position_y: number | null
+          shape: string
+          wedding_id: string
+        }
+        Insert: {
+          capacity?: number
+          created_at?: string
+          id?: string
+          name: string
+          position_x?: number | null
+          position_y?: number | null
+          shape?: string
+          wedding_id: string
+        }
+        Update: {
+          capacity?: number
+          created_at?: string
+          id?: string
+          name?: string
+          position_x?: number | null
+          position_y?: number | null
+          shape?: string
+          wedding_id?: string
+        }
+        Relationships: []
       }
       tasks: {
         Row: {

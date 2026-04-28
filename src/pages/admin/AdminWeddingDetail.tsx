@@ -30,7 +30,7 @@ export default function AdminWeddingDetail() {
     setWedding(w);
     setData({ guests: guests || [], tasks: tasks || [], budget: budget || [], photos: photos || [] });
   }
-  useEffect(() => { load(); }, [id]);
+  useEffect(() => { if (isAdmin) load(); }, [id, isAdmin]);
 
   async function resetPassword() {
     if (!wedding) return;

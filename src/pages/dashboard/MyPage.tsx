@@ -32,9 +32,32 @@ export default function MyPage() {
   const { wedding, refresh } = useWedding();
   const [f, setF] = useState<any>(null);
   const [tab, setTab] = useState("design");
+  const [previewMode, setPreviewMode] = useState<"site" | "envelope">("site");
+  const [previewKey, setPreviewKey] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [] }); }, [wedding]);
+
+  // Auto-refresh preview iframe when key visual fields change (debounced + auto-saved draft)
+  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}` : "", [f]);
+  useEffect(() => {
+    if (!f || !wedding) return;
+    const handle = setTimeout(async () => {
+      // Persist visual changes silently so the iframe reflects them on reload
+      await supabase.from("weddings").update({
+        template_id: f.template_id,
+        primary_color: f.primary_color,
+        secondary_color: f.secondary_color,
+        font_pair: f.font_pair,
+        hero_image_url: f.hero_image_url || null,
+        envelope_intro_enabled: !!f.envelope_intro_enabled,
+      }).eq("id", wedding.id);
+      setPreviewKey(k => k + 1);
+    }, 700);
+    return () => clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visualKey]);
+
   if (!wedding || !f) return null;
 
   const save = async () => {

@@ -505,6 +505,19 @@ export function PublicTemplate(props: TplProps) {
         </section>
       )}
 
+      {wedding.closing_image_url && (
+        <section className="relative h-[60vh] overflow-hidden">
+          <img src={wedding.closing_image_url} alt="" className="absolute inset-0 w-full h-full object-cover animate-[kenburns_18s_ease-in-out_infinite_alternate]" />
+          <div className="absolute inset-0 bg-black/35" />
+          <div className="relative z-10 h-full flex flex-col items-center justify-center text-white px-6 text-center">
+            <div className="text-[10px] uppercase tracking-[0.6em] mb-4" style={{ color: '#fff', opacity: 0.85 }}>À très bientôt</div>
+            <h2 style={{ fontFamily: headingFont, fontSize: 'clamp(36px, 7vw, 80px)' }} className="leading-tight">{wedding.partner1_name} <span style={{ fontFamily: "'Italiana', serif" }}>&</span> {wedding.partner2_name}</h2>
+            <div className="w-16 h-px my-6 bg-white/70" />
+            <div className="text-sm uppercase tracking-[0.4em] opacity-80 capitalize">{dateFr(wedding.wedding_date)}</div>
+          </div>
+        </section>
+      )}
+
       <FloatingRsvp wedding={wedding} primary={primary} />
       <Footer wedding={wedding} accent={accentReal} headingFont={headingFont} />
     </Wrap>

@@ -12,6 +12,7 @@ import WeddingPage from "./pages/WeddingPage";
 import RsvpPage from "./pages/RsvpPage";
 import RsvpConfirmation from "./pages/RsvpConfirmation";
 import InvitePage from "./pages/InvitePage";
+import PhotoUpload from "./pages/PhotoUpload";
 import NotFound from "./pages/NotFound";
 import DashboardHome from "./pages/dashboard/Home";
 import Guests from "./pages/dashboard/Guests";
@@ -27,6 +28,13 @@ import Journal from "./pages/dashboard/Journal";
 import Gifts from "./pages/dashboard/Gifts";
 import SeatingPlan from "./pages/dashboard/SeatingPlan";
 import Settings from "./pages/dashboard/Settings";
+import Guestbook from "./pages/dashboard/Guestbook";
+import AdminLogin from "./pages/admin/AdminLogin";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminWeddings from "./pages/admin/AdminWeddings";
+import AdminWeddingDetail from "./pages/admin/AdminWeddingDetail";
+import AdminAccounts from "./pages/admin/AdminAccounts";
+import AdminConfig from "./pages/admin/AdminConfig";
 
 const queryClient = new QueryClient();
 
@@ -55,11 +63,19 @@ const App = () => (
           <Route path="/dashboard/cadeaux" element={<Gifts />} />
           <Route path="/dashboard/moodboard" element={<Moodboard />} />
           <Route path="/dashboard/journal" element={<Journal />} />
+          <Route path="/dashboard/livre-dor" element={<Guestbook />} />
           <Route path="/dashboard/parametres" element={<Settings />} />
+          <Route path="/admin/connexion" element={<AdminLogin />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/mariages" element={<AdminWeddings />} />
+          <Route path="/admin/mariages/:id" element={<AdminWeddingDetail />} />
+          <Route path="/admin/comptes" element={<AdminAccounts />} />
+          <Route path="/admin/config" element={<AdminConfig />} />
           <Route path="/invite/:token" element={<InvitePage />} />
           <Route path="/:slug" element={<WeddingPage />} />
           <Route path="/:slug/rsvp" element={<RsvpPage />} />
           <Route path="/:slug/rsvp/confirmation" element={<RsvpConfirmation />} />
+          <Route path="/:slug/photos" element={<PhotoUpload />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

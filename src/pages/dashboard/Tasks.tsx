@@ -41,7 +41,11 @@ export default function Tasks() {
       [1, "Rappel RSVP", "Administratif"], [1, "Briefing prestataires", "Administratif"],
     ];
     const inserts = tpl.map(([m, title, cat]) => ({
-      wedding_id: wedding.id, title, category: cat, status: "todo", priority: "medium",
+      wedding_id: wedding.id as string,
+      title: String(title),
+      category: String(cat),
+      status: "todo",
+      priority: "medium",
       due_date: format(addMonths(d, -(m as number)), "yyyy-MM-dd"),
     }));
     await supabase.from("tasks").insert(inserts);

@@ -11,7 +11,22 @@ import Onboarding from "./pages/Onboarding";
 import WeddingPage from "./pages/WeddingPage";
 import RsvpPage from "./pages/RsvpPage";
 import RsvpConfirmation from "./pages/RsvpConfirmation";
+import InvitePage from "./pages/InvitePage";
 import NotFound from "./pages/NotFound";
+import DashboardHome from "./pages/dashboard/Home";
+import Guests from "./pages/dashboard/Guests";
+import Tasks from "./pages/dashboard/Tasks";
+import Budget from "./pages/dashboard/Budget";
+import Menus from "./pages/dashboard/Menus";
+import Vendors from "./pages/dashboard/Vendors";
+import MyPage from "./pages/dashboard/MyPage";
+import Gallery from "./pages/dashboard/Gallery";
+import Envelope from "./pages/dashboard/Envelope";
+import Moodboard from "./pages/dashboard/Moodboard";
+import Journal from "./pages/dashboard/Journal";
+import Gifts from "./pages/dashboard/Gifts";
+import SeatingPlan from "./pages/dashboard/SeatingPlan";
+import Settings from "./pages/dashboard/Settings";
 
 const queryClient = new QueryClient();
 
@@ -27,6 +42,21 @@ const App = () => (
           <Route path="/connexion" element={<Connexion />} />
           <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
           <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/dashboard" element={<DashboardHome />} />
+          <Route path="/dashboard/invites" element={<Guests />} />
+          <Route path="/dashboard/plan-de-table" element={<SeatingPlan />} />
+          <Route path="/dashboard/taches" element={<Tasks />} />
+          <Route path="/dashboard/budget" element={<Budget />} />
+          <Route path="/dashboard/menus" element={<Menus />} />
+          <Route path="/dashboard/prestataires" element={<Vendors />} />
+          <Route path="/dashboard/ma-page" element={<MyPage />} />
+          <Route path="/dashboard/galerie" element={<Gallery />} />
+          <Route path="/dashboard/enveloppe" element={<Envelope />} />
+          <Route path="/dashboard/cadeaux" element={<Gifts />} />
+          <Route path="/dashboard/moodboard" element={<Moodboard />} />
+          <Route path="/dashboard/journal" element={<Journal />} />
+          <Route path="/dashboard/parametres" element={<Settings />} />
+          <Route path="/invite/:token" element={<InvitePage />} />
           <Route path="/:slug" element={<WeddingPage />} />
           <Route path="/:slug/rsvp" element={<RsvpPage />} />
           <Route path="/:slug/rsvp/confirmation" element={<RsvpConfirmation />} />

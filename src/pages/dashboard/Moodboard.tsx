@@ -40,8 +40,8 @@ export default function Moodboard() {
   };
 
   const toggleLike = async (it: any) => {
-    const field = whoIam === "p1" ? "liked_by_p1" : "liked_by_p2";
-    await supabase.from("moodboard_items").update({ [field]: !it[field] }).eq("id", it.id);
+    const patch = whoIam === "p1" ? { liked_by_p1: !it.liked_by_p1 } : { liked_by_p2: !it.liked_by_p2 };
+    await supabase.from("moodboard_items").update(patch).eq("id", it.id);
     load();
   };
 

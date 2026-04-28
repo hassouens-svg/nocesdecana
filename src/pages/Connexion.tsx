@@ -17,9 +17,9 @@ const Connexion = () => {
     const { error, data } = await supabase.auth.signInWithPassword({ email, password: pwd });
     setLoading(false);
     if (error) return toast.error(error.message);
-    // Check if wedding exists
-    const { data: wedding } = await supabase.from("weddings").select("slug").eq("user_id", data.user.id).maybeSingle();
-    if (wedding) nav(`/${wedding.slug}`);
+    // Check if wedding exists → go to dashboard, sinon onboarding
+    const { data: wedding } = await supabase.from("weddings").select("id").eq("user_id", data.user.id).maybeSingle();
+    if (wedding) nav("/dashboard");
     else nav("/onboarding");
   };
 

@@ -1,0 +1,39 @@
+import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Menu, X } from "lucide-react";
+
+export const Navbar = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 bg-ivory/80 backdrop-blur-md border-b border-border/40">
+      <div className="container-editorial flex items-center justify-between h-20">
+        <Link to="/" className="italiana text-2xl tracking-wider text-soft-black">Éternelle</Link>
+        <nav className="hidden md:flex items-center gap-10 text-sm">
+          <a href="#features" className="text-foreground/80 hover:text-gold-dark transition-colors">Fonctionnalités</a>
+          <a href="#pricing" className="text-foreground/80 hover:text-gold-dark transition-colors">Tarifs</a>
+          <a href="#testimonials" className="text-foreground/80 hover:text-gold-dark transition-colors">Témoignages</a>
+        </nav>
+        <div className="hidden md:flex items-center gap-4">
+          <Link to="/connexion" className="text-sm text-foreground/80 hover:text-gold-dark">Se connecter</Link>
+          <Link to="/inscription" className="px-5 py-2.5 bg-gradient-gold text-soft-black text-sm font-medium tracking-wide hover:shadow-gold transition-all">
+            Commencer gratuitement
+          </Link>
+        </div>
+        <button className="md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
+          {open ? <X /> : <Menu />}
+        </button>
+      </div>
+      {open && (
+        <div className="md:hidden border-t border-border/40 bg-ivory">
+          <div className="container-editorial py-6 flex flex-col gap-4">
+            <a href="#features" onClick={() => setOpen(false)}>Fonctionnalités</a>
+            <a href="#pricing" onClick={() => setOpen(false)}>Tarifs</a>
+            <a href="#testimonials" onClick={() => setOpen(false)}>Témoignages</a>
+            <Link to="/connexion">Se connecter</Link>
+            <Link to="/inscription" className="px-5 py-2.5 bg-gradient-gold text-soft-black text-center">Commencer gratuitement</Link>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+};

@@ -296,9 +296,6 @@ export default function MyPage() {
                 <input value={f.page_password || ""} onChange={e => setF({ ...f, page_password: e.target.value })} placeholder="Laisser vide pour public" className="input" />
               </Section>
               <div className="text-xs text-foreground/50 -mt-2">Le réglage « Enveloppe d'accueil » est dans l'onglet Design.</div>
-              <Section title="Mot de passe (optionnel)">
-                <input value={f.page_password || ""} onChange={e => setF({ ...f, page_password: e.target.value })} placeholder="Laisser vide pour public" className="input" />
-              </Section>
             </div>
           )}
         </div>
@@ -306,12 +303,20 @@ export default function MyPage() {
         {/* PREVIEW */}
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="bg-card border border-border overflow-hidden">
-            <div className="p-3 bg-secondary text-xs uppercase tracking-widest text-foreground/60 flex justify-between">
-              <span>Aperçu live · {TEMPLATES.find(t => t.id === f.template_id)?.name}</span>
-              <a href={`/${wedding.slug}`} target="_blank" rel="noreferrer" className="text-gold-dark">Ouvrir ↗</a>
+            <div className="p-3 bg-secondary text-xs uppercase tracking-widest text-foreground/60 flex justify-between items-center gap-2">
+              <span className="truncate">Aperçu live · {TEMPLATES.find(t => t.id === f.template_id)?.name}{previewMode === "envelope" && " · Enveloppe"}</span>
+              <div className="flex items-center gap-2">
+                {f.envelope_intro_enabled && (
+                  <button onClick={() => setPreviewMode(previewMode === "envelope" ? "site" : "envelope")} className="text-[10px] uppercase tracking-widest border border-border px-2 py-1 hover:border-gold-dark">
+                    {previewMode === "envelope" ? "Site" : "Enveloppe"}
+                  </button>
+                )}
+                <button onClick={() => setPreviewKey(k => k + 1)} title="Rafraîchir" className="text-foreground/60 hover:text-gold-dark"><RefreshCw className="w-3 h-3" /></button>
+                <a href={`/${wedding.slug}`} target="_blank" rel="noreferrer" className="text-gold-dark text-[10px] uppercase tracking-widest">Ouvrir ↗</a>
+              </div>
             </div>
-            <iframe key={f.template_id + (f.font_pair || '') + (f.primary_color || '')} src={`/${wedding.slug}?preview=1`} className="w-full h-[700px] bg-white" title="Aperçu" />
-            <div className="p-2 text-[11px] text-foreground/50 text-center">Enregistre tes modifications puis recharge l'aperçu.</div>
+            <iframe key={previewKey} src={`/${wedding.slug}?preview=1${previewMode === "envelope" ? "&intro=1" : "&intro=0"}`} className="w-full h-[700px] bg-white" title="Aperçu" />
+            <div className="p-2 text-[11px] text-foreground/50 text-center">L'aperçu se met à jour automatiquement après chaque changement.</div>
           </div>
         </div>
       </div>

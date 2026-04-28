@@ -21,6 +21,7 @@ const RsvpPage = () => {
     dietary: [] as string[],
     allergy: "",
     message: "",
+    answers: {} as Record<string, string>,
   });
 
   useEffect(() => {
@@ -53,7 +54,7 @@ const RsvpPage = () => {
     try {
       const dietary = [...form.dietary];
       if (form.allergy) dietary.push(`Allergie: ${form.allergy}`);
-      const status = form.presence === "yes" ? "confirmed" : form.presence === "no" ? "declined" : "pending";
+      const status = form.presence === "yes" ? "yes" : form.presence === "no" ? "no" : "no_response";
       const { error } = await supabase.from("guests").insert({
         wedding_id: wedding.id,
         first_name: form.first_name,
@@ -67,6 +68,7 @@ const RsvpPage = () => {
         dessert_choice: form.dessert || null,
         dietary,
         message: form.message || null,
+        rsvp_answers: form.answers,
       });
       if (error) throw error;
 
@@ -160,6 +162,34 @@ const RsvpPage = () => {
                   className="w-full mt-3 bg-secondary/40 border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
               </div>
             </>
+          )}
+
+          {(wedding.rsvp_questions || []).length > 0 && (
+            <div className="space-y-4">
+              {(wedding.rsvp_questions as any[]).map((q: any, i: number) => (
+                <div key={i}>
+                  <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">{q.label}{q.required && " *"}</label>
+                  {q.type === "yesno" ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      {["Oui","Non"].map(v => (
+                        <button type="button" key={v} onClick={() => setForm({ ...form, answers: { ...form.answers, [q.label]: v } })}
+                          className={`py-3 text-sm uppercase tracking-widest ${form.answers[q.label]===v ? "text-ivory" : "border border-border bg-secondary/30"}`}
+                          style={form.answers[q.label]===v ? { backgroundColor: primary } : {}}>{v}</button>
+                      ))}
+                    </div>
+                  ) : q.type === "choice" ? (
+                    <select required={q.required} value={form.answers[q.label] || ""} onChange={e => setForm({ ...form, answers: { ...form.answers, [q.label]: e.target.value } })}
+                      className="w-full bg-secondary/40 border border-border py-3 px-4 focus:outline-none focus:border-gold-dark">
+                      <option value="">— Choisir —</option>
+                      {(q.options || "").split(",").map((o: string) => <option key={o} value={o.trim()}>{o.trim()}</option>)}
+                    </select>
+                  ) : (
+                    <input required={q.required} value={form.answers[q.label] || ""} onChange={e => setForm({ ...form, answers: { ...form.answers, [q.label]: e.target.value } })}
+                      className="w-full bg-secondary/40 border border-border py-3 px-4 focus:outline-none focus:border-gold-dark" />
+                  )}
+                </div>
+              ))}
+            </div>
           )}
 
           <div>

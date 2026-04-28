@@ -41,7 +41,7 @@ export default function MyPage() {
   useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [] }); }, [wedding]);
 
   // Auto-refresh preview iframe when key visual fields change (debounced + auto-saved draft)
-  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}` : "", [f]);
+  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}` : "", [f]);
   useEffect(() => {
     if (!f || !wedding) return;
     const handle = setTimeout(async () => {
@@ -52,6 +52,10 @@ export default function MyPage() {
         secondary_color: f.secondary_color,
         font_pair: f.font_pair,
         hero_image_url: f.hero_image_url || null,
+        story_image_url: f.story_image_url || null,
+        ceremony_image_url: f.ceremony_image_url || null,
+        reception_image_url: f.reception_image_url || null,
+        closing_image_url: f.closing_image_url || null,
         envelope_intro_enabled: !!f.envelope_intro_enabled,
       }).eq("id", wedding.id);
       setPreviewKey(k => k + 1);

@@ -1,0 +1,206 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
+
+const DIETARY_OPTIONS = ["Végétarien", "Vegan", "Sans gluten", "Sans lactose", "Halal", "Kasher"];
+
+const RsvpPage = () => {
+  const { slug } = useParams();
+  const nav = useNavigate();
+  const [wedding, setWedding] = useState<any>(null);
+  const [menus, setMenus] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [form, setForm] = useState({
+    first_name: "", last_name: "", email: "", phone: "",
+    presence: "", count: 1,
+    starter: "", main: "", dessert: "",
+    dietary: [] as string[],
+    allergy: "",
+    message: "",
+  });
+
+  useEffect(() => {
+    if (!slug) return;
+    (async () => {
+      const { data: w } = await supabase.from("weddings").select("*").eq("slug", slug).maybeSingle();
+      setWedding(w);
+      if (w) {
+        const { data: m } = await supabase.from("menus").select("*").eq("wedding_id", w.id);
+        setMenus(m || []);
+      }
+      setLoading(false);
+    })();
+  }, [slug]);
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-gold-dark" /></div>;
+  if (!wedding) return <div className="min-h-screen flex items-center justify-center">Mariage introuvable</div>;
+
+  const primary = wedding.primary_color || "#9CAF88";
+  const dinerMenu = menus.find((m) => m.moment === "diner") || menus[0];
+
+  const toggleDietary = (d: string) => {
+    setForm((f) => ({ ...f, dietary: f.dietary.includes(d) ? f.dietary.filter((x) => x !== d) : [...f.dietary, d] }));
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.presence) return toast.error("Veuillez indiquer votre présence");
+    setSubmitting(true);
+    try {
+      const dietary = [...form.dietary];
+      if (form.allergy) dietary.push(`Allergie: ${form.allergy}`);
+      const status = form.presence === "yes" ? "confirmed" : form.presence === "no" ? "declined" : "pending";
+      const { error } = await supabase.from("guests").insert({
+        wedding_id: wedding.id,
+        first_name: form.first_name,
+        last_name: form.last_name,
+        email: form.email,
+        phone: form.phone || null,
+        rsvp_status: status,
+        guest_count: form.count,
+        starter_choice: form.starter || null,
+        main_choice: form.main || null,
+        dessert_choice: form.dessert || null,
+        dietary,
+        message: form.message || null,
+      });
+      if (error) throw error;
+
+      // Fire confirmation email (best-effort)
+      supabase.functions.invoke("send-rsvp-confirmation", {
+        body: {
+          slug,
+          guest: {
+            first_name: form.first_name,
+            email: form.email,
+            presence: status,
+            count: form.count,
+            starter: form.starter,
+            main: form.main,
+            dessert: form.dessert,
+            dietary,
+          },
+        },
+      }).catch(() => {});
+
+      nav(`/${slug}/rsvp/confirmation?name=${encodeURIComponent(form.first_name)}`);
+    } catch (err: any) {
+      toast.error(err.message || "Erreur");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-ivory py-12 px-4">
+      <div className="container-narrow">
+        <Link to={`/${slug}`} className="text-xs uppercase tracking-widest text-foreground/60 hover:text-gold-dark">← Retour</Link>
+        <div className="text-center my-10">
+          <div className="text-xs uppercase tracking-[0.4em] mb-3" style={{ color: primary }}>Confirmez votre présence</div>
+          <h1 className="display text-4xl md:text-5xl text-soft-black">{wedding.partner1_name} & {wedding.partner2_name}</h1>
+        </div>
+
+        <form onSubmit={submit} className="bg-background p-8 md:p-10 shadow-soft space-y-6">
+          <div className="grid md:grid-cols-2 gap-4">
+            <Field label="Prénom" value={form.first_name} onChange={(v: string) => setForm({ ...form, first_name: v })} required />
+            <Field label="Nom" value={form.last_name} onChange={(v: string) => setForm({ ...form, last_name: v })} required />
+          </div>
+          <Field label="Email" type="email" value={form.email} onChange={(v: string) => setForm({ ...form, email: v })} required />
+          <Field label="Téléphone (optionnel)" value={form.phone} onChange={(v: string) => setForm({ ...form, phone: v })} />
+
+          <div>
+            <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-3">Serez-vous présent·e ?</label>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { v: "yes", l: "Oui" },
+                { v: "no", l: "Non" },
+                { v: "maybe", l: "Pas encore sûr" },
+              ].map((o) => (
+                <button type="button" key={o.v} onClick={() => setForm({ ...form, presence: o.v })}
+                  className={`py-4 text-sm uppercase tracking-widest transition-all ${form.presence === o.v ? "text-ivory" : "border border-border bg-secondary/30 text-foreground/70 hover:border-gold-dark"}`}
+                  style={form.presence === o.v ? { backgroundColor: primary } : {}}>
+                  {o.l}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {form.presence === "yes" && (
+            <>
+              <div>
+                <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Nombre de personnes (vous inclus)</label>
+                <input type="number" min={1} max={10} value={form.count} onChange={(e) => setForm({ ...form, count: parseInt(e.target.value) || 1 })}
+                  className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none" />
+              </div>
+
+              {dinerMenu && (
+                <div className="space-y-4 p-6 bg-secondary/30">
+                  <div className="eyebrow text-center">Votre menu</div>
+                  <MenuChoice label="Entrée" options={dinerMenu.starters as any[]} value={form.starter} onChange={(v) => setForm({ ...form, starter: v })} />
+                  <MenuChoice label="Plat" options={dinerMenu.mains as any[]} value={form.main} onChange={(v) => setForm({ ...form, main: v })} />
+                  <MenuChoice label="Dessert" options={dinerMenu.desserts as any[]} value={form.dessert} onChange={(v) => setForm({ ...form, dessert: v })} />
+                </div>
+              )}
+
+              <div>
+                <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-3">Régimes alimentaires</label>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                  {DIETARY_OPTIONS.map((d) => (
+                    <label key={d} className={`flex items-center gap-2 p-3 cursor-pointer text-sm border transition-colors ${form.dietary.includes(d) ? "border-gold-dark bg-secondary" : "border-border bg-background hover:border-foreground/20"}`}>
+                      <input type="checkbox" checked={form.dietary.includes(d)} onChange={() => toggleDietary(d)} className="accent-gold" />
+                      {d}
+                    </label>
+                  ))}
+                </div>
+                <input value={form.allergy} onChange={(e) => setForm({ ...form, allergy: e.target.value })} placeholder="Autre allergie ou intolérance"
+                  className="w-full mt-3 bg-secondary/40 border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
+              </div>
+            </>
+          )}
+
+          <div>
+            <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Un mot pour les mariés (optionnel)</label>
+            <textarea value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} rows={4}
+              className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none" />
+          </div>
+
+          <button type="submit" disabled={submitting}
+            className="w-full py-4 text-sm tracking-widest uppercase text-ivory transition-all hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"
+            style={{ backgroundColor: primary }}>
+            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            Confirmer ma présence
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+const Field = ({ label, type = "text", value, onChange, required }: any) => (
+  <div>
+    <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">{label}</label>
+    <input type={type} value={value} onChange={(e) => onChange(e.target.value)} required={required}
+      className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none transition-colors" />
+  </div>
+);
+
+const MenuChoice = ({ label, options, value, onChange }: { label: string; options: any[]; value: string; onChange: (v: string) => void }) => {
+  if (!options || options.length === 0) return null;
+  return (
+    <div>
+      <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">{label}</label>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full bg-background border border-border focus:border-gold-dark py-3 px-4 text-sm focus:outline-none">
+        <option value="">— Choisir —</option>
+        {options.map((o: any, i: number) => (
+          <option key={i} value={typeof o === "string" ? o : o.name}>{typeof o === "string" ? o : o.name}</option>
+        ))}
+      </select>
+    </div>
+  );
+};
+
+export default RsvpPage;

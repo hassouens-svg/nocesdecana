@@ -1,96 +1,95 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Italiana&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
+/* Éternelle — Luxury editorial design system. All colors HSL. */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Ivory / cream backgrounds */
+    --background: 40 33% 97%;
+    --foreground: 30 12% 12%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 30 12% 12%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 30 12% 12%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    /* Soft black */
+    --primary: 30 12% 12%;
+    --primary-foreground: 40 33% 97%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    /* Muted ivory */
+    --secondary: 38 28% 92%;
+    --secondary-foreground: 30 12% 18%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 38 24% 94%;
+    --muted-foreground: 30 8% 42%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    /* Champagne gold accent */
+    --accent: 38 45% 64%;
+    --accent-foreground: 30 12% 12%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --gold: 38 45% 58%;
+    --gold-light: 40 50% 78%;
+    --gold-dark: 35 38% 42%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --ivory: 40 33% 97%;
+    --ivory-warm: 38 28% 92%;
+    --soft-black: 30 12% 12%;
 
-    --radius: 0.5rem;
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 38 18% 86%;
+    --input: 38 18% 86%;
+    --ring: 38 45% 58%;
+
+    --radius: 0.25rem;
+
+    /* Editorial gradients & shadows */
+    --gradient-gold: linear-gradient(135deg, hsl(38 50% 70%), hsl(35 38% 48%));
+    --gradient-ivory: linear-gradient(180deg, hsl(40 33% 97%), hsl(38 28% 92%));
+    --gradient-dark: linear-gradient(135deg, hsl(30 15% 12%), hsl(30 10% 22%));
+    --shadow-soft: 0 4px 24px -8px hsl(30 12% 12% / 0.08);
+    --shadow-elegant: 0 20px 60px -20px hsl(30 12% 12% / 0.18);
+    --shadow-gold: 0 8px 30px -10px hsl(38 45% 58% / 0.4);
+
+    --transition-smooth: cubic-bezier(0.4, 0, 0.2, 1);
 
     --sidebar-background: 0 0% 98%;
-
     --sidebar-foreground: 240 5.3% 26.1%;
-
     --sidebar-primary: 240 5.9% 10%;
-
     --sidebar-primary-foreground: 0 0% 98%;
-
     --sidebar-accent: 240 4.8% 95.9%;
-
     --sidebar-accent-foreground: 240 5.9% 10%;
-
     --sidebar-border: 220 13% 91%;
-
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --background: 30 12% 8%;
+    --foreground: 40 30% 95%;
+    --card: 30 12% 10%;
+    --card-foreground: 40 30% 95%;
+    --popover: 30 12% 10%;
+    --popover-foreground: 40 30% 95%;
+    --primary: 40 30% 95%;
+    --primary-foreground: 30 12% 12%;
+    --secondary: 30 10% 18%;
+    --secondary-foreground: 40 30% 95%;
+    --muted: 30 10% 18%;
+    --muted-foreground: 40 15% 70%;
+    --accent: 38 45% 58%;
+    --accent-foreground: 30 12% 12%;
+    --destructive: 0 60% 40%;
+    --destructive-foreground: 40 30% 95%;
+    --border: 30 10% 22%;
+    --input: 30 10% 22%;
+    --ring: 38 45% 58%;
   }
 }
 
@@ -98,8 +97,55 @@ All colors MUST be HSL.
   * {
     @apply border-border;
   }
-
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-body antialiased;
+    font-feature-settings: "ss01", "ss02", "kern";
   }
+  h1, h2, h3, h4, h5 {
+    @apply font-serif tracking-tight;
+  }
+}
+
+@layer components {
+  .container-editorial {
+    @apply mx-auto w-full max-w-6xl px-6 md:px-10;
+  }
+  .container-narrow {
+    @apply mx-auto w-full max-w-3xl px-6;
+  }
+  .gold-divider {
+    @apply mx-auto h-px w-16 bg-gold my-8;
+  }
+  .eyebrow {
+    @apply uppercase tracking-[0.3em] text-xs font-medium text-gold-dark;
+  }
+  .display {
+    font-family: 'Playfair Display', serif;
+    @apply font-normal;
+  }
+  .italiana {
+    font-family: 'Italiana', serif;
+  }
+}
+
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+  .animate-fade-up {
+    animation: fadeUp 0.8s var(--transition-smooth) both;
+  }
+  .animate-fade-in {
+    animation: fadeIn 0.8s var(--transition-smooth) both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .delay-100 { animation-delay: 0.1s; }
+  .delay-200 { animation-delay: 0.2s; }
+  .delay-300 { animation-delay: 0.3s; }
+  .delay-500 { animation-delay: 0.5s; }
 }

@@ -6,8 +6,10 @@ import { Search, Loader2, Trash2, Pause, Play } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
+import { useAdmin } from "@/hooks/useAdmin";
 
 export default function AdminWeddings() {
+  const { isAdmin } = useAdmin();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -33,7 +35,7 @@ export default function AdminWeddings() {
     setRows((weddings || []).map(w => ({ ...w, _guests: guestStats[w.id] || { total: 0, confirmed: 0 }, _budget: budgetStats[w.id] || 0 })));
     setLoading(false);
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => { if (isAdmin) load(); }, [isAdmin]);
 
   const filtered = useMemo(() => rows.filter(r => {
     if (q && !`${r.partner1_name} ${r.partner2_name} ${r.email}`.toLowerCase().includes(q.toLowerCase())) return false;

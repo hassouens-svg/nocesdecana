@@ -6,12 +6,15 @@ import { Heart, Users, Camera, TrendingUp, Loader2 } from "lucide-react";
 import { format, parseISO, subDays } from "date-fns";
 import { fr } from "date-fns/locale";
 
+import { useAdmin } from "@/hooks/useAdmin";
+
 export default function AdminDashboard() {
+  const { isAdmin } = useAdmin();
   const [stats, setStats] = useState<any>(null);
   const [recent, setRecent] = useState<any[]>([]);
   const [signupSeries, setSignupSeries] = useState<{ d: string; n: number }[]>([]);
 
-  useEffect(() => { (async () => {
+  useEffect(() => { if (!isAdmin) return; (async () => {
     const today = new Date().toISOString().slice(0,10);
     const sevenAgo = subDays(new Date(), 7).toISOString();
     const thirtyAgo = subDays(new Date(), 30).toISOString();
@@ -48,7 +51,7 @@ export default function AdminDashboard() {
       if (k in buckets) buckets[k]++;
     });
     setSignupSeries(Object.entries(buckets).map(([d, n]) => ({ d, n })));
-  })(); }, []);
+  })(); }, [isAdmin]);
 
   if (!stats) return <AdminLayout title="Vue globale"><Loader2 className="w-5 h-5 animate-spin" /></AdminLayout>;
 

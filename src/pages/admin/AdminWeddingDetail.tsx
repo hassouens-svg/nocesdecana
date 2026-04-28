@@ -6,10 +6,12 @@ import { Loader2, ArrowLeft, KeyRound, Trash2, Pause, Play } from "lucide-react"
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
+import { useAdmin } from "@/hooks/useAdmin";
 
 const TABS = ["Résumé","Invités","Budget","Tâches","Photos","Paramètres"] as const;
 
 export default function AdminWeddingDetail() {
+  const { isAdmin } = useAdmin();
   const { id } = useParams();
   const [tab, setTab] = useState<typeof TABS[number]>("Résumé");
   const [wedding, setWedding] = useState<any>(null);
@@ -28,7 +30,7 @@ export default function AdminWeddingDetail() {
     setWedding(w);
     setData({ guests: guests || [], tasks: tasks || [], budget: budget || [], photos: photos || [] });
   }
-  useEffect(() => { load(); }, [id]);
+  useEffect(() => { if (isAdmin) load(); }, [id, isAdmin]);
 
   async function resetPassword() {
     if (!wedding) return;

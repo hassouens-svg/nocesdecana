@@ -292,15 +292,10 @@ export default function MyPage() {
                   })}
                 </div>
               </Section>
-              <Section title="Enveloppe d'accueil">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" checked={!!f.envelope_intro_enabled} onChange={e => setF({ ...f, envelope_intro_enabled: e.target.checked })} />
-                  <div>
-                    <div className="text-sm">Afficher l'enveloppe en intro avant le site public</div>
-                    <div className="text-xs text-foreground/60">Quand un invité arrive sur ton lien public, il voit d'abord l'enveloppe à ouvrir, puis accède au site. Personnalise-la dans l'onglet Enveloppe.</div>
-                  </div>
-                </label>
+              <Section title="Mot de passe (optionnel)">
+                <input value={f.page_password || ""} onChange={e => setF({ ...f, page_password: e.target.value })} placeholder="Laisser vide pour public" className="input" />
               </Section>
+              <div className="text-xs text-foreground/50 -mt-2">Le réglage « Enveloppe d'accueil » est dans l'onglet Design.</div>
               <Section title="Mot de passe (optionnel)">
                 <input value={f.page_password || ""} onChange={e => setF({ ...f, page_password: e.target.value })} placeholder="Laisser vide pour public" className="input" />
               </Section>

@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { TEMPLATES, FONT_PAIRS, PALETTES_BY_TEMPLATE } from "@/lib/templates";
-import { Copy, Save, ExternalLink, Plus, Trash2, Upload, Image as ImageIcon } from "lucide-react";
+import { TemplateCard } from "@/components/dashboard/TemplateCard";
+import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 const SECTIONS = [

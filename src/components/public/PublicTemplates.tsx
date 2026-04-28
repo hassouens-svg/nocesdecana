@@ -410,11 +410,19 @@ export function PublicTemplate(props: TplProps) {
     <Wrap bg={bg} dark={dark} bodyFont={bodyFont}>
       <Hero {...heroProps} />
 
-      {sections.story !== false && (wedding.story_text || wedding.welcome_message) && (
+      {sections.story !== false && (wedding.story_text || wedding.welcome_message || wedding.story_image_url) && (
         <section className="py-20 md:py-28 px-6">
-          <div className="max-w-3xl mx-auto">
+          <div className="max-w-5xl mx-auto">
             <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Notre histoire</SectionTitle>
-            <p className="text-lg md:text-xl text-center leading-relaxed opacity-90" style={{ fontFamily: bodyFont }}>{wedding.story_text || wedding.welcome_message}</p>
+            <div className={`grid ${wedding.story_image_url ? 'md:grid-cols-2' : ''} gap-10 items-center`}>
+              {wedding.story_image_url && (
+                <div className="relative overflow-hidden">
+                  <img src={wedding.story_image_url} alt="Notre histoire" className="w-full h-[420px] object-cover transition-transform duration-[8s] hover:scale-105" />
+                  <div className="absolute inset-3 border pointer-events-none" style={{ borderColor: accentReal + '88' }} />
+                </div>
+              )}
+              <p className="text-lg md:text-xl text-center md:text-left leading-relaxed opacity-90" style={{ fontFamily: bodyFont }}>{wedding.story_text || wedding.welcome_message}</p>
+            </div>
           </div>
         </section>
       )}
@@ -424,14 +432,21 @@ export function PublicTemplate(props: TplProps) {
           <div className="max-w-5xl mx-auto">
             <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Le mariage</SectionTitle>
             <div className="grid md:grid-cols-2 gap-6">
-              {[{ title:'Cérémonie', icon: Heart, time: wedding.ceremony_time, loc: wedding.ceremony_location, addr: wedding.ceremony_address },
-                { title:'Réception',  icon: Gift,  time: wedding.reception_time, loc: wedding.reception_location, addr: wedding.reception_address }].map((c, i) => (
-                <div key={i} className="p-8 text-center" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)' }}>
-                  <c.icon className="w-7 h-7 mx-auto mb-4" style={{ color: accentReal }} strokeWidth={1.2} />
-                  <h3 style={{ fontFamily: headingFont, fontSize: 26 }} className="mb-4">{c.title}</h3>
-                  {c.time && <div className="flex items-center justify-center gap-2 text-sm mb-2"><Clock className="w-4 h-4" style={{ color: accentReal }} />{c.time}</div>}
-                  {c.loc  && <div className="flex items-center justify-center gap-2 text-sm mb-1"><MapPin className="w-4 h-4" style={{ color: accentReal }} />{c.loc}</div>}
-                  {c.addr && <div className="text-xs opacity-60">{c.addr}</div>}
+              {[{ title:'Cérémonie', icon: Heart, time: wedding.ceremony_time, loc: wedding.ceremony_location, addr: wedding.ceremony_address, img: wedding.ceremony_image_url },
+                { title:'Réception',  icon: Gift,  time: wedding.reception_time, loc: wedding.reception_location, addr: wedding.reception_address, img: wedding.reception_image_url }].map((c, i) => (
+                <div key={i} className="overflow-hidden text-center" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)' }}>
+                  {c.img && (
+                    <div className="h-56 overflow-hidden">
+                      <img src={c.img} alt={c.title} className="w-full h-full object-cover transition-transform duration-[6s] hover:scale-110" />
+                    </div>
+                  )}
+                  <div className="p-8">
+                    <c.icon className="w-7 h-7 mx-auto mb-4" style={{ color: accentReal }} strokeWidth={1.2} />
+                    <h3 style={{ fontFamily: headingFont, fontSize: 26 }} className="mb-4">{c.title}</h3>
+                    {c.time && <div className="flex items-center justify-center gap-2 text-sm mb-2"><Clock className="w-4 h-4" style={{ color: accentReal }} />{c.time}</div>}
+                    {c.loc  && <div className="flex items-center justify-center gap-2 text-sm mb-1"><MapPin className="w-4 h-4" style={{ color: accentReal }} />{c.loc}</div>}
+                    {c.addr && <div className="text-xs opacity-60">{c.addr}</div>}
+                  </div>
                 </div>
               ))}
             </div>
@@ -487,6 +502,19 @@ export function PublicTemplate(props: TplProps) {
         <section className="py-20 md:py-28 px-6" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }}>
           <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Livre d'or</SectionTitle>
           <Guestbook entries={props.guestbook} onSubmit={props.onGuestbookSubmit} name={props.gbName} setName={props.setGbName} msg={props.gbMsg} setMsg={props.setGbMsg} primary={primary} accent={accentReal} headingFont={headingFont} />
+        </section>
+      )}
+
+      {wedding.closing_image_url && (
+        <section className="relative h-[60vh] overflow-hidden">
+          <img src={wedding.closing_image_url} alt="" className="absolute inset-0 w-full h-full object-cover animate-[kenburns_18s_ease-in-out_infinite_alternate]" />
+          <div className="absolute inset-0 bg-black/35" />
+          <div className="relative z-10 h-full flex flex-col items-center justify-center text-white px-6 text-center">
+            <div className="text-[10px] uppercase tracking-[0.6em] mb-4" style={{ color: '#fff', opacity: 0.85 }}>À très bientôt</div>
+            <h2 style={{ fontFamily: headingFont, fontSize: 'clamp(36px, 7vw, 80px)' }} className="leading-tight">{wedding.partner1_name} <span style={{ fontFamily: "'Italiana', serif" }}>&</span> {wedding.partner2_name}</h2>
+            <div className="w-16 h-px my-6 bg-white/70" />
+            <div className="text-sm uppercase tracking-[0.4em] opacity-80 capitalize">{dateFr(wedding.wedding_date)}</div>
+          </div>
         </section>
       )}
 

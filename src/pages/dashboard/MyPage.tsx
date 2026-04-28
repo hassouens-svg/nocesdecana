@@ -4,6 +4,7 @@ import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { TEMPLATES, FONT_PAIRS, PALETTES_BY_TEMPLATE } from "@/lib/templates";
 import { TemplateCard } from "@/components/dashboard/TemplateCard";
+import { ImageUploadField } from "@/components/dashboard/ImageUploadField";
 import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -19,6 +20,7 @@ const SECTIONS = [
 
 const TABS = [
   { id: "design", label: "Design" },
+  { id: "images", label: "Images" },
   { id: "content", label: "Contenu" },
   { id: "program", label: "Programme" },
   { id: "places", label: "Lieux" },
@@ -39,7 +41,7 @@ export default function MyPage() {
   useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [] }); }, [wedding]);
 
   // Auto-refresh preview iframe when key visual fields change (debounced + auto-saved draft)
-  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}` : "", [f]);
+  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}` : "", [f]);
   useEffect(() => {
     if (!f || !wedding) return;
     const handle = setTimeout(async () => {
@@ -50,6 +52,10 @@ export default function MyPage() {
         secondary_color: f.secondary_color,
         font_pair: f.font_pair,
         hero_image_url: f.hero_image_url || null,
+        story_image_url: f.story_image_url || null,
+        ceremony_image_url: f.ceremony_image_url || null,
+        reception_image_url: f.reception_image_url || null,
+        closing_image_url: f.closing_image_url || null,
         envelope_intro_enabled: !!f.envelope_intro_enabled,
       }).eq("id", wedding.id);
       setPreviewKey(k => k + 1);
@@ -71,6 +77,10 @@ export default function MyPage() {
       donation_url: f.donation_url || null, donation_text: f.donation_text || null, donation_button_label: f.donation_button_label || null,
       sections_enabled: f.sections_enabled,
       hero_image_url: f.hero_image_url || null,
+      story_image_url: f.story_image_url || null,
+      ceremony_image_url: f.ceremony_image_url || null,
+      reception_image_url: f.reception_image_url || null,
+      closing_image_url: f.closing_image_url || null,
       dress_code: f.dress_code || null, color_palette_text: f.color_palette_text || null, welcome_notes: f.welcome_notes || null,
       accommodations: f.accommodations,
       program_items: f.program_items,
@@ -187,6 +197,19 @@ export default function MyPage() {
                 </div>
               </Section>
             </div>
+          )}
+
+          {tab === "images" && (
+            <Section title="Images de chaque section (visibles sur la page publique)">
+              <p className="text-xs text-foreground/60 mb-4">Ajoutez une image par section pour donner vie à votre page — comme dans une vraie invitation magazine. Elles s'affichent automatiquement aux bons endroits.</p>
+              <div className="grid sm:grid-cols-2 gap-5">
+                <ImageUploadField label="Photo principale (Hero)" slot="hero"      weddingId={wedding.id} value={f.hero_image_url}      onChange={v => setF({ ...f, hero_image_url: v })}      hint="Grande image au-dessus du nom des mariés." />
+                <ImageUploadField label="Notre histoire"          slot="story"     weddingId={wedding.id} value={f.story_image_url}     onChange={v => setF({ ...f, story_image_url: v })}     hint="Photo du couple à côté du texte « Notre histoire »." />
+                <ImageUploadField label="Cérémonie (mairie/église)" slot="ceremony" weddingId={wedding.id} value={f.ceremony_image_url}  onChange={v => setF({ ...f, ceremony_image_url: v })}  hint="Photo du lieu de cérémonie." />
+                <ImageUploadField label="Réception (salle/domaine)" slot="reception" weddingId={wedding.id} value={f.reception_image_url} onChange={v => setF({ ...f, reception_image_url: v })} hint="Photo de la salle de réception." />
+                <ImageUploadField label="Image de fin / clôture"  slot="closing"   weddingId={wedding.id} value={f.closing_image_url}   onChange={v => setF({ ...f, closing_image_url: v })}   hint="Bannière en bas de page, juste avant le footer." />
+              </div>
+            </Section>
           )}
 
           {tab === "content" && (

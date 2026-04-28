@@ -6,8 +6,10 @@ import { Search, Loader2, Trash2, Pause, Play } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
+import { useAdmin } from "@/hooks/useAdmin";
 
 export default function AdminWeddings() {
+  const { isAdmin } = useAdmin();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");

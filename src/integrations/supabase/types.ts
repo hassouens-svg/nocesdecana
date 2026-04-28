@@ -310,7 +310,9 @@ export type Database = {
           main_choice: string | null
           message: string | null
           phone: string | null
+          rsvp_answers: Json | null
           rsvp_status: string | null
+          seat_number: number | null
           side: string | null
           starter_choice: string | null
           table_id: string | null
@@ -329,7 +331,9 @@ export type Database = {
           main_choice?: string | null
           message?: string | null
           phone?: string | null
+          rsvp_answers?: Json | null
           rsvp_status?: string | null
+          seat_number?: number | null
           side?: string | null
           starter_choice?: string | null
           table_id?: string | null
@@ -348,7 +352,9 @@ export type Database = {
           main_choice?: string | null
           message?: string | null
           phone?: string | null
+          rsvp_answers?: Json | null
           rsvp_status?: string | null
+          seat_number?: number | null
           side?: string | null
           starter_choice?: string | null
           table_id?: string | null
@@ -465,6 +471,7 @@ export type Database = {
       plan_tables: {
         Row: {
           capacity: number
+          chair_count: number | null
           created_at: string
           id: string
           name: string
@@ -475,6 +482,7 @@ export type Database = {
         }
         Insert: {
           capacity?: number
+          chair_count?: number | null
           created_at?: string
           id?: string
           name: string
@@ -485,6 +493,7 @@ export type Database = {
         }
         Update: {
           capacity?: number
+          chair_count?: number | null
           created_at?: string
           id?: string
           name?: string
@@ -639,16 +648,21 @@ export type Database = {
       }
       weddings: {
         Row: {
+          accommodations: Json | null
           ceremony_address: string | null
           ceremony_location: string | null
           ceremony_time: string | null
+          color_palette_text: string | null
           couple_photo_url: string | null
           created_at: string
           donation_button_label: string | null
           donation_text: string | null
           donation_url: string | null
+          dress_code: string | null
           email: string
+          envelope_intro_enabled: boolean
           font_pair: string | null
+          hero_image_url: string | null
           id: string
           is_suspended: boolean
           notify_photo: boolean
@@ -659,10 +673,15 @@ export type Database = {
           partner2_name: string
           plan: string
           primary_color: string | null
+          program_items: Json | null
           reception_address: string | null
           reception_location: string | null
           reception_time: string | null
+          room_length: number | null
+          room_shape: string | null
+          room_width: number | null
           rsvp_deadline: string | null
+          rsvp_questions: Json | null
           secondary_color: string | null
           sections_enabled: Json | null
           slug: string
@@ -671,18 +690,24 @@ export type Database = {
           user_id: string
           wedding_date: string | null
           welcome_message: string | null
+          welcome_notes: string | null
         }
         Insert: {
+          accommodations?: Json | null
           ceremony_address?: string | null
           ceremony_location?: string | null
           ceremony_time?: string | null
+          color_palette_text?: string | null
           couple_photo_url?: string | null
           created_at?: string
           donation_button_label?: string | null
           donation_text?: string | null
           donation_url?: string | null
+          dress_code?: string | null
           email: string
+          envelope_intro_enabled?: boolean
           font_pair?: string | null
+          hero_image_url?: string | null
           id?: string
           is_suspended?: boolean
           notify_photo?: boolean
@@ -693,10 +718,15 @@ export type Database = {
           partner2_name: string
           plan?: string
           primary_color?: string | null
+          program_items?: Json | null
           reception_address?: string | null
           reception_location?: string | null
           reception_time?: string | null
+          room_length?: number | null
+          room_shape?: string | null
+          room_width?: number | null
           rsvp_deadline?: string | null
+          rsvp_questions?: Json | null
           secondary_color?: string | null
           sections_enabled?: Json | null
           slug: string
@@ -705,18 +735,24 @@ export type Database = {
           user_id: string
           wedding_date?: string | null
           welcome_message?: string | null
+          welcome_notes?: string | null
         }
         Update: {
+          accommodations?: Json | null
           ceremony_address?: string | null
           ceremony_location?: string | null
           ceremony_time?: string | null
+          color_palette_text?: string | null
           couple_photo_url?: string | null
           created_at?: string
           donation_button_label?: string | null
           donation_text?: string | null
           donation_url?: string | null
+          dress_code?: string | null
           email?: string
+          envelope_intro_enabled?: boolean
           font_pair?: string | null
+          hero_image_url?: string | null
           id?: string
           is_suspended?: boolean
           notify_photo?: boolean
@@ -727,10 +763,15 @@ export type Database = {
           partner2_name?: string
           plan?: string
           primary_color?: string | null
+          program_items?: Json | null
           reception_address?: string | null
           reception_location?: string | null
           reception_time?: string | null
+          room_length?: number | null
+          room_shape?: string | null
+          room_width?: number | null
           rsvp_deadline?: string | null
+          rsvp_questions?: Json | null
           secondary_color?: string | null
           sections_enabled?: Json | null
           slug?: string
@@ -739,6 +780,7 @@ export type Database = {
           user_id?: string
           wedding_date?: string | null
           welcome_message?: string | null
+          welcome_notes?: string | null
         }
         Relationships: []
       }

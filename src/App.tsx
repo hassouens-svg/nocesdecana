@@ -73,6 +73,7 @@ const App = () => (
           <Route path="/admin/comptes" element={<AdminAccounts />} />
           <Route path="/admin/config" element={<AdminConfig />} />
           <Route path="/invite/:token" element={<InvitePage />} />
+          <Route path="/equipe/:token" element={<TeamMemberPage />} />
           <Route path="/:slug" element={<WeddingPage />} />
           <Route path="/:slug/rsvp" element={<RsvpPage />} />
           <Route path="/:slug/rsvp/confirmation" element={<RsvpConfirmation />} />

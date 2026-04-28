@@ -199,6 +199,19 @@ export default function MyPage() {
             </div>
           )}
 
+          {tab === "images" && (
+            <Section title="Images de chaque section (visibles sur la page publique)">
+              <p className="text-xs text-foreground/60 mb-4">Ajoutez une image par section pour donner vie à votre page — comme dans une vraie invitation magazine. Elles s'affichent automatiquement aux bons endroits.</p>
+              <div className="grid sm:grid-cols-2 gap-5">
+                <ImageUploadField label="Photo principale (Hero)" slot="hero"      weddingId={wedding.id} value={f.hero_image_url}      onChange={v => setF({ ...f, hero_image_url: v })}      hint="Grande image au-dessus du nom des mariés." />
+                <ImageUploadField label="Notre histoire"          slot="story"     weddingId={wedding.id} value={f.story_image_url}     onChange={v => setF({ ...f, story_image_url: v })}     hint="Photo du couple à côté du texte « Notre histoire »." />
+                <ImageUploadField label="Cérémonie (mairie/église)" slot="ceremony" weddingId={wedding.id} value={f.ceremony_image_url}  onChange={v => setF({ ...f, ceremony_image_url: v })}  hint="Photo du lieu de cérémonie." />
+                <ImageUploadField label="Réception (salle/domaine)" slot="reception" weddingId={wedding.id} value={f.reception_image_url} onChange={v => setF({ ...f, reception_image_url: v })} hint="Photo de la salle de réception." />
+                <ImageUploadField label="Image de fin / clôture"  slot="closing"   weddingId={wedding.id} value={f.closing_image_url}   onChange={v => setF({ ...f, closing_image_url: v })}   hint="Bannière en bas de page, juste avant le footer." />
+              </div>
+            </Section>
+          )}
+
           {tab === "content" && (
             <Section title="Contenu principal">
               <Field label="Message d'accueil (court)"><input value={f.welcome_message || ""} onChange={e => setF({ ...f, welcome_message: e.target.value })} className="input" /></Field>

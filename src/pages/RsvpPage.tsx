@@ -21,6 +21,7 @@ const RsvpPage = () => {
     dietary: [] as string[],
     allergy: "",
     message: "",
+    answers: {} as Record<string, string>,
   });
 
   useEffect(() => {
@@ -53,7 +54,7 @@ const RsvpPage = () => {
     try {
       const dietary = [...form.dietary];
       if (form.allergy) dietary.push(`Allergie: ${form.allergy}`);
-      const status = form.presence === "yes" ? "confirmed" : form.presence === "no" ? "declined" : "pending";
+      const status = form.presence === "yes" ? "yes" : form.presence === "no" ? "no" : "no_response";
       const { error } = await supabase.from("guests").insert({
         wedding_id: wedding.id,
         first_name: form.first_name,
@@ -67,6 +68,7 @@ const RsvpPage = () => {
         dessert_choice: form.dessert || null,
         dietary,
         message: form.message || null,
+        rsvp_answers: form.answers,
       });
       if (error) throw error;
 

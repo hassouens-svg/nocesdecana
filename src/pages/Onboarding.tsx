@@ -65,8 +65,8 @@ const Onboarding = () => {
         ...(photoUrl ? { couple_photo_url: photoUrl } : {}),
       }).eq("id", wedding.id);
       if (error) throw error;
-      toast.success("Votre page de mariage est prête !");
-      nav(`/${wedding.slug}`);
+      toast.success("Votre espace est prêt ! Personnalisez votre mariage avant de publier.");
+      nav("/dashboard");
     } catch (err: any) {
       toast.error(err.message || "Erreur");
     } finally {

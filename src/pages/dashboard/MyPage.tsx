@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { TEMPLATES, FONT_PAIRS, PALETTES_BY_TEMPLATE } from "@/lib/templates";
-import { Copy, Save, ExternalLink } from "lucide-react";
+import { Copy, Save, ExternalLink, Plus, Trash2, Upload, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 
 const SECTIONS = [
@@ -13,140 +13,293 @@ const SECTIONS = [
   { key: "gallery", label: "Galerie" },
   { key: "guestbook", label: "Livre d'or" },
   { key: "donation", label: "Don / cagnotte" },
-  { key: "faq", label: "FAQ" },
-  { key: "travel", label: "Voyage / hébergements" },
   { key: "accommodations", label: "Hébergements" },
+];
+
+const TABS = [
+  { id: "design", label: "Design" },
+  { id: "content", label: "Contenu" },
+  { id: "program", label: "Programme" },
+  { id: "places", label: "Lieux" },
+  { id: "stay", label: "Hébergements" },
+  { id: "info", label: "Infos & dress code" },
+  { id: "rsvp", label: "Questions RSVP" },
+  { id: "options", label: "Options" },
 ];
 
 export default function MyPage() {
   const { wedding, refresh } = useWedding();
   const [f, setF] = useState<any>(null);
+  const [tab, setTab] = useState("design");
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { if (wedding) setF({ ...wedding }); }, [wedding]);
+  useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [] }); }, [wedding]);
   if (!wedding || !f) return null;
 
   const save = async () => {
     const { error } = await supabase.from("weddings").update({
       template_id: f.template_id, primary_color: f.primary_color, secondary_color: f.secondary_color, font_pair: f.font_pair,
-      welcome_message: f.welcome_message, story_text: f.story_text, ceremony_location: f.ceremony_location, reception_location: f.reception_location,
-      ceremony_time: f.ceremony_time, reception_time: f.reception_time, page_password: f.page_password || null,
+      welcome_message: f.welcome_message, story_text: f.story_text,
+      ceremony_location: f.ceremony_location, reception_location: f.reception_location,
+      ceremony_address: f.ceremony_address, reception_address: f.reception_address,
+      ceremony_time: f.ceremony_time, reception_time: f.reception_time,
+      page_password: f.page_password || null,
       donation_url: f.donation_url || null, donation_text: f.donation_text || null, donation_button_label: f.donation_button_label || null,
       sections_enabled: f.sections_enabled,
+      hero_image_url: f.hero_image_url || null,
+      dress_code: f.dress_code || null, color_palette_text: f.color_palette_text || null, welcome_notes: f.welcome_notes || null,
+      accommodations: f.accommodations,
+      program_items: f.program_items,
+      rsvp_questions: f.rsvp_questions,
+      envelope_intro_enabled: !!f.envelope_intro_enabled,
     }).eq("id", wedding.id);
     if (error) toast.error(error.message); else { toast.success("Page enregistrée"); refresh(); }
   };
 
-  const toggleSection = (key: string) => {
-    setF({ ...f, sections_enabled: { ...(f.sections_enabled || {}), [key]: !(f.sections_enabled?.[key] !== false) } });
-  };
+  const toggleSection = (key: string) => setF({ ...f, sections_enabled: { ...(f.sections_enabled || {}), [key]: !(f.sections_enabled?.[key] !== false) } });
+  const copyLink = (path: string) => { navigator.clipboard.writeText(window.location.origin + path); toast.success("Lien copié"); };
 
-  const copyLink = (path: string) => {
-    navigator.clipboard.writeText(window.location.origin + path); toast.success("Lien copié");
+  const uploadHero = async (file: File) => {
+    const path = `${wedding.id}/${Date.now()}-${file.name}`;
+    const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true });
+    if (error) { toast.error(error.message); return; }
+    const url = supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl;
+    setF({ ...f, hero_image_url: url });
+    toast.success("Photo téléchargée — n'oublie pas d'enregistrer");
   };
 
   return (
     <DashboardLayout title="Ma page publique">
       <div className="flex gap-2 mb-6 flex-wrap">
-        <button onClick={() => copyLink(`/${wedding.slug}`)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Copy className="w-4 h-4" /> Copier lien page</button>
-        <button onClick={() => copyLink(`/${wedding.slug}/rsvp`)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Copy className="w-4 h-4" /> Copier lien RSVP</button>
-        <a href={`/${wedding.slug}`} target="_blank" rel="noreferrer" className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><ExternalLink className="w-4 h-4" /> Ouvrir la page</a>
+        <button onClick={() => copyLink(`/${wedding.slug}`)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Copy className="w-4 h-4" /> Lien page</button>
+        <button onClick={() => copyLink(`/${wedding.slug}/rsvp`)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Copy className="w-4 h-4" /> Lien RSVP</button>
+        <a href={`/${wedding.slug}`} target="_blank" rel="noreferrer" className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><ExternalLink className="w-4 h-4" /> Ouvrir</a>
         <button onClick={save} className="ml-auto px-6 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2 uppercase tracking-widest"><Save className="w-4 h-4" /> Enregistrer</button>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        <div className="space-y-6">
-          <Section title="Template">
-            <div className="grid grid-cols-3 gap-3">
-              {TEMPLATES.map(t => (
-                <button key={t.id} onClick={() => setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary })}
-                  className={`aspect-[3/4] p-3 border-2 ${f.template_id === t.id ? "border-gold-dark" : "border-transparent"}`} style={{ backgroundColor: t.palette.secondary }}>
-                  <div className="display text-xs" style={{ color: t.palette.primary }}>{t.name}</div>
-                </button>
-              ))}
-            </div>
-          </Section>
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
+        <div>
+          <div className="flex flex-wrap gap-1 mb-4 border-b border-border">
+            {TABS.map(t => (
+              <button key={t.id} onClick={() => setTab(t.id)} className={`px-3 py-2 text-xs uppercase tracking-widest border-b-2 -mb-px ${tab === t.id ? "border-gold-dark text-foreground" : "border-transparent text-foreground/50 hover:text-foreground"}`}>{t.label}</button>
+            ))}
+          </div>
 
-          <Section title="Palette">
-            <div className="flex gap-3 flex-wrap">
-              {PALETTES_BY_TEMPLATE.default.map(p => (
-                <button key={p.name} onClick={() => setF({ ...f, primary_color: p.primary, secondary_color: p.secondary })}
-                  className={`p-3 border-2 ${f.primary_color === p.primary ? "border-gold-dark" : "border-transparent"}`} style={{ backgroundColor: p.secondary }}>
-                  <div className="flex gap-1 mb-1"><span className="w-5 h-5" style={{ backgroundColor: p.primary }} /><span className="w-5 h-5" style={{ backgroundColor: p.accent }} /></div>
-                  <div className="text-xs" style={{ color: p.primary }}>{p.name}</div>
-                </button>
-              ))}
-              <div className="flex items-center gap-2">
-                <input type="color" value={f.primary_color || "#000"} onChange={e => setF({ ...f, primary_color: e.target.value })} className="w-10 h-10" />
-                <span className="text-xs">Custom</span>
-              </div>
-            </div>
-          </Section>
+          {tab === "design" && (
+            <div className="space-y-5">
+              <Section title="Template (10 styles distincts — chacun a sa propre mise en page et ses animations)">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {TEMPLATES.map(t => (
+                    <button key={t.id} onClick={() => setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary, font_pair: t.fontPair })}
+                      className={`group text-left aspect-[3/4] p-3 border-2 transition-all ${f.template_id === t.id ? "border-gold-dark scale-[1.02]" : "border-transparent hover:border-foreground/20"}`} style={{ backgroundColor: t.palette.secondary }}>
+                      <div className="flex h-full flex-col justify-between">
+                        <div className="text-[10px] uppercase tracking-widest" style={{ color: t.palette.accent }}>{t.hero}</div>
+                        <div>
+                          <div className="text-base mb-1" style={{ color: t.palette.primary, fontFamily: t.fontPair === 'italiana-inter' ? "'Italiana', serif" : (t.fontPair === 'cormorant-inter' ? "'Cormorant Garamond', serif" : "'Playfair Display', serif") }}>{t.name}</div>
+                          <div className="text-[10px] opacity-70" style={{ color: t.palette.primary }}>{t.description}</div>
+                          <div className="flex gap-1 mt-2">
+                            {[t.palette.primary, t.palette.accent, t.palette.bg].map(c => <span key={c} className="w-3 h-3" style={{ backgroundColor: c, border: '1px solid rgba(0,0,0,0.1)' }} />)}
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </Section>
 
-          <Section title="Polices">
-            <div className="grid grid-cols-3 gap-3">
-              {FONT_PAIRS.map(fp => (
-                <button key={fp.id} onClick={() => setF({ ...f, font_pair: fp.id })} className={`p-4 border-2 text-center ${f.font_pair === fp.id ? "border-gold-dark" : "border-border"}`}>
-                  <div style={{ fontFamily: fp.heading }} className="text-2xl">Aa</div>
-                  <div className="text-xs">{fp.name}</div>
-                </button>
-              ))}
-            </div>
-          </Section>
-
-          <Section title="Sections actives">
-            <div className="grid grid-cols-2 gap-2">
-              {SECTIONS.map(s => {
-                const active = f.sections_enabled?.[s.key] !== false;
-                return (
-                  <label key={s.key} className="flex items-center gap-2 text-sm cursor-pointer">
-                    <input type="checkbox" checked={active} onChange={() => toggleSection(s.key)} /> {s.label}
+              <Section title="Palette personnalisée">
+                <div className="flex gap-3 flex-wrap">
+                  {PALETTES_BY_TEMPLATE.default.map(p => (
+                    <button key={p.name} onClick={() => setF({ ...f, primary_color: p.primary, secondary_color: p.secondary })}
+                      className={`p-3 border-2 ${f.primary_color === p.primary ? "border-gold-dark" : "border-transparent"}`} style={{ backgroundColor: p.secondary }}>
+                      <div className="flex gap-1 mb-1"><span className="w-5 h-5" style={{ backgroundColor: p.primary }} /><span className="w-5 h-5" style={{ backgroundColor: p.accent }} /></div>
+                      <div className="text-xs" style={{ color: p.primary }}>{p.name}</div>
+                    </button>
+                  ))}
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="color" value={f.primary_color || "#000"} onChange={e => setF({ ...f, primary_color: e.target.value })} className="w-10 h-10" /> Couleur principale
                   </label>
-                );
-              })}
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="color" value={f.secondary_color || "#fff"} onChange={e => setF({ ...f, secondary_color: e.target.value })} className="w-10 h-10" /> Couleur fond
+                  </label>
+                </div>
+              </Section>
+
+              <Section title="Polices (mises à jour en direct dans l'aperçu)">
+                <div className="grid grid-cols-3 gap-3">
+                  {FONT_PAIRS.map(fp => (
+                    <button key={fp.id} onClick={() => setF({ ...f, font_pair: fp.id })} className={`p-4 border-2 text-center ${f.font_pair === fp.id ? "border-gold-dark" : "border-border"}`}>
+                      <div style={{ fontFamily: `'${fp.heading}', serif` }} className="text-3xl">Aa</div>
+                      <div className="text-xs mt-1">{fp.name}</div>
+                    </button>
+                  ))}
+                </div>
+              </Section>
+
+              <Section title="Photo de fond du hero">
+                {f.hero_image_url ? (
+                  <div className="relative">
+                    <img src={f.hero_image_url} alt="Hero" className="w-full h-48 object-cover" />
+                    <button onClick={() => setF({ ...f, hero_image_url: null })} className="absolute top-2 right-2 bg-soft-black/80 text-ivory p-2"><Trash2 className="w-4 h-4" /></button>
+                  </div>
+                ) : (
+                  <button onClick={() => fileRef.current?.click()} className="w-full h-48 border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 text-sm text-foreground/60 hover:border-gold-dark">
+                    <ImageIcon className="w-8 h-8" /> Cliquer pour télécharger une photo
+                  </button>
+                )}
+                <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => e.target.files?.[0] && uploadHero(e.target.files[0])} />
+                <p className="text-xs text-foreground/50 mt-2">Cette photo apparaît derrière le titre du couple selon le template choisi.</p>
+              </Section>
             </div>
-          </Section>
+          )}
 
-          <Section title="Contenu">
-            <input value={f.welcome_message || ""} onChange={e => setF({ ...f, welcome_message: e.target.value })} placeholder="Message d'accueil" className="w-full bg-card border border-border py-2 px-3 mb-2" />
-            <textarea value={f.story_text || ""} onChange={e => setF({ ...f, story_text: e.target.value })} placeholder="Notre histoire" rows={4} className="w-full bg-card border border-border py-2 px-3 mb-2" />
-            <input value={f.ceremony_location || ""} onChange={e => setF({ ...f, ceremony_location: e.target.value })} placeholder="Lieu cérémonie" className="w-full bg-card border border-border py-2 px-3 mb-2" />
-            <input value={f.reception_location || ""} onChange={e => setF({ ...f, reception_location: e.target.value })} placeholder="Lieu réception" className="w-full bg-card border border-border py-2 px-3 mb-2" />
-            <div className="grid grid-cols-2 gap-2">
-              <input value={f.ceremony_time || ""} onChange={e => setF({ ...f, ceremony_time: e.target.value })} placeholder="Heure cérémonie" className="bg-card border border-border py-2 px-3" />
-              <input value={f.reception_time || ""} onChange={e => setF({ ...f, reception_time: e.target.value })} placeholder="Heure réception" className="bg-card border border-border py-2 px-3" />
+          {tab === "content" && (
+            <Section title="Contenu principal">
+              <Field label="Message d'accueil (court)"><input value={f.welcome_message || ""} onChange={e => setF({ ...f, welcome_message: e.target.value })} className="input" /></Field>
+              <Field label="Notre histoire"><textarea value={f.story_text || ""} onChange={e => setF({ ...f, story_text: e.target.value })} rows={5} className="input" /></Field>
+              <Field label="Don / cagnotte — texte"><input value={f.donation_text || ""} onChange={e => setF({ ...f, donation_text: e.target.value })} className="input" /></Field>
+              <Field label="Don — label bouton"><input value={f.donation_button_label || ""} onChange={e => setF({ ...f, donation_button_label: e.target.value })} className="input" /></Field>
+              <Field label="Don — URL externe"><input value={f.donation_url || ""} onChange={e => setF({ ...f, donation_url: e.target.value })} className="input" placeholder="https://…" /></Field>
+            </Section>
+          )}
+
+          {tab === "program" && (
+            <Section title="Programme de la journée">
+              <p className="text-xs text-foreground/60 mb-3">Ajoute chaque moment (mairie, cérémonie, vin d'honneur, dîner…). Chaque ligne s'affiche sur la page publique.</p>
+              <div className="space-y-3">
+                {(f.program_items || []).map((p: any, i: number) => (
+                  <div key={i} className="p-3 border border-border bg-card grid grid-cols-12 gap-2">
+                    <input value={p.time || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, time: e.target.value })} placeholder="14h00" className="col-span-2 input" />
+                    <input value={p.title || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, title: e.target.value })} placeholder="Cérémonie civile" className="col-span-3 input" />
+                    <input value={p.location || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, location: e.target.value })} placeholder="Mairie / Église / Domaine" className="col-span-3 input" />
+                    <input value={p.address || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, address: e.target.value })} placeholder="Adresse" className="col-span-3 input" />
+                    <button onClick={() => removeArr(f, setF, "program_items", i)} className="col-span-1 text-foreground/40 hover:text-destructive flex items-center justify-center"><Trash2 className="w-4 h-4" /></button>
+                    <input value={p.description || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, description: e.target.value })} placeholder="Description (optionnel)" className="col-span-12 input" />
+                  </div>
+                ))}
+              </div>
+              <button onClick={() => setF({ ...f, program_items: [...(f.program_items || []), { time: "", title: "", location: "", address: "", description: "" }] })} className="mt-3 px-4 py-2 border border-border text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter un moment</button>
+            </Section>
+          )}
+
+          {tab === "places" && (
+            <Section title="Lieux principaux">
+              <Field label="Lieu cérémonie (nom)"><input value={f.ceremony_location || ""} onChange={e => setF({ ...f, ceremony_location: e.target.value })} className="input" /></Field>
+              <Field label="Adresse cérémonie"><input value={f.ceremony_address || ""} onChange={e => setF({ ...f, ceremony_address: e.target.value })} className="input" placeholder="12 rue… 75000 Paris" /></Field>
+              <Field label="Heure cérémonie"><input value={f.ceremony_time || ""} onChange={e => setF({ ...f, ceremony_time: e.target.value })} className="input" placeholder="15h00" /></Field>
+              <div className="h-3" />
+              <Field label="Lieu réception (nom)"><input value={f.reception_location || ""} onChange={e => setF({ ...f, reception_location: e.target.value })} className="input" /></Field>
+              <Field label="Adresse réception"><input value={f.reception_address || ""} onChange={e => setF({ ...f, reception_address: e.target.value })} className="input" /></Field>
+              <Field label="Heure réception"><input value={f.reception_time || ""} onChange={e => setF({ ...f, reception_time: e.target.value })} className="input" placeholder="19h30" /></Field>
+            </Section>
+          )}
+
+          {tab === "stay" && (
+            <Section title="Hébergements (Airbnb, hôtels…)">
+              <p className="text-xs text-foreground/60 mb-3">Aide tes invités à trouver un toit. Les liens Airbnb / Booking ouvrent en nouvel onglet.</p>
+              <div className="space-y-3">
+                {(f.accommodations || []).map((a: any, i: number) => (
+                  <div key={i} className="p-3 border border-border bg-card space-y-2">
+                    <div className="grid grid-cols-12 gap-2">
+                      <input value={a.name || ""} onChange={e => updateArr(f, setF, "accommodations", i, { ...a, name: e.target.value })} placeholder="Nom" className="col-span-5 input" />
+                      <select value={a.platform || ""} onChange={e => updateArr(f, setF, "accommodations", i, { ...a, platform: e.target.value })} className="col-span-3 input">
+                        <option value="">Plateforme</option><option>Airbnb</option><option>Booking</option><option>Hôtel</option><option>Gîte</option><option>Autre</option>
+                      </select>
+                      <input value={a.distance || ""} onChange={e => updateArr(f, setF, "accommodations", i, { ...a, distance: e.target.value })} placeholder="2 km" className="col-span-2 input" />
+                      <input value={a.price || ""} onChange={e => updateArr(f, setF, "accommodations", i, { ...a, price: e.target.value })} placeholder="120€/nuit" className="col-span-2 input" />
+                    </div>
+                    <input value={a.url || ""} onChange={e => updateArr(f, setF, "accommodations", i, { ...a, url: e.target.value })} placeholder="https://airbnb.com/… ou https://booking.com/…" className="input" />
+                    <input value={a.description || ""} onChange={e => updateArr(f, setF, "accommodations", i, { ...a, description: e.target.value })} placeholder="Description courte (optionnel)" className="input" />
+                    <button onClick={() => removeArr(f, setF, "accommodations", i)} className="text-xs text-destructive flex items-center gap-1"><Trash2 className="w-3 h-3" /> Supprimer</button>
+                  </div>
+                ))}
+              </div>
+              <button onClick={() => setF({ ...f, accommodations: [...(f.accommodations || []), { name: "", platform: "", url: "", distance: "", price: "", description: "" }] })} className="mt-3 px-4 py-2 border border-border text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter un hébergement</button>
+            </Section>
+          )}
+
+          {tab === "info" && (
+            <Section title="Infos pratiques (s'affichent en encart sur la page)">
+              <Field label="Dress code"><input value={f.dress_code || ""} onChange={e => setF({ ...f, dress_code: e.target.value })} className="input" placeholder="Tenue de cocktail élégante" /></Field>
+              <Field label="Palette de couleurs"><input value={f.color_palette_text || ""} onChange={e => setF({ ...f, color_palette_text: e.target.value })} className="input" placeholder="Tons sauge, ivoire, doré" /></Field>
+              <Field label="Consignes / À savoir"><textarea value={f.welcome_notes || ""} onChange={e => setF({ ...f, welcome_notes: e.target.value })} rows={3} className="input" placeholder="Parking gratuit · Voiturier · Enfants bienvenus…" /></Field>
+            </Section>
+          )}
+
+          {tab === "rsvp" && (
+            <Section title="Questions personnalisées du RSVP">
+              <p className="text-xs text-foreground/60 mb-3">S'ajoutent au formulaire RSVP public (en plus du nom/email/présence/menu).</p>
+              <div className="space-y-3">
+                {(f.rsvp_questions || []).map((q: any, i: number) => (
+                  <div key={i} className="p-3 border border-border bg-card grid grid-cols-12 gap-2">
+                    <input value={q.label || ""} onChange={e => updateArr(f, setF, "rsvp_questions", i, { ...q, label: e.target.value })} placeholder="Votre question (ex: Venez-vous accompagné·e ?)" className="col-span-7 input" />
+                    <select value={q.type || "text"} onChange={e => updateArr(f, setF, "rsvp_questions", i, { ...q, type: e.target.value })} className="col-span-3 input">
+                      <option value="text">Réponse libre</option><option value="yesno">Oui / Non</option><option value="choice">Choix multiples</option>
+                    </select>
+                    <label className="col-span-1 flex items-center text-xs gap-1"><input type="checkbox" checked={!!q.required} onChange={e => updateArr(f, setF, "rsvp_questions", i, { ...q, required: e.target.checked })} /> Obl.</label>
+                    <button onClick={() => removeArr(f, setF, "rsvp_questions", i)} className="col-span-1 text-foreground/40 hover:text-destructive flex justify-center"><Trash2 className="w-4 h-4" /></button>
+                    {q.type === "choice" && <input value={q.options || ""} onChange={e => updateArr(f, setF, "rsvp_questions", i, { ...q, options: e.target.value })} placeholder="Option 1, Option 2, Option 3" className="col-span-12 input" />}
+                  </div>
+                ))}
+              </div>
+              <button onClick={() => setF({ ...f, rsvp_questions: [...(f.rsvp_questions || []), { label: "", type: "text", required: false }] })} className="mt-3 px-4 py-2 border border-border text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter une question</button>
+            </Section>
+          )}
+
+          {tab === "options" && (
+            <div className="space-y-5">
+              <Section title="Sections actives">
+                <div className="grid grid-cols-2 gap-2">
+                  {SECTIONS.map(s => {
+                    const active = f.sections_enabled?.[s.key] !== false;
+                    return <label key={s.key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={active} onChange={() => toggleSection(s.key)} /> {s.label}</label>;
+                  })}
+                </div>
+              </Section>
+              <Section title="Enveloppe d'accueil">
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input type="checkbox" checked={!!f.envelope_intro_enabled} onChange={e => setF({ ...f, envelope_intro_enabled: e.target.checked })} />
+                  <div>
+                    <div className="text-sm">Afficher l'enveloppe en intro avant le site public</div>
+                    <div className="text-xs text-foreground/60">Quand un invité arrive sur ton lien public, il voit d'abord l'enveloppe à ouvrir, puis accède au site. Personnalise-la dans l'onglet Enveloppe.</div>
+                  </div>
+                </label>
+              </Section>
+              <Section title="Mot de passe (optionnel)">
+                <input value={f.page_password || ""} onChange={e => setF({ ...f, page_password: e.target.value })} placeholder="Laisser vide pour public" className="input" />
+              </Section>
             </div>
-          </Section>
-
-          <Section title="Don / cagnotte">
-            <input value={f.donation_text || ""} onChange={e => setF({ ...f, donation_text: e.target.value })} placeholder="Texte de présentation" className="w-full bg-card border border-border py-2 px-3 mb-2" />
-            <input value={f.donation_button_label || ""} onChange={e => setF({ ...f, donation_button_label: e.target.value })} placeholder="Label bouton" className="w-full bg-card border border-border py-2 px-3 mb-2" />
-            <input value={f.donation_url || ""} onChange={e => setF({ ...f, donation_url: e.target.value })} placeholder="URL externe (PayPal, Leetchi…)" className="w-full bg-card border border-border py-2 px-3" />
-          </Section>
-
-          <Section title="Mot de passe (optionnel)">
-            <input value={f.page_password || ""} onChange={e => setF({ ...f, page_password: e.target.value })} placeholder="Laisser vide pour public" className="w-full bg-card border border-border py-2 px-3" />
-          </Section>
+          )}
         </div>
 
+        {/* PREVIEW */}
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="bg-card border border-border overflow-hidden">
             <div className="p-3 bg-secondary text-xs uppercase tracking-widest text-foreground/60 flex justify-between">
-              <span>Aperçu live</span>
+              <span>Aperçu live · {TEMPLATES.find(t => t.id === f.template_id)?.name}</span>
               <a href={`/${wedding.slug}`} target="_blank" rel="noreferrer" className="text-gold-dark">Ouvrir ↗</a>
             </div>
-            <iframe src={`/${wedding.slug}?preview=1`} className="w-full h-[700px] bg-white" title="Aperçu" />
+            <iframe key={f.template_id + (f.font_pair || '') + (f.primary_color || '')} src={`/${wedding.slug}?preview=1`} className="w-full h-[700px] bg-white" title="Aperçu" />
+            <div className="p-2 text-[11px] text-foreground/50 text-center">Enregistre tes modifications puis recharge l'aperçu.</div>
           </div>
         </div>
       </div>
+
+      <style>{`.input { width: 100%; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); padding: 0.5rem 0.75rem; outline: none; } .input:focus { border-color: hsl(var(--gold-dark)); }`}</style>
     </DashboardLayout>
   );
 }
 
+function updateArr(f: any, setF: any, key: string, i: number, val: any) {
+  const arr = [...(f[key] || [])]; arr[i] = val; setF({ ...f, [key]: arr });
+}
+function removeArr(f: any, setF: any, key: string, i: number) {
+  const arr = [...(f[key] || [])]; arr.splice(i, 1); setF({ ...f, [key]: arr });
+}
+
 function Section({ title, children }: any) {
-  return (
-    <div className="bg-card border border-border p-5">
-      <h3 className="display text-lg mb-4">{title}</h3>
-      {children}
-    </div>
-  );
+  return <div className="bg-card border border-border p-5 mb-4"><h3 className="display text-lg mb-4">{title}</h3>{children}</div>;
+}
+function Field({ label, children }: any) {
+  return <div className="mb-3"><label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">{label}</label>{children}</div>;
 }

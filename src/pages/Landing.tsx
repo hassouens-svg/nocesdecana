@@ -6,7 +6,7 @@ import { TEMPLATES } from "@/lib/templates";
 import heroImg from "@/assets/hero-wedding.jpg";
 import {
   Globe, Users, Wallet, MapPin, Camera, Mail,
-  Sparkles, Palette, Salad, Image as ImageIcon, Gift, Check, Star
+  Sparkles, Palette, Salad, Image as ImageIcon, Gift, Star
 } from "lucide-react";
 
 const FEATURES = [
@@ -27,29 +27,17 @@ const DIFFERENTIATORS = [
 ];
 
 const TESTIMONIALS = [
-  {
-    name: "Camille & Antoine",
-    city: "Paris",
-    quote: "Notre page Éternelle a fait pleurer nos invités avant même la cérémonie. Tout était parfait.",
-    photo: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=400&q=80",
-  },
-  {
-    name: "Léa & Marc",
-    city: "Lyon",
-    quote: "Le plan de table interactif nous a sauvé la vie. Nous avons gagné des semaines de travail.",
-    photo: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=400&q=80",
-  },
-  {
-    name: "Sophie & Julien",
-    city: "Bordeaux",
-    quote: "Une plateforme à la hauteur du jour le plus important de notre vie. Élégant, simple, magique.",
-    photo: "https://images.unsplash.com/photo-1525258946800-98cfd641d0de?auto=format&fit=crop&w=400&q=80",
-  },
+  { name: "Camille & Antoine", city: "Paris", quote: "Notre page Éternelle a fait pleurer nos invités avant même la cérémonie. Tout était parfait.", photo: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=400&q=80" },
+  { name: "Léa & Marc", city: "Lyon", quote: "Le plan de table interactif nous a sauvé la vie. Nous avons gagné des semaines de travail.", photo: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=400&q=80" },
+  { name: "Sophie & Julien", city: "Bordeaux", quote: "Une plateforme à la hauteur du jour le plus important de notre vie. Élégant, simple, magique.", photo: "https://images.unsplash.com/photo-1525258946800-98cfd641d0de?auto=format&fit=crop&w=400&q=80" },
 ];
 
 const Landing = () => {
   const futureDate = new Date();
   futureDate.setMonth(futureDate.getMonth() + 8);
+
+  // Duplicate templates for infinite carousel
+  const carouselItems = [...TEMPLATES, ...TEMPLATES];
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -74,10 +62,10 @@ const Landing = () => {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
               <Link to="/inscription" className="px-8 py-4 bg-soft-black text-ivory text-sm tracking-widest uppercase hover:bg-gradient-gold hover:text-soft-black transition-all duration-500 shadow-elegant">
-                Créer mon mariage gratuitement
+                Créer mon mariage
               </Link>
               <a href="#templates" className="px-8 py-4 border border-soft-black/20 text-soft-black text-sm tracking-widest uppercase hover:border-gold-dark hover:text-gold-dark transition-all">
-                Voir un exemple
+                Voir les templates
               </a>
             </div>
             <div className="bg-ivory/70 backdrop-blur-sm py-8 px-6 rounded inline-block shadow-soft">
@@ -88,18 +76,20 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* TEMPLATES */}
-      <section id="templates" className="py-24 md:py-32 bg-background">
-        <div className="container-editorial">
-          <div className="text-center mb-16">
+      {/* TEMPLATES — infinite marquee carousel */}
+      <section id="templates" className="py-24 md:py-32 bg-background overflow-hidden">
+        <div className="container-editorial mb-16">
+          <div className="text-center">
             <div className="eyebrow mb-4">Nos collections</div>
             <h2 className="display text-4xl md:text-6xl text-soft-black mb-4">10 templates conçus pour vous</h2>
             <div className="gold-divider" />
-            <p className="text-foreground/60 max-w-xl mx-auto">Chaque template a été pensé comme une œuvre de papeterie haut de gamme.</p>
+            <p className="text-foreground/60 max-w-xl mx-auto">Chaque template est pensé comme une œuvre de papeterie haut de gamme. Glissez pour découvrir.</p>
           </div>
-          <div className="flex gap-6 overflow-x-auto pb-6 snap-x snap-mandatory -mx-6 px-6 md:mx-0 md:px-0 md:grid md:grid-cols-2 lg:grid-cols-4 md:overflow-visible">
-            {TEMPLATES.slice(0, 8).map((t) => (
-              <article key={t.id} className="snap-start min-w-[280px] md:min-w-0 group cursor-pointer">
+        </div>
+        <div className="relative w-full">
+          <div className="flex gap-8 animate-marquee w-max">
+            {carouselItems.map((t, idx) => (
+              <article key={`${t.id}-${idx}`} className="w-[280px] shrink-0 group">
                 <div
                   className="aspect-[3/4] mb-4 relative overflow-hidden shadow-soft group-hover:shadow-elegant transition-all duration-500"
                   style={{ backgroundColor: t.palette.secondary }}
@@ -117,13 +107,13 @@ const Landing = () => {
                     </div>
                   </div>
                 </div>
-                <h3 className="display text-xl text-soft-black">{t.name}</h3>
-                <div className="flex items-center gap-2 mt-2">
+                <h3 className="display text-xl text-soft-black text-center">{t.name}</h3>
+                <div className="flex items-center justify-center gap-2 mt-2">
                   <span className="w-3 h-3 rounded-full" style={{ backgroundColor: t.palette.primary }} />
                   <span className="w-3 h-3 rounded-full" style={{ backgroundColor: t.palette.secondary }} />
                   <span className="w-3 h-3 rounded-full" style={{ backgroundColor: t.palette.accent }} />
-                  <span className="text-xs text-foreground/50 ml-2">{t.description}</span>
                 </div>
+                <p className="text-xs text-foreground/50 text-center mt-2">{t.description}</p>
               </article>
             ))}
           </div>
@@ -155,7 +145,7 @@ const Landing = () => {
         <div className="container-narrow">
           <div className="text-center mb-16">
             <div className="eyebrow mb-4">L'extraordinaire</div>
-            <h2 className="display text-4xl md:text-6xl text-soft-black">Ce que les autres ne font pas</h2>
+            <h2 className="display text-4xl md:text-6xl text-soft-black">Ce que nous offrons en plus</h2>
             <div className="gold-divider" />
           </div>
           <ul className="space-y-6">
@@ -174,11 +164,8 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* PRICING */}
-      <PricingSection />
-
       {/* TESTIMONIALS */}
-      <section id="testimonials" className="py-24 md:py-32 bg-background">
+      <section id="testimonials" className="py-24 md:py-32 bg-secondary">
         <div className="container-editorial">
           <div className="text-center mb-16">
             <div className="eyebrow mb-4">Ils ont dit oui</div>
@@ -187,7 +174,7 @@ const Landing = () => {
           </div>
           <div className="grid md:grid-cols-3 gap-8">
             {TESTIMONIALS.map((t) => (
-              <figure key={t.name} className="bg-secondary/50 p-10 text-center">
+              <figure key={t.name} className="bg-background p-10 text-center">
                 <img src={t.photo} alt={t.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-6" loading="lazy" />
                 <div className="flex justify-center gap-1 mb-4">
                   {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 fill-gold text-gold" />)}
@@ -218,7 +205,7 @@ const Landing = () => {
             Rejoignez des centaines de couples qui ont fait confiance à Éternelle pour le plus beau jour de leur vie.
           </p>
           <Link to="/inscription" className="inline-block px-10 py-4 bg-gradient-gold text-soft-black text-sm tracking-widest uppercase hover:shadow-gold transition-all">
-            Commencer maintenant — c'est gratuit
+            Commencer maintenant
           </Link>
         </div>
       </section>
@@ -227,110 +214,5 @@ const Landing = () => {
     </div>
   );
 };
-
-const PLANS = [
-  {
-    name: "Gratuit",
-    price: "0€",
-    period: "pour toujours",
-    features: [
-      "1 template (Ivoire & Sauge)",
-      "Jusqu'à 30 invités",
-      "RSVP basique",
-      "Budget simple",
-      "Filigrane Éternelle sur la page",
-    ],
-    cta: "Commencer",
-    highlight: false,
-  },
-  {
-    name: "Essentiel",
-    price: "9€",
-    period: "/mois ou 79€ à vie",
-    features: [
-      "Tous les 10 templates",
-      "Jusqu'à 150 invités",
-      "RSVP complet avec menus",
-      "Budget avancé",
-      "Enveloppe digitale animée",
-      "Emails automatiques stylisés",
-      "Aucun filigrane",
-    ],
-    cta: "Choisir Essentiel",
-    highlight: true,
-  },
-  {
-    name: "Premium",
-    price: "19€",
-    period: "/mois ou 149€ à vie",
-    features: [
-      "Tout l'Essentiel +",
-      "Invités illimités",
-      "Plan de table interactif",
-      "Galerie photo + QR code + tri IA",
-      "Liste de cadeaux & cagnotte",
-      "Moodboard collaboratif",
-      "Journal privé du couple",
-      "Espace prestataires",
-      "Export PDF de tout",
-      "Support prioritaire",
-    ],
-    cta: "Choisir Premium",
-    highlight: false,
-  },
-];
-
-const PricingSection = () => (
-  <section id="pricing" className="py-24 md:py-32 bg-secondary">
-    <div className="container-editorial">
-      <div className="text-center mb-16">
-        <div className="eyebrow mb-4">Simple & transparent</div>
-        <h2 className="display text-4xl md:text-6xl text-soft-black">Choisissez votre formule</h2>
-        <div className="gold-divider" />
-      </div>
-      <div className="grid md:grid-cols-3 gap-8">
-        {PLANS.map((p) => (
-          <div
-            key={p.name}
-            className={`relative p-10 ${
-              p.highlight
-                ? "bg-soft-black text-ivory shadow-elegant md:-mt-4 md:mb-4"
-                : "bg-background border border-border"
-            }`}
-          >
-            {p.highlight && (
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-gold text-soft-black text-[10px] uppercase tracking-widest px-4 py-1">
-                Le plus choisi
-              </div>
-            )}
-            <h3 className={`display text-2xl mb-2 ${p.highlight ? "text-gold-light" : "text-soft-black"}`}>{p.name}</h3>
-            <div className="mb-2">
-              <span className={`display text-5xl ${p.highlight ? "text-ivory" : "text-soft-black"}`}>{p.price}</span>
-            </div>
-            <div className={`text-xs ${p.highlight ? "text-ivory/60" : "text-foreground/50"} mb-8`}>{p.period}</div>
-            <ul className="space-y-3 mb-10">
-              {p.features.map((f) => (
-                <li key={f} className="flex items-start gap-3 text-sm">
-                  <Check className={`w-4 h-4 mt-0.5 shrink-0 ${p.highlight ? "text-gold" : "text-gold-dark"}`} />
-                  <span className={p.highlight ? "text-ivory/85" : "text-foreground/70"}>{f}</span>
-                </li>
-              ))}
-            </ul>
-            <Link
-              to="/inscription"
-              className={`block text-center py-3 text-sm tracking-widest uppercase transition-all ${
-                p.highlight
-                  ? "bg-gradient-gold text-soft-black hover:shadow-gold"
-                  : "border border-soft-black text-soft-black hover:bg-soft-black hover:text-ivory"
-              }`}
-            >
-              {p.cta}
-            </Link>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-);
 
 export default Landing;

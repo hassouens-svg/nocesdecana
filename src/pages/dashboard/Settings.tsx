@@ -1,0 +1,42 @@
+import { useEffect, useState } from "react";
+import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
+import { useWedding } from "@/hooks/useWedding";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+export default function Settings() {
+  const { wedding, refresh } = useWedding();
+  const [f, setF] = useState<any>(null);
+  useEffect(() => { if (wedding) setF({ ...wedding }); }, [wedding]);
+  if (!wedding || !f) return null;
+
+  const save = async () => {
+    const { error } = await supabase.from("weddings").update({
+      partner1_name: f.partner1_name, partner2_name: f.partner2_name,
+      wedding_date: f.wedding_date || null, rsvp_deadline: f.rsvp_deadline || null,
+      email: f.email,
+    }).eq("id", wedding.id);
+    if (error) toast.error(error.message); else { toast.success("Paramètres enregistrés"); refresh(); }
+  };
+
+  return (
+    <DashboardLayout title="Paramètres">
+      <div className="max-w-xl bg-card border border-border p-6 space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Marié 1"><input value={f.partner1_name} onChange={e => setF({ ...f, partner1_name: e.target.value })} className="input" /></Field>
+          <Field label="Marié 2"><input value={f.partner2_name} onChange={e => setF({ ...f, partner2_name: e.target.value })} className="input" /></Field>
+        </div>
+        <Field label="Date du mariage"><input type="date" value={f.wedding_date || ""} onChange={e => setF({ ...f, wedding_date: e.target.value })} className="input" /></Field>
+        <Field label="Date limite RSVP"><input type="date" value={f.rsvp_deadline || ""} onChange={e => setF({ ...f, rsvp_deadline: e.target.value })} className="input" /></Field>
+        <Field label="Email de contact"><input type="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} className="input" /></Field>
+        <Field label="URL publique"><div className="text-sm text-foreground/60">eternelle.app/{wedding.slug}</div></Field>
+        <button onClick={save} className="px-6 py-3 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
+      </div>
+      <style>{`.input { width: 100%; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); padding: 0.5rem 0.75rem; }`}</style>
+    </DashboardLayout>
+  );
+}
+
+function Field({ label, children }: any) {
+  return <div><label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">{label}</label>{children}</div>;
+}

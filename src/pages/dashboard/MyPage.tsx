@@ -88,24 +88,18 @@ export default function MyPage() {
 
           {tab === "design" && (
             <div className="space-y-5">
-              <Section title="Template (10 styles distincts — chacun a sa propre mise en page et ses animations)">
+              <Section title="Template (10 styles distincts — survolez pour voir l'aperçu défilé : hero · programme · galerie · livre d'or)">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {TEMPLATES.map(t => (
-                    <button key={t.id} onClick={() => setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary, font_pair: t.fontPair })}
-                      className={`group text-left aspect-[3/4] p-3 border-2 transition-all ${f.template_id === t.id ? "border-gold-dark scale-[1.02]" : "border-transparent hover:border-foreground/20"}`} style={{ backgroundColor: t.palette.secondary }}>
-                      <div className="flex h-full flex-col justify-between">
-                        <div className="text-[10px] uppercase tracking-widest" style={{ color: t.palette.accent }}>{t.hero}</div>
-                        <div>
-                          <div className="text-base mb-1" style={{ color: t.palette.primary, fontFamily: t.fontPair === 'italiana-inter' ? "'Italiana', serif" : (t.fontPair === 'cormorant-inter' ? "'Cormorant Garamond', serif" : "'Playfair Display', serif") }}>{t.name}</div>
-                          <div className="text-[10px] opacity-70" style={{ color: t.palette.primary }}>{t.description}</div>
-                          <div className="flex gap-1 mt-2">
-                            {[t.palette.primary, t.palette.accent, t.palette.bg].map(c => <span key={c} className="w-3 h-3" style={{ backgroundColor: c, border: '1px solid rgba(0,0,0,0.1)' }} />)}
-                          </div>
-                        </div>
-                      </div>
-                    </button>
+                    <TemplateCard
+                      key={t.id}
+                      template={t}
+                      selected={f.template_id === t.id}
+                      onSelect={() => setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary, font_pair: t.fontPair })}
+                    />
                   ))}
                 </div>
+                <p className="text-xs text-foreground/50 mt-3">Astuce : chaque template a sa propre disposition, ses animations et ses polices. L'aperçu live à droite se met à jour automatiquement.</p>
               </Section>
 
               <Section title="Palette personnalisée">
@@ -150,6 +144,24 @@ export default function MyPage() {
                 )}
                 <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => e.target.files?.[0] && uploadHero(e.target.files[0])} />
                 <p className="text-xs text-foreground/50 mt-2">Cette photo apparaît derrière le titre du couple selon le template choisi.</p>
+              </Section>
+
+              <Section title="Enveloppe d'accueil (intro avant le site public)">
+                <label className="flex items-start gap-3 cursor-pointer mb-3">
+                  <input type="checkbox" className="mt-1" checked={!!f.envelope_intro_enabled} onChange={e => setF({ ...f, envelope_intro_enabled: e.target.checked })} />
+                  <div>
+                    <div className="text-sm font-medium">Activer l'enveloppe d'intro</div>
+                    <div className="text-xs text-foreground/60">Les invités voient d'abord une enveloppe à ouvrir, puis votre site. Personnalisez le style et le message dans l'onglet « Enveloppe » du menu.</div>
+                  </div>
+                </label>
+                <div className="flex gap-2">
+                  <a href="/dashboard/enveloppe" className="px-4 py-2 border border-border text-xs uppercase tracking-widest flex items-center gap-2"><Mail className="w-3 h-3" /> Personnaliser</a>
+                  {f.envelope_intro_enabled && wedding.slug && (
+                    <button onClick={() => setPreviewMode(previewMode === "envelope" ? "site" : "envelope")} className="px-4 py-2 bg-soft-black text-ivory text-xs uppercase tracking-widest">
+                      {previewMode === "envelope" ? "Voir le site" : "Voir l'enveloppe"}
+                    </button>
+                  )}
+                </div>
               </Section>
             </div>
           )}

@@ -543,41 +543,83 @@ export type Database = {
       tasks: {
         Row: {
           assigned_to: string | null
+          budget_item_id: string | null
           category: string | null
           created_at: string
+          deposit_paid: number | null
           description: string | null
           due_date: string | null
+          estimated_cost: number | null
           id: string
+          member_id: string | null
+          pole_id: string | null
           priority: string | null
+          progress: number
+          start_date: string | null
           status: string | null
           title: string
           wedding_id: string
         }
         Insert: {
           assigned_to?: string | null
+          budget_item_id?: string | null
           category?: string | null
           created_at?: string
+          deposit_paid?: number | null
           description?: string | null
           due_date?: string | null
+          estimated_cost?: number | null
           id?: string
+          member_id?: string | null
+          pole_id?: string | null
           priority?: string | null
+          progress?: number
+          start_date?: string | null
           status?: string | null
           title: string
           wedding_id: string
         }
         Update: {
           assigned_to?: string | null
+          budget_item_id?: string | null
           category?: string | null
           created_at?: string
+          deposit_paid?: number | null
           description?: string | null
           due_date?: string | null
+          estimated_cost?: number | null
           id?: string
+          member_id?: string | null
+          pole_id?: string | null
           priority?: string | null
+          progress?: number
+          start_date?: string | null
           status?: string | null
           title?: string
           wedding_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tasks_budget_item_id_fkey"
+            columns: ["budget_item_id"]
+            isOneToOne: false
+            referencedRelation: "budget_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_pole_id_fkey"
+            columns: ["pole_id"]
+            isOneToOne: false
+            referencedRelation: "team_poles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tasks_wedding_id_fkey"
             columns: ["wedding_id"]
@@ -586,6 +628,83 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      team_members: {
+        Row: {
+          created_at: string
+          email: string | null
+          first_name: string
+          id: string
+          last_name: string | null
+          phone: string | null
+          pole_id: string | null
+          role_label: string | null
+          share_token: string
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          first_name: string
+          id?: string
+          last_name?: string | null
+          phone?: string | null
+          pole_id?: string | null
+          role_label?: string | null
+          share_token?: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          first_name?: string
+          id?: string
+          last_name?: string | null
+          phone?: string | null
+          pole_id?: string | null
+          role_label?: string | null
+          share_token?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_members_pole_id_fkey"
+            columns: ["pole_id"]
+            isOneToOne: false
+            referencedRelation: "team_poles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_poles: {
+        Row: {
+          color: string
+          created_at: string
+          icon: string | null
+          id: string
+          name: string
+          position: number
+          wedding_id: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          icon?: string | null
+          id?: string
+          name: string
+          position?: number
+          wedding_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          icon?: string | null
+          id?: string
+          name?: string
+          position?: number
+          wedding_id?: string
+        }
+        Relationships: []
       }
       vendors: {
         Row: {

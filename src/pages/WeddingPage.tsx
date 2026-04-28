@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Lock } from "lucide-react";
 import { format, parseISO } from "date-fns";
@@ -17,6 +17,8 @@ const ENVELOPE_STYLES: Record<string, any> = {
 
 export default function WeddingPage() {
   const { slug } = useParams();
+  const [search] = useSearchParams();
+  const introOverride = search.get("intro"); // "1" force, "0" skip
   const [wedding, setWedding] = useState<any>(null);
   const [envelope, setEnvelope] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -37,17 +39,17 @@ export default function WeddingPage() {
       setWedding(w);
       if (w) {
         if (!w.page_password) setUnlocked(true);
-        if (w.envelope_intro_enabled) {
+        const wantsEnvelope = introOverride === "1" || (introOverride !== "0" && w.envelope_intro_enabled);
+        if (wantsEnvelope) {
           const { data: e } = await supabase.from("envelope_invites").select("*").eq("wedding_id", w.id).maybeSingle();
-          if (e) {
-            setEnvelope(e);
-            setShowEnvelope(true);
-          }
+          // Show even with a placeholder if not yet configured (so preview always works)
+          setEnvelope(e || { style: "ivory-gold", message: "" });
+          setShowEnvelope(true);
         }
       }
       setLoading(false);
     })();
-  }, [slug]);
+  }, [slug, introOverride]);
 
   useEffect(() => {
     if (!wedding || !unlocked) return;

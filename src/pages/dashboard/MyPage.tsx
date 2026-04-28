@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { TEMPLATES, FONT_PAIRS, PALETTES_BY_TEMPLATE } from "@/lib/templates";
-import { Copy, Save, ExternalLink, Plus, Trash2, Upload, Image as ImageIcon } from "lucide-react";
+import { TemplateCard } from "@/components/dashboard/TemplateCard";
+import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 const SECTIONS = [
@@ -31,9 +32,32 @@ export default function MyPage() {
   const { wedding, refresh } = useWedding();
   const [f, setF] = useState<any>(null);
   const [tab, setTab] = useState("design");
+  const [previewMode, setPreviewMode] = useState<"site" | "envelope">("site");
+  const [previewKey, setPreviewKey] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [] }); }, [wedding]);
+
+  // Auto-refresh preview iframe when key visual fields change (debounced + auto-saved draft)
+  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}` : "", [f]);
+  useEffect(() => {
+    if (!f || !wedding) return;
+    const handle = setTimeout(async () => {
+      // Persist visual changes silently so the iframe reflects them on reload
+      await supabase.from("weddings").update({
+        template_id: f.template_id,
+        primary_color: f.primary_color,
+        secondary_color: f.secondary_color,
+        font_pair: f.font_pair,
+        hero_image_url: f.hero_image_url || null,
+        envelope_intro_enabled: !!f.envelope_intro_enabled,
+      }).eq("id", wedding.id);
+      setPreviewKey(k => k + 1);
+    }, 700);
+    return () => clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visualKey]);
+
   if (!wedding || !f) return null;
 
   const save = async () => {
@@ -87,24 +111,18 @@ export default function MyPage() {
 
           {tab === "design" && (
             <div className="space-y-5">
-              <Section title="Template (10 styles distincts — chacun a sa propre mise en page et ses animations)">
+              <Section title="Template (10 styles distincts — survolez pour voir l'aperçu défilé : hero · programme · galerie · livre d'or)">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {TEMPLATES.map(t => (
-                    <button key={t.id} onClick={() => setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary, font_pair: t.fontPair })}
-                      className={`group text-left aspect-[3/4] p-3 border-2 transition-all ${f.template_id === t.id ? "border-gold-dark scale-[1.02]" : "border-transparent hover:border-foreground/20"}`} style={{ backgroundColor: t.palette.secondary }}>
-                      <div className="flex h-full flex-col justify-between">
-                        <div className="text-[10px] uppercase tracking-widest" style={{ color: t.palette.accent }}>{t.hero}</div>
-                        <div>
-                          <div className="text-base mb-1" style={{ color: t.palette.primary, fontFamily: t.fontPair === 'italiana-inter' ? "'Italiana', serif" : (t.fontPair === 'cormorant-inter' ? "'Cormorant Garamond', serif" : "'Playfair Display', serif") }}>{t.name}</div>
-                          <div className="text-[10px] opacity-70" style={{ color: t.palette.primary }}>{t.description}</div>
-                          <div className="flex gap-1 mt-2">
-                            {[t.palette.primary, t.palette.accent, t.palette.bg].map(c => <span key={c} className="w-3 h-3" style={{ backgroundColor: c, border: '1px solid rgba(0,0,0,0.1)' }} />)}
-                          </div>
-                        </div>
-                      </div>
-                    </button>
+                    <TemplateCard
+                      key={t.id}
+                      template={t}
+                      selected={f.template_id === t.id}
+                      onSelect={() => setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary, font_pair: t.fontPair })}
+                    />
                   ))}
                 </div>
+                <p className="text-xs text-foreground/50 mt-3">Astuce : chaque template a sa propre disposition, ses animations et ses polices. L'aperçu live à droite se met à jour automatiquement.</p>
               </Section>
 
               <Section title="Palette personnalisée">
@@ -149,6 +167,24 @@ export default function MyPage() {
                 )}
                 <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => e.target.files?.[0] && uploadHero(e.target.files[0])} />
                 <p className="text-xs text-foreground/50 mt-2">Cette photo apparaît derrière le titre du couple selon le template choisi.</p>
+              </Section>
+
+              <Section title="Enveloppe d'accueil (intro avant le site public)">
+                <label className="flex items-start gap-3 cursor-pointer mb-3">
+                  <input type="checkbox" className="mt-1" checked={!!f.envelope_intro_enabled} onChange={e => setF({ ...f, envelope_intro_enabled: e.target.checked })} />
+                  <div>
+                    <div className="text-sm font-medium">Activer l'enveloppe d'intro</div>
+                    <div className="text-xs text-foreground/60">Les invités voient d'abord une enveloppe à ouvrir, puis votre site. Personnalisez le style et le message dans l'onglet « Enveloppe » du menu.</div>
+                  </div>
+                </label>
+                <div className="flex gap-2">
+                  <a href="/dashboard/enveloppe" className="px-4 py-2 border border-border text-xs uppercase tracking-widest flex items-center gap-2"><Mail className="w-3 h-3" /> Personnaliser</a>
+                  {f.envelope_intro_enabled && wedding.slug && (
+                    <button onClick={() => setPreviewMode(previewMode === "envelope" ? "site" : "envelope")} className="px-4 py-2 bg-soft-black text-ivory text-xs uppercase tracking-widest">
+                      {previewMode === "envelope" ? "Voir le site" : "Voir l'enveloppe"}
+                    </button>
+                  )}
+                </div>
               </Section>
             </div>
           )}
@@ -256,18 +292,10 @@ export default function MyPage() {
                   })}
                 </div>
               </Section>
-              <Section title="Enveloppe d'accueil">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" checked={!!f.envelope_intro_enabled} onChange={e => setF({ ...f, envelope_intro_enabled: e.target.checked })} />
-                  <div>
-                    <div className="text-sm">Afficher l'enveloppe en intro avant le site public</div>
-                    <div className="text-xs text-foreground/60">Quand un invité arrive sur ton lien public, il voit d'abord l'enveloppe à ouvrir, puis accède au site. Personnalise-la dans l'onglet Enveloppe.</div>
-                  </div>
-                </label>
-              </Section>
               <Section title="Mot de passe (optionnel)">
                 <input value={f.page_password || ""} onChange={e => setF({ ...f, page_password: e.target.value })} placeholder="Laisser vide pour public" className="input" />
               </Section>
+              <div className="text-xs text-foreground/50 -mt-2">Le réglage « Enveloppe d'accueil » est dans l'onglet Design.</div>
             </div>
           )}
         </div>
@@ -275,12 +303,20 @@ export default function MyPage() {
         {/* PREVIEW */}
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="bg-card border border-border overflow-hidden">
-            <div className="p-3 bg-secondary text-xs uppercase tracking-widest text-foreground/60 flex justify-between">
-              <span>Aperçu live · {TEMPLATES.find(t => t.id === f.template_id)?.name}</span>
-              <a href={`/${wedding.slug}`} target="_blank" rel="noreferrer" className="text-gold-dark">Ouvrir ↗</a>
+            <div className="p-3 bg-secondary text-xs uppercase tracking-widest text-foreground/60 flex justify-between items-center gap-2">
+              <span className="truncate">Aperçu live · {TEMPLATES.find(t => t.id === f.template_id)?.name}{previewMode === "envelope" && " · Enveloppe"}</span>
+              <div className="flex items-center gap-2">
+                {f.envelope_intro_enabled && (
+                  <button onClick={() => setPreviewMode(previewMode === "envelope" ? "site" : "envelope")} className="text-[10px] uppercase tracking-widest border border-border px-2 py-1 hover:border-gold-dark">
+                    {previewMode === "envelope" ? "Site" : "Enveloppe"}
+                  </button>
+                )}
+                <button onClick={() => setPreviewKey(k => k + 1)} title="Rafraîchir" className="text-foreground/60 hover:text-gold-dark"><RefreshCw className="w-3 h-3" /></button>
+                <a href={`/${wedding.slug}`} target="_blank" rel="noreferrer" className="text-gold-dark text-[10px] uppercase tracking-widest">Ouvrir ↗</a>
+              </div>
             </div>
-            <iframe key={f.template_id + (f.font_pair || '') + (f.primary_color || '')} src={`/${wedding.slug}?preview=1`} className="w-full h-[700px] bg-white" title="Aperçu" />
-            <div className="p-2 text-[11px] text-foreground/50 text-center">Enregistre tes modifications puis recharge l'aperçu.</div>
+            <iframe key={previewKey} src={`/${wedding.slug}?preview=1${previewMode === "envelope" ? "&intro=1" : "&intro=0"}`} className="w-full h-[700px] bg-white" title="Aperçu" />
+            <div className="p-2 text-[11px] text-foreground/50 text-center">L'aperçu se met à jour automatiquement après chaque changement.</div>
           </div>
         </div>
       </div>

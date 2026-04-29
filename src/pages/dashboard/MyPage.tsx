@@ -238,35 +238,51 @@ export default function MyPage() {
           )}
 
           {tab === "program" && (
-            <Section title="Programme de la journée">
-              <p className="text-xs text-foreground/60 mb-3">Ajoute chaque moment (mairie, cérémonie, vin d'honneur, dîner…). Chaque ligne s'affiche sur la page publique.</p>
-              <div className="space-y-3">
+            <Section title="Programme & Lieux de la journée">
+              <p className="text-xs text-foreground/60 mb-3">Ajoutez chaque moment (mairie, cérémonie, vin d'honneur, dîner…) avec son adresse et sa photo. Un bouton « Y aller » sera affiché aux invités pour ouvrir Google Maps.</p>
+              <div className="space-y-4">
                 {(f.program_items || []).map((p: any, i: number) => (
-                  <div key={i} className="p-3 border border-border bg-card grid grid-cols-12 gap-2">
-                    <input value={p.time || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, time: e.target.value })} placeholder="14h00" className="col-span-2 input" />
-                    <input value={p.title || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, title: e.target.value })} placeholder="Cérémonie civile" className="col-span-3 input" />
-                    <input value={p.location || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, location: e.target.value })} placeholder="Mairie / Église / Domaine" className="col-span-3 input" />
-                    <input value={p.address || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, address: e.target.value })} placeholder="Adresse" className="col-span-3 input" />
-                    <button onClick={() => removeArr(f, setF, "program_items", i)} className="col-span-1 text-foreground/40 hover:text-destructive flex items-center justify-center"><Trash2 className="w-4 h-4" /></button>
-                    <input value={p.description || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, description: e.target.value })} placeholder="Description (optionnel)" className="col-span-12 input" />
+                  <div key={i} className="p-4 border border-border bg-card space-y-2">
+                    <div className="grid grid-cols-12 gap-2">
+                      <input value={p.time || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, time: e.target.value })} placeholder="14h00" className="col-span-2 input" />
+                      <input value={p.title || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, title: e.target.value })} placeholder="Cérémonie civile" className="col-span-4 input" />
+                      <input value={p.location || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, location: e.target.value })} placeholder="Mairie / Église / Domaine" className="col-span-5 input" />
+                      <button onClick={() => removeArr(f, setF, "program_items", i)} className="col-span-1 text-foreground/40 hover:text-destructive flex items-center justify-center"><Trash2 className="w-4 h-4" /></button>
+                    </div>
+                    <input value={p.address || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, address: e.target.value })} placeholder="Adresse complète (pour Google Maps)" className="input" />
+                    <input value={p.description || ""} onChange={e => updateArr(f, setF, "program_items", i, { ...p, description: e.target.value })} placeholder="Description (optionnel)" className="input" />
+                    <div className="flex items-start gap-3 pt-2">
+                      {p.image_url ? (
+                        <div className="relative w-32 h-24 shrink-0">
+                          <img src={p.image_url} alt="" className="w-full h-full object-cover" />
+                          <button onClick={() => updateArr(f, setF, "program_items", i, { ...p, image_url: null })} className="absolute top-1 right-1 bg-soft-black/80 text-ivory p-1"><Trash2 className="w-3 h-3" /></button>
+                        </div>
+                      ) : (
+                        <label className="w-32 h-24 shrink-0 border-2 border-dashed border-border flex flex-col items-center justify-center gap-1 text-xs text-foreground/60 hover:border-gold-dark cursor-pointer">
+                          <Upload className="w-4 h-4" />
+                          <span>Photo du lieu</span>
+                          <input type="file" accept="image/*" hidden onChange={async e => {
+                            const file = e.target.files?.[0]; if (!file) return;
+                            const path = `${wedding.id}/program-${Date.now()}-${file.name}`;
+                            const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true });
+                            if (error) { toast.error(error.message); return; }
+                            const url = supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl;
+                            updateArr(f, setF, "program_items", i, { ...p, image_url: url });
+                            toast.success("Photo ajoutée");
+                          }} />
+                        </label>
+                      )}
+                      <div className="text-xs text-foreground/50 leading-relaxed">
+                        La photo s'affichera en haut de cette étape sur la page publique. L'adresse sera utilisée pour le bouton « Y aller » (ouvre Google Maps).
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
-              <button onClick={() => setF({ ...f, program_items: [...(f.program_items || []), { time: "", title: "", location: "", address: "", description: "" }] })} className="mt-3 px-4 py-2 border border-border text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter un moment</button>
+              <button onClick={() => setF({ ...f, program_items: [...(f.program_items || []), { time: "", title: "", location: "", address: "", description: "", image_url: null }] })} className="mt-3 px-4 py-2 border border-border text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter un moment</button>
             </Section>
           )}
 
-          {tab === "places" && (
-            <Section title="Lieux principaux">
-              <Field label="Lieu cérémonie (nom)"><input value={f.ceremony_location || ""} onChange={e => setF({ ...f, ceremony_location: e.target.value })} className="input" /></Field>
-              <Field label="Adresse cérémonie"><input value={f.ceremony_address || ""} onChange={e => setF({ ...f, ceremony_address: e.target.value })} className="input" placeholder="12 rue… 75000 Paris" /></Field>
-              <Field label="Heure cérémonie"><input value={f.ceremony_time || ""} onChange={e => setF({ ...f, ceremony_time: e.target.value })} className="input" placeholder="15h00" /></Field>
-              <div className="h-3" />
-              <Field label="Lieu réception (nom)"><input value={f.reception_location || ""} onChange={e => setF({ ...f, reception_location: e.target.value })} className="input" /></Field>
-              <Field label="Adresse réception"><input value={f.reception_address || ""} onChange={e => setF({ ...f, reception_address: e.target.value })} className="input" /></Field>
-              <Field label="Heure réception"><input value={f.reception_time || ""} onChange={e => setF({ ...f, reception_time: e.target.value })} className="input" placeholder="19h30" /></Field>
-            </Section>
-          )}
 
           {tab === "stay" && (
             <Section title="Hébergements (Airbnb, hôtels…)">

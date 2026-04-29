@@ -38,8 +38,38 @@ const RsvpPage = () => {
     })();
   }, [slug]);
 
+  // Charge la 1ère photo de la galerie pour la miniature OG
+  const [ogPhoto, setOgPhoto] = useState<string | undefined>();
+  useEffect(() => {
+    if (!wedding?.id) return;
+    supabase
+      .from("gallery_photos")
+      .select("file_path")
+      .eq("wedding_id", wedding.id)
+      .eq("is_approved", true)
+      .order("uploaded_at", { ascending: false })
+      .limit(1)
+      .then(({ data }) => {
+        const p = data?.[0]?.file_path;
+        if (!p) return;
+        const url = /^https?:\/\//.test(p) ? p : supabase.storage.from("gallery").getPublicUrl(p).data.publicUrl;
+        setOgPhoto(url);
+      });
+  }, [wedding?.id]);
+
+  const ogImage = useMemo(
+    () => ogPhoto || wedding?.hero_image_url || wedding?.story_image_url || undefined,
+    [ogPhoto, wedding]
+  );
+  useDocumentMeta({
+    title: wedding ? `RSVP — ${wedding.partner1_name} & ${wedding.partner2_name}` : "RSVP — Noces de Cana",
+    description: "Confirmez votre présence à notre mariage.",
+    image: ogImage,
+  });
+
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-gold-dark" /></div>;
   if (!wedding) return <div className="min-h-screen flex items-center justify-center">Mariage introuvable</div>;
+
 
   const primary = wedding.primary_color || "#9CAF88";
   const dinerMenu = menus.find((m) => m.moment === "diner") || menus[0];

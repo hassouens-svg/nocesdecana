@@ -286,7 +286,8 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
                       <td className="text-center text-xs text-foreground/40">{i + 1}</td>
                       {["first_name", "last_name", "email", "phone", "group_type"].map(k => (
                         <td key={k} className="p-0 border-l border-border">
-                          <input value={r[k] || ""} onChange={e => updateCell(i, k, e.target.value)} onPaste={e => handlePaste(e, i)}
+                          <input list={k === "group_type" ? "group-type-options" : undefined}
+                            value={r[k] || ""} onChange={e => updateCell(i, k, e.target.value)} onPaste={e => handlePaste(e, i)}
                             className="w-full px-2 py-2 bg-transparent focus:bg-secondary/40 focus:outline-none" />
                         </td>
                       ))}
@@ -295,6 +296,12 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
                   ))}
                 </tbody>
               </table>
+              <datalist id="group-type-options">
+                <option value="famille" />
+                <option value="amis" />
+                <option value="collegues" />
+                <option value="autres" />
+              </datalist>
             </div>
             <div className="p-4 border-t border-border flex justify-between items-center">
               <button onClick={() => setStep("setup")} className="text-sm text-foreground/60">← Recommencer</button>

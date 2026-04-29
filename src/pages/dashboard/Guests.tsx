@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Search, Download, Upload, Trash2, X, Users } from "lucide-react";
+import { Plus, Search, Download, Upload, Trash2, X, Users, MailCheck } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Guests() {
@@ -13,6 +13,7 @@ export default function Guests() {
   const [filter, setFilter] = useState("all");
   const [bulkOpen, setBulkOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const load = async () => {
     if (!wedding) return;
@@ -80,6 +81,37 @@ export default function Guests() {
     if (!confirm("Supprimer cet invité ?")) return;
     await supabase.from("guests").delete().eq("id", id);
     load();
+  };
+
+  const toggleSelect = (id: string) => {
+    const next = new Set(selected);
+    next.has(id) ? next.delete(id) : next.add(id);
+    setSelected(next);
+  };
+  const toggleSelectAll = () => {
+    if (filtered.every(g => selected.has(g.id)) && filtered.length > 0) {
+      const next = new Set(selected);
+      filtered.forEach(g => next.delete(g.id));
+      setSelected(next);
+    } else {
+      const next = new Set(selected);
+      filtered.forEach(g => next.add(g.id));
+      setSelected(next);
+    }
+  };
+  const markInvitationSent = async (sent: boolean) => {
+    if (selected.size === 0) { toast.error("Sélectionnez au moins un invité"); return; }
+    const ids = Array.from(selected);
+    const { error } = await supabase
+      .from("guests")
+      .update({ invitation_sent: sent, invitation_sent_at: sent ? new Date().toISOString() : null })
+      .in("id", ids);
+    if (error) toast.error(error.message);
+    else {
+      toast.success(`${ids.length} invité(s) ${sent ? "marqué(s) comme invitation envoyée" : "remis à non envoyé"}`);
+      setSelected(new Set());
+      load();
+    }
   };
 
   return (

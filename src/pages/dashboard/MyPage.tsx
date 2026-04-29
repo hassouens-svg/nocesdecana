@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TEMPLATES, FONT_PAIRS, PALETTES_BY_TEMPLATE } from "@/lib/templates";
 import { TemplateCard } from "@/components/dashboard/TemplateCard";
 import { ImageUploadField } from "@/components/dashboard/ImageUploadField";
-import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw } from "lucide-react";
+import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw, MapPin, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 const SECTIONS = [
@@ -22,8 +22,7 @@ const TABS = [
   { id: "design", label: "Design" },
   { id: "images", label: "Images" },
   { id: "content", label: "Contenu" },
-  { id: "program", label: "Programme" },
-  { id: "places", label: "Lieux" },
+  { id: "program", label: "Programme & Lieux" },
   { id: "stay", label: "Hébergements" },
   { id: "info", label: "Infos & dress code" },
   { id: "rsvp", label: "Questions RSVP" },

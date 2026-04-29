@@ -57,7 +57,7 @@ export default function AdminLogin() {
       <div className="w-full max-w-md bg-white border border-slate-200 rounded-md shadow-sm p-8">
         <div className="flex items-center gap-2 mb-1">
           <ShieldCheck className="w-5 h-5 text-slate-700" />
-          <Link to="/" className="text-slate-900 font-semibold">Éternelle</Link>
+          <Link to="/" className="text-slate-900 font-semibold">Noces de Cana</Link>
         </div>
         <div className="text-xs uppercase tracking-widest text-slate-400 mb-6">Espace Administrateur</div>
 

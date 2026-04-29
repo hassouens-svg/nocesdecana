@@ -27,7 +27,7 @@ const DIFFERENTIATORS = [
 ];
 
 const TESTIMONIALS = [
-  { name: "Camille & Antoine", city: "Paris", quote: "Notre page Éternelle a fait pleurer nos invités avant même la cérémonie. Tout était parfait.", photo: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=400&q=80" },
+  { name: "Camille & Antoine", city: "Paris", quote: "Notre page Noces de Cana a fait pleurer nos invités avant même la cérémonie. Tout était parfait.", photo: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=400&q=80" },
   { name: "Léa & Marc", city: "Lyon", quote: "Le plan de table interactif nous a sauvé la vie. Nous avons gagné des semaines de travail.", photo: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=400&q=80" },
   { name: "Sophie & Julien", city: "Bordeaux", quote: "Une plateforme à la hauteur du jour le plus important de notre vie. Élégant, simple, magique.", photo: "https://images.unsplash.com/photo-1525258946800-98cfd641d0de?auto=format&fit=crop&w=400&q=80" },
 ];
@@ -202,7 +202,7 @@ const Landing = () => {
             Votre grand jour <em className="italiana text-gold">mérite le meilleur</em>
           </h2>
           <p className="text-ivory/70 text-lg mb-10 max-w-xl mx-auto">
-            Rejoignez des centaines de couples qui ont fait confiance à Éternelle pour le plus beau jour de leur vie.
+            Rejoignez des centaines de couples qui ont fait confiance à Noces de Cana pour le plus beau jour de leur vie.
           </p>
           <Link to="/inscription" className="inline-block px-10 py-4 bg-gradient-gold text-soft-black text-sm tracking-widest uppercase hover:shadow-gold transition-all">
             Commencer maintenant

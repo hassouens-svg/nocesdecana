@@ -83,7 +83,7 @@ const Onboarding = () => {
   return (
     <div className="min-h-screen bg-gradient-ivory">
       <header className="container-editorial py-8 flex items-center justify-between">
-        <div className="italiana text-2xl tracking-wider">Éternelle</div>
+        <div className="italiana text-2xl tracking-wider">Noces de Cana</div>
         <div className="text-xs text-foreground/60 uppercase tracking-widest">Étape {step} / 4</div>
       </header>
 
@@ -223,7 +223,7 @@ const Onboarding = () => {
             <p className="text-foreground/60 mb-12">Voici un résumé de votre configuration</p>
             <div className="bg-background p-8 text-left space-y-3 mb-12">
               <Row label="Couple" value={`${wedding.partner1_name} & ${wedding.partner2_name}`} />
-              <Row label="URL" value={`eternelle.app/${wedding.slug}`} />
+              <Row label="URL" value={`nocesdecana.app/${wedding.slug}`} />
               <Row label="Template" value={TEMPLATES.find(t => t.id === templateId)?.name || ""} />
               <Row label="Palette" value={palette.name} />
               {ceremony && <Row label="Cérémonie" value={ceremony} />}

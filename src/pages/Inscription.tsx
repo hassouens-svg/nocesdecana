@@ -90,7 +90,7 @@ const Inscription = () => {
         <div>
           <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">URL de votre page</label>
           <div className="flex items-center bg-secondary/40 border border-border focus-within:border-gold-dark transition-colors">
-            <span className="pl-4 text-sm text-foreground/50">eternelle.app/</span>
+            <span className="pl-4 text-sm text-foreground/50">nocesdecana.app/</span>
             <input
               value={form.slug}
               onChange={(e) => setForm({ ...form, slug: slugify(e.target.value) })}

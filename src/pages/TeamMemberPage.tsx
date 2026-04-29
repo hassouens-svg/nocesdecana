@@ -115,7 +115,7 @@ export default function TeamMemberPage() {
           </div>
         )}
 
-        <p className="text-xs text-center text-foreground/40 pt-6">Espace personnel sécurisé par lien · Éternelle</p>
+        <p className="text-xs text-center text-foreground/40 pt-6">Espace personnel sécurisé par lien · Noces de Cana</p>
       </main>
     </div>
   );

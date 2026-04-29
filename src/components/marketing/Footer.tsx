@@ -5,7 +5,7 @@ export const Footer = () => (
   <footer className="bg-soft-black text-ivory">
     <div className="container-editorial py-16 grid md:grid-cols-3 gap-12">
       <div>
-        <div className="italiana text-3xl tracking-wider mb-3">Éternelle</div>
+        <div className="italiana text-3xl tracking-wider mb-3">Noces de Cana</div>
         <p className="text-ivory/60 text-sm leading-relaxed">Votre mariage, magnifiquement organisé. Une plateforme pensée pour les couples qui veulent l'extraordinaire.</p>
       </div>
       <div>
@@ -33,7 +33,7 @@ export const Footer = () => (
     </div>
     <div className="border-t border-ivory/10">
       <div className="container-editorial py-6 text-xs text-ivory/40 text-center">
-        © {new Date().getFullYear()} Éternelle. Tous droits réservés.
+        © {new Date().getFullYear()} Noces de Cana. Tous droits réservés.
       </div>
     </div>
   </footer>

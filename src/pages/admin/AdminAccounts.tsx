@@ -49,7 +49,7 @@ export default function AdminAccounts() {
             </div>
             <Field label="Email" type="email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
             <Field label="Mot de passe initial" value={form.password} onChange={(v) => setForm({ ...form, password: v })} />
-            <Field label="Slug URL (eternelle.app/<slug>)" value={form.slug} onChange={(v) => setForm({ ...form, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} />
+            <Field label="Slug URL (nocesdecana.app/<slug>)" value={form.slug} onChange={(v) => setForm({ ...form, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} />
             <div className="grid grid-cols-2 gap-3">
               <Field label="Date du mariage" type="date" value={form.wedding_date} onChange={(v) => setForm({ ...form, wedding_date: v })} required={false} />
               <div>

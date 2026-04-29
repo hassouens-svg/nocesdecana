@@ -458,38 +458,6 @@ export function PublicTemplate(props: TplProps) {
         </section>
       )}
 
-      {sections.details !== false && (
-        <section className="py-20 md:py-28 px-6" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }}>
-          <div className="max-w-5xl mx-auto">
-            <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Le mariage</SectionTitle>
-            <div className="grid md:grid-cols-2 gap-6">
-              {[{ title:'Cérémonie', icon: Heart, time: wedding.ceremony_time, loc: wedding.ceremony_location, addr: wedding.ceremony_address, img: wedding.ceremony_image_url },
-                { title:'Réception',  icon: Gift,  time: wedding.reception_time, loc: wedding.reception_location, addr: wedding.reception_address, img: wedding.reception_image_url }].map((c, i) => (
-                <div key={i} className="overflow-hidden text-center" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)' }}>
-                  {c.img && (
-                    <div className="h-56 overflow-hidden">
-                      <img src={c.img} alt={c.title} className="w-full h-full object-cover transition-transform duration-[6s] hover:scale-110" />
-                    </div>
-                  )}
-                  <div className="p-8">
-                    <c.icon className="w-7 h-7 mx-auto mb-4" style={{ color: accentReal }} strokeWidth={1.2} />
-                    <h3 style={{ fontFamily: headingFont, fontSize: 26 }} className="mb-4">{c.title}</h3>
-                    {c.time && <div className="flex items-center justify-center gap-2 text-sm mb-2"><Clock className="w-4 h-4" style={{ color: accentReal }} />{c.time}</div>}
-                    {c.loc  && <div className="flex items-center justify-center gap-2 text-sm mb-1"><MapPin className="w-4 h-4" style={{ color: accentReal }} />{c.loc}</div>}
-                    {c.addr && <div className="text-xs opacity-60">{c.addr}</div>}
-                  </div>
-                </div>
-              ))}
-            </div>
-            {wedding.ceremony_location && (
-              <div className="mt-12 aspect-video max-w-3xl mx-auto">
-                <iframe title="Carte" loading="lazy" className="w-full h-full" src={`https://www.google.com/maps?q=${encodeURIComponent(wedding.ceremony_address || wedding.ceremony_location)}&output=embed`} />
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
       {sections.program !== false && wedding.program_items?.length > 0 && (
         <section className="py-20 md:py-28 px-6">
           <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Le programme</SectionTitle>
@@ -497,7 +465,7 @@ export function PublicTemplate(props: TplProps) {
         </section>
       )}
 
-      {(wedding.dress_code || wedding.color_palette_text || wedding.welcome_notes) && (
+      {(wedding.dress_code || wedding.color_palette_text || (wedding.palette_colors?.length > 0) || wedding.welcome_notes) && (
         <section className="py-16 px-6" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }}>
           <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Bon à savoir</SectionTitle>
           <InfoChips wedding={wedding} accent={accentReal} headingFont={headingFont} />

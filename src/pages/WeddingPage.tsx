@@ -61,7 +61,7 @@ export default function WeddingPage() {
   // OG / SEO dynamiques : titre du couple + 1ère photo de la galerie comme miniature
   const ogImage = useMemo(() => {
     const candidates = [
-      photos[0]?.file_path,
+      photos[0]?.storage_path,
       wedding?.hero_image_url,
       wedding?.story_image_url,
       wedding?.ceremony_image_url,

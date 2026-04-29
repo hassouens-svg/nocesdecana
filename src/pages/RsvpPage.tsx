@@ -86,8 +86,30 @@ const RsvpPage = () => {
       const dietary = [...form.dietary];
       if (form.allergy) dietary.push(`Allergie: ${form.allergy}`);
       const status = form.presence === "yes" ? "yes" : form.presence === "no" ? "no" : "no_response";
-      const { error } = await supabase.from("guests").insert({
-        wedding_id: wedding.id,
+
+      // Cherche un invité existant par email OU par (prénom + nom) pour mettre à jour son RSVP
+      let existingId: string | null = null;
+      if (form.email) {
+        const { data } = await supabase
+          .from("guests")
+          .select("id")
+          .eq("wedding_id", wedding.id)
+          .ilike("email", form.email.trim())
+          .maybeSingle();
+        if (data?.id) existingId = data.id;
+      }
+      if (!existingId && form.first_name && form.last_name) {
+        const { data } = await supabase
+          .from("guests")
+          .select("id")
+          .eq("wedding_id", wedding.id)
+          .ilike("first_name", form.first_name.trim())
+          .ilike("last_name", form.last_name.trim())
+          .maybeSingle();
+        if (data?.id) existingId = data.id;
+      }
+
+      const payload = {
         first_name: form.first_name,
         last_name: form.last_name,
         email: form.email,
@@ -100,7 +122,11 @@ const RsvpPage = () => {
         dietary,
         message: form.message || null,
         rsvp_answers: form.answers,
-      });
+      };
+
+      const { error } = existingId
+        ? await supabase.from("guests").update(payload).eq("id", existingId)
+        : await supabase.from("guests").insert({ wedding_id: wedding.id, ...payload });
       if (error) throw error;
 
       // Fire confirmation email (best-effort)

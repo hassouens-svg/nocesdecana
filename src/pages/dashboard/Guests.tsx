@@ -150,25 +150,53 @@ export default function Guests() {
         <button onClick={() => setEditing({ side })} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter 1</button>
       </div>
 
+      {selected.size > 0 && (
+        <div className="mb-3 flex items-center gap-3 px-4 py-3 bg-gold-dark/10 border border-gold-dark text-sm">
+          <span className="font-medium">{selected.size} sélectionné(s)</span>
+          <button onClick={() => markInvitationSent(true)} className="px-3 py-1.5 bg-gold-dark text-ivory text-xs uppercase tracking-widest flex items-center gap-2">
+            <MailCheck className="w-3 h-3" /> Marquer invitation envoyée
+          </button>
+          <button onClick={() => markInvitationSent(false)} className="px-3 py-1.5 border border-border text-xs uppercase tracking-widest">
+            Annuler envoi
+          </button>
+          <button onClick={() => setSelected(new Set())} className="ml-auto text-xs text-foreground/60 hover:text-foreground">Tout désélectionner</button>
+        </div>
+      )}
+
       <div className="bg-card border border-border overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-secondary">
-            <tr>{["Prénom", "Nom", "Email", "Téléphone", "Groupe", "RSVP", "Régimes", ""].map(h => <th key={h} className="text-left p-3 font-medium text-xs uppercase tracking-wider">{h}</th>)}</tr>
+            <tr>
+              <th className="p-3 w-10">
+                <input type="checkbox"
+                  checked={filtered.length > 0 && filtered.every(g => selected.has(g.id))}
+                  onChange={toggleSelectAll} />
+              </th>
+              {["Prénom", "Nom", "Email", "Téléphone", "Groupe", "Invitation", "RSVP", "Régimes", ""].map(h => <th key={h} className="text-left p-3 font-medium text-xs uppercase tracking-wider">{h}</th>)}
+            </tr>
           </thead>
           <tbody>
             {filtered.map(g => (
-              <tr key={g.id} className="border-t border-border hover:bg-secondary/40 cursor-pointer" onClick={() => setEditing(g)}>
+              <tr key={g.id} className={`border-t border-border hover:bg-secondary/40 cursor-pointer ${selected.has(g.id) ? "bg-gold-dark/5" : ""}`} onClick={() => setEditing(g)}>
+                <td className="p-3" onClick={e => e.stopPropagation()}>
+                  <input type="checkbox" checked={selected.has(g.id)} onChange={() => toggleSelect(g.id)} />
+                </td>
                 <td className="p-3">{g.first_name}</td>
                 <td className="p-3">{g.last_name}</td>
                 <td className="p-3 text-foreground/70">{g.email}</td>
                 <td className="p-3 text-foreground/70">{g.phone}</td>
                 <td className="p-3">{g.group_type}</td>
+                <td className="p-3">
+                  {g.invitation_sent
+                    ? <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-gold-dark/15 text-gold-dark">✓ Envoyée</span>
+                    : <span className="text-[10px] uppercase tracking-widest text-foreground/40">—</span>}
+                </td>
                 <td className="p-3"><RsvpBadge status={g.rsvp_status} /></td>
                 <td className="p-3 text-xs">{(g.dietary || []).join(", ")}</td>
                 <td className="p-3"><button onClick={(e) => { e.stopPropagation(); deleteGuest(g.id); }} className="text-foreground/40 hover:text-destructive"><Trash2 className="w-4 h-4" /></button></td>
               </tr>
             ))}
-            {filtered.length === 0 && <tr><td colSpan={8} className="p-12 text-center text-foreground/50">Aucun invité — clique sur « Ajout en masse » pour saisir ta liste rapidement</td></tr>}
+            {filtered.length === 0 && <tr><td colSpan={10} className="p-12 text-center text-foreground/50">Aucun invité — clique sur « Ajout en masse » pour saisir ta liste rapidement</td></tr>}
           </tbody>
         </table>
       </div>

@@ -349,7 +349,20 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
           <Field label="Nom"><input value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} className="input" /></Field>
           <Field label="Email"><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="input" /></Field>
           <Field label="Téléphone"><input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className="input" /></Field>
-          <Field label="Groupe"><input value={form.group_type} onChange={e => setForm({ ...form, group_type: e.target.value })} className="input" /></Field>
+          <Field label="Groupe">
+            <select value={["famille","amis","collegues","autres"].includes(form.group_type) ? form.group_type : (form.group_type ? "__custom" : "")}
+              onChange={e => setForm({ ...form, group_type: e.target.value === "__custom" ? "" : e.target.value })} className="input">
+              <option value="">— Choisir —</option>
+              <option value="famille">Famille</option>
+              <option value="amis">Amis</option>
+              <option value="collegues">Collègues</option>
+              <option value="autres">Autres</option>
+              <option value="__custom">Autre (saisir)…</option>
+            </select>
+            {(!["famille","amis","collegues","autres",""].includes(form.group_type)) && (
+              <input value={form.group_type} onChange={e => setForm({ ...form, group_type: e.target.value })} placeholder="Précisez le groupe" className="input mt-2" />
+            )}
+          </Field>
           <Field label="Côté">
             <select value={form.side} onChange={e => setForm({ ...form, side: e.target.value })} className="input">
               <option value="p1">Marié 1</option><option value="p2">Marié 2</option>

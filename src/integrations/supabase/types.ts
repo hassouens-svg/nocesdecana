@@ -306,6 +306,8 @@ export type Database = {
           group_type: string | null
           guest_count: number | null
           id: string
+          invitation_sent: boolean
+          invitation_sent_at: string | null
           last_name: string | null
           main_choice: string | null
           message: string | null
@@ -327,6 +329,8 @@ export type Database = {
           group_type?: string | null
           guest_count?: number | null
           id?: string
+          invitation_sent?: boolean
+          invitation_sent_at?: string | null
           last_name?: string | null
           main_choice?: string | null
           message?: string | null
@@ -348,6 +352,8 @@ export type Database = {
           group_type?: string | null
           guest_count?: number | null
           id?: string
+          invitation_sent?: boolean
+          invitation_sent_at?: string | null
           last_name?: string | null
           main_choice?: string | null
           message?: string | null

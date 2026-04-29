@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TEMPLATES, FONT_PAIRS, PALETTES_BY_TEMPLATE } from "@/lib/templates";
 import { TemplateCard } from "@/components/dashboard/TemplateCard";
 import { ImageUploadField } from "@/components/dashboard/ImageUploadField";
-import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw, MapPin, Upload } from "lucide-react";
+import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw, MapPin, Upload, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 const SECTIONS = [
@@ -92,11 +92,22 @@ export default function MyPage() {
 
   const toggleSection = (key: string) => setF({ ...f, sections_enabled: { ...(f.sections_enabled || {}), [key]: !(f.sections_enabled?.[key] !== false) } });
   const copyLink = (path: string) => { navigator.clipboard.writeText(window.location.origin + path); toast.success("Lien copié"); };
-  // Lien partageable optimisé pour aperçus sociaux (WhatsApp, FB, etc.) : passe par la fonction edge qui sert les meta OG
-  const shareLink = () => {
-    const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/og-wedding?slug=${encodeURIComponent(wedding.slug)}`;
-    navigator.clipboard.writeText(url);
+  // Lien optimisé OG (WhatsApp, FB…) — sert la photo du mariage en aperçu
+  const ogShareUrl = () => `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/og-wedding?slug=${encodeURIComponent(wedding.slug)}`;
+  const copyShareLink = () => {
+    navigator.clipboard.writeText(ogShareUrl());
     toast.success("Lien de partage copié (avec aperçu photo)");
+  };
+  // Partage natif (ouvre la feuille de partage iOS/Android avec aperçu photo de l'événement)
+  const nativeShare = async () => {
+    const url = ogShareUrl();
+    const title = `${wedding.partner1_name} & ${wedding.partner2_name} — Mariage`;
+    const text = `Vous êtes invité·e au mariage de ${wedding.partner1_name} & ${wedding.partner2_name} 💍`;
+    if (typeof navigator !== "undefined" && (navigator as any).share) {
+      try { await (navigator as any).share({ title, text, url }); return; } catch { /* annulé */ }
+    }
+    await navigator.clipboard.writeText(url);
+    toast.success("Lien copié — collez-le dans WhatsApp, SMS, etc.");
   };
 
   const uploadHero = async (file: File) => {
@@ -111,7 +122,8 @@ export default function MyPage() {
   return (
     <DashboardLayout title="Ma page publique">
       <div className="flex gap-2 mb-6 flex-wrap">
-        <button onClick={shareLink} className="px-4 py-2 border border-gold-dark bg-card text-sm flex items-center gap-2 text-gold-dark"><Copy className="w-4 h-4" /> Lien à partager (avec photo)</button>
+        <button onClick={nativeShare} className="px-4 py-2 bg-gold-dark text-ivory text-sm flex items-center gap-2"><Share2 className="w-4 h-4" /> Partager (photo + appli native)</button>
+        <button onClick={copyShareLink} className="px-4 py-2 border border-gold-dark bg-card text-sm flex items-center gap-2 text-gold-dark"><Copy className="w-4 h-4" /> Lien à partager (avec photo)</button>
         <button onClick={() => copyLink(`/${wedding.slug}`)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Copy className="w-4 h-4" /> Lien page</button>
         <button onClick={() => copyLink(`/${wedding.slug}/rsvp`)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Copy className="w-4 h-4" /> Lien RSVP</button>
         <a href={`/${wedding.slug}`} target="_blank" rel="noreferrer" className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><ExternalLink className="w-4 h-4" /> Ouvrir</a>
@@ -209,13 +221,16 @@ export default function MyPage() {
                     <div className="text-xs text-foreground/60">Les invités voient d'abord une enveloppe à ouvrir, puis votre site. Personnalisez le style et le message dans l'onglet « Enveloppe » du menu.</div>
                   </div>
                 </label>
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                   <a href="/dashboard/enveloppe" className="px-4 py-2 border border-border text-xs uppercase tracking-widest flex items-center gap-2"><Mail className="w-3 h-3" /> Personnaliser</a>
                   {f.envelope_intro_enabled && wedding.slug && (
                     <button onClick={() => setPreviewMode(previewMode === "envelope" ? "site" : "envelope")} className="px-4 py-2 bg-soft-black text-ivory text-xs uppercase tracking-widest">
                       {previewMode === "envelope" ? "Voir le site" : "Voir l'enveloppe"}
                     </button>
                   )}
+                  <button onClick={nativeShare} className="px-4 py-2 bg-gold-dark text-ivory text-xs uppercase tracking-widest flex items-center gap-2">
+                    <Share2 className="w-3 h-3" /> Partager
+                  </button>
                 </div>
               </Section>
             </div>

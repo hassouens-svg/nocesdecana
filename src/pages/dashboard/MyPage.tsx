@@ -111,6 +111,7 @@ export default function MyPage() {
   return (
     <DashboardLayout title="Ma page publique">
       <div className="flex gap-2 mb-6 flex-wrap">
+        <button onClick={shareLink} className="px-4 py-2 border border-gold-dark bg-card text-sm flex items-center gap-2 text-gold-dark"><Copy className="w-4 h-4" /> Lien à partager (avec photo)</button>
         <button onClick={() => copyLink(`/${wedding.slug}`)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Copy className="w-4 h-4" /> Lien page</button>
         <button onClick={() => copyLink(`/${wedding.slug}/rsvp`)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Copy className="w-4 h-4" /> Lien RSVP</button>
         <a href={`/${wedding.slug}`} target="_blank" rel="noreferrer" className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><ExternalLink className="w-4 h-4" /> Ouvrir</a>

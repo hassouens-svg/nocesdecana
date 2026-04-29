@@ -136,7 +136,7 @@ export default function MyPage() {
               </Section>
 
               <Section title="Palette personnalisée">
-                <div className="flex gap-3 flex-wrap">
+                <div className="flex gap-3 flex-wrap mb-4">
                   {PALETTES_BY_TEMPLATE.default.map(p => (
                     <button key={p.name} onClick={() => setF({ ...f, primary_color: p.primary, secondary_color: p.secondary })}
                       className={`p-3 border-2 ${f.primary_color === p.primary ? "border-gold-dark" : "border-transparent"}`} style={{ backgroundColor: p.secondary }}>
@@ -150,6 +150,21 @@ export default function MyPage() {
                   <label className="flex items-center gap-2 text-xs">
                     <input type="color" value={f.secondary_color || "#fff"} onChange={e => setF({ ...f, secondary_color: e.target.value })} className="w-10 h-10" /> Couleur fond
                   </label>
+                </div>
+                <div className="border-t border-border pt-4">
+                  <div className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Palette de couleurs du mariage (s'affiche en cercles sur la page)</div>
+                  <p className="text-xs text-foreground/50 mb-3">Choisissez les couleurs de votre thème pour informer les invités. Elles apparaîtront comme des pastilles dans la section « Bon à savoir ».</p>
+                  <div className="flex flex-wrap gap-2 items-center">
+                    {(f.palette_colors || []).map((c: string, i: number) => (
+                      <div key={i} className="relative group">
+                        <input type="color" value={c} onChange={e => { const arr = [...f.palette_colors]; arr[i] = e.target.value; setF({ ...f, palette_colors: arr }); }} className="w-12 h-12 rounded-full border-2 border-border cursor-pointer" style={{ backgroundColor: c }} />
+                        <button onClick={() => setF({ ...f, palette_colors: f.palette_colors.filter((_: any, j: number) => j !== i) })} className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-white rounded-full text-[10px] opacity-0 group-hover:opacity-100">×</button>
+                      </div>
+                    ))}
+                    {(f.palette_colors || []).length < 6 && (
+                      <button onClick={() => setF({ ...f, palette_colors: [...(f.palette_colors || []), "#C9A96E"] })} className="w-12 h-12 rounded-full border-2 border-dashed border-border flex items-center justify-center text-foreground/40 hover:border-gold-dark hover:text-gold-dark"><Plus className="w-4 h-4" /></button>
+                    )}
+                  </div>
                 </div>
               </Section>
 

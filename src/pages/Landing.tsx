@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Navbar } from "@/components/marketing/Navbar";
+import { WelcomePopup } from "@/components/marketing/WelcomePopup";
 import { Footer } from "@/components/marketing/Footer";
 import { Countdown } from "@/components/Countdown";
 import { TEMPLATES } from "@/lib/templates";
@@ -41,6 +42,7 @@ const Landing = () => {
 
   return (
     <div className="min-h-screen bg-ivory">
+      <WelcomePopup />
       <Navbar />
 
       {/* HERO */}

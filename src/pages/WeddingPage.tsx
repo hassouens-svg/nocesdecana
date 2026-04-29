@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Lock } from "lucide-react";
@@ -6,6 +6,7 @@ import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { PublicTemplate } from "@/components/public/PublicTemplates";
 import { getTemplate } from "@/lib/templates";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 
 const ENVELOPE_STYLES: Record<string, any> = {
   "kraft":        { bg: "#C8A87A", flap: "#B59565", accent: "#5C4732" },

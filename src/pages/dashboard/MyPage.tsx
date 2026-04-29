@@ -37,7 +37,7 @@ export default function MyPage() {
   const [previewKey, setPreviewKey] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [] }); }, [wedding]);
+  useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [], palette_colors: wedding.palette_colors || [] }); }, [wedding]);
 
   // Auto-refresh preview iframe when key visual fields change (debounced + auto-saved draft)
   const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}` : "", [f]);
@@ -84,6 +84,7 @@ export default function MyPage() {
       accommodations: f.accommodations,
       program_items: f.program_items,
       rsvp_questions: f.rsvp_questions,
+      palette_colors: f.palette_colors || [],
       envelope_intro_enabled: !!f.envelope_intro_enabled,
     }).eq("id", wedding.id);
     if (error) toast.error(error.message); else { toast.success("Page enregistrée"); refresh(); }

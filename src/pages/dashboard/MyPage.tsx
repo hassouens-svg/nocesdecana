@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TEMPLATES, FONT_PAIRS, PALETTES_BY_TEMPLATE } from "@/lib/templates";
 import { TemplateCard } from "@/components/dashboard/TemplateCard";
 import { ImageUploadField } from "@/components/dashboard/ImageUploadField";
-import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw, MapPin, Upload } from "lucide-react";
+import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw, MapPin, Upload, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 const SECTIONS = [
@@ -92,11 +92,22 @@ export default function MyPage() {
 
   const toggleSection = (key: string) => setF({ ...f, sections_enabled: { ...(f.sections_enabled || {}), [key]: !(f.sections_enabled?.[key] !== false) } });
   const copyLink = (path: string) => { navigator.clipboard.writeText(window.location.origin + path); toast.success("Lien copié"); };
-  // Lien partageable optimisé pour aperçus sociaux (WhatsApp, FB, etc.) : passe par la fonction edge qui sert les meta OG
-  const shareLink = () => {
-    const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/og-wedding?slug=${encodeURIComponent(wedding.slug)}`;
-    navigator.clipboard.writeText(url);
+  // Lien optimisé OG (WhatsApp, FB…) — sert la photo du mariage en aperçu
+  const ogShareUrl = () => `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/og-wedding?slug=${encodeURIComponent(wedding.slug)}`;
+  const copyShareLink = () => {
+    navigator.clipboard.writeText(ogShareUrl());
     toast.success("Lien de partage copié (avec aperçu photo)");
+  };
+  // Partage natif (ouvre la feuille de partage iOS/Android avec aperçu photo de l'événement)
+  const nativeShare = async () => {
+    const url = ogShareUrl();
+    const title = `${wedding.partner1_name} & ${wedding.partner2_name} — Mariage`;
+    const text = `Vous êtes invité·e au mariage de ${wedding.partner1_name} & ${wedding.partner2_name} 💍`;
+    if (typeof navigator !== "undefined" && (navigator as any).share) {
+      try { await (navigator as any).share({ title, text, url }); return; } catch { /* annulé */ }
+    }
+    await navigator.clipboard.writeText(url);
+    toast.success("Lien copié — collez-le dans WhatsApp, SMS, etc.");
   };
 
   const uploadHero = async (file: File) => {

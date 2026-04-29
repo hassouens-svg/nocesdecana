@@ -286,7 +286,8 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
                       <td className="text-center text-xs text-foreground/40">{i + 1}</td>
                       {["first_name", "last_name", "email", "phone", "group_type"].map(k => (
                         <td key={k} className="p-0 border-l border-border">
-                          <input value={r[k] || ""} onChange={e => updateCell(i, k, e.target.value)} onPaste={e => handlePaste(e, i)}
+                          <input list={k === "group_type" ? "group-type-options" : undefined}
+                            value={r[k] || ""} onChange={e => updateCell(i, k, e.target.value)} onPaste={e => handlePaste(e, i)}
                             className="w-full px-2 py-2 bg-transparent focus:bg-secondary/40 focus:outline-none" />
                         </td>
                       ))}
@@ -295,6 +296,12 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
                   ))}
                 </tbody>
               </table>
+              <datalist id="group-type-options">
+                <option value="famille" />
+                <option value="amis" />
+                <option value="collegues" />
+                <option value="autres" />
+              </datalist>
             </div>
             <div className="p-4 border-t border-border flex justify-between items-center">
               <button onClick={() => setStep("setup")} className="text-sm text-foreground/60">← Recommencer</button>
@@ -349,7 +356,20 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
           <Field label="Nom"><input value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} className="input" /></Field>
           <Field label="Email"><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="input" /></Field>
           <Field label="Téléphone"><input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className="input" /></Field>
-          <Field label="Groupe"><input value={form.group_type} onChange={e => setForm({ ...form, group_type: e.target.value })} className="input" /></Field>
+          <Field label="Groupe">
+            <select value={["famille","amis","collegues","autres"].includes(form.group_type) ? form.group_type : (form.group_type ? "__custom" : "")}
+              onChange={e => setForm({ ...form, group_type: e.target.value === "__custom" ? "" : e.target.value })} className="input">
+              <option value="">— Choisir —</option>
+              <option value="famille">Famille</option>
+              <option value="amis">Amis</option>
+              <option value="collegues">Collègues</option>
+              <option value="autres">Autres</option>
+              <option value="__custom">Autre (saisir)…</option>
+            </select>
+            {(!["famille","amis","collegues","autres",""].includes(form.group_type)) && (
+              <input value={form.group_type} onChange={e => setForm({ ...form, group_type: e.target.value })} placeholder="Précisez le groupe" className="input mt-2" />
+            )}
+          </Field>
           <Field label="Côté">
             <select value={form.side} onChange={e => setForm({ ...form, side: e.target.value })} className="input">
               <option value="p1">Marié 1</option><option value="p2">Marié 2</option>

@@ -92,6 +92,12 @@ export default function MyPage() {
 
   const toggleSection = (key: string) => setF({ ...f, sections_enabled: { ...(f.sections_enabled || {}), [key]: !(f.sections_enabled?.[key] !== false) } });
   const copyLink = (path: string) => { navigator.clipboard.writeText(window.location.origin + path); toast.success("Lien copié"); };
+  // Lien partageable optimisé pour aperçus sociaux (WhatsApp, FB, etc.) : passe par la fonction edge qui sert les meta OG
+  const shareLink = () => {
+    const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/og-wedding?slug=${encodeURIComponent(wedding.slug)}`;
+    navigator.clipboard.writeText(url);
+    toast.success("Lien de partage copié (avec aperçu photo)");
+  };
 
   const uploadHero = async (file: File) => {
     const path = `${wedding.id}/${Date.now()}-${file.name}`;

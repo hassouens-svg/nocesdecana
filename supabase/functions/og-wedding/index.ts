@@ -49,17 +49,10 @@ Deno.serve(async (req) => {
       .eq("slug", slug)
       .maybeSingle();
 
-    let image =
-      w?.hero_image_url ||
-      w?.couple_photo_url ||
-      w?.story_image_url ||
-      w?.ceremony_image_url ||
-      w?.reception_image_url ||
-      w?.closing_image_url ||
-      "";
+    let image = "";
 
-    // Sinon, prend la 1ère photo approuvée de la galerie
-    if (!image && w?.id) {
+    // Priorité absolue : 1ère photo approuvée de la galerie (= "première photo sur le site")
+    if (w?.id) {
       const { data: photo } = await supabase
         .from("gallery_photos")
         .select("storage_path")
@@ -73,6 +66,18 @@ Deno.serve(async (req) => {
           ? photo.storage_path
           : `${SUPABASE_URL}/storage/v1/object/public/gallery/${photo.storage_path}`;
       }
+    }
+
+    // Sinon, retombe sur les images du site dans l'ordre d'apparition
+    if (!image) {
+      image =
+        w?.hero_image_url ||
+        w?.couple_photo_url ||
+        w?.story_image_url ||
+        w?.ceremony_image_url ||
+        w?.reception_image_url ||
+        w?.closing_image_url ||
+        "";
     }
 
     if (!image) {

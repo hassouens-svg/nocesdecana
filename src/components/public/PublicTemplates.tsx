@@ -106,7 +106,9 @@ function Accommodations({ items, accent, headingFont }: any) {
 function InfoChips({ wedding, accent, headingFont }: any) {
   const items: any[] = [];
   if (wedding.dress_code)         items.push({ icon: Shirt,    label: "Dress code",   value: wedding.dress_code });
-  if (wedding.color_palette_text) items.push({ icon: PaletteIcon, label: "Palette",   value: wedding.color_palette_text });
+  if (wedding.color_palette_text || (wedding.palette_colors && wedding.palette_colors.length > 0)) {
+    items.push({ icon: PaletteIcon, label: "Palette", value: wedding.color_palette_text || "Notre palette", colors: wedding.palette_colors || [] });
+  }
   if (wedding.welcome_notes)      items.push({ icon: Sparkles, label: "À savoir",     value: wedding.welcome_notes });
   if (!items.length) return null;
   return (
@@ -116,6 +118,13 @@ function InfoChips({ wedding, accent, headingFont }: any) {
           <it.icon className="w-5 h-5 mx-auto mb-3" style={{ color: accent }} />
           <div className="text-[10px] uppercase tracking-widest opacity-60 mb-1">{it.label}</div>
           <div style={{ fontFamily: headingFont, fontSize: 18 }}>{it.value}</div>
+          {it.colors && it.colors.length > 0 && (
+            <div className="flex justify-center gap-2 mt-3">
+              {it.colors.map((c: string, j: number) => (
+                <span key={j} className="w-6 h-6 rounded-full border" style={{ backgroundColor: c, borderColor: accent + '55' }} />
+              ))}
+            </div>
+          )}
         </div>
       ))}
     </div>

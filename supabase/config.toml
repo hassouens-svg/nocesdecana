@@ -1,6 +1,9 @@
 project_id = "tvjeeorrjrngrleypzyn"
 
-[functions.admin-bootstrap]
+[functions.og-wedding]
+verify_jwt = false
+
+[functions.send-rsvp-confirmation]
 verify_jwt = false
 
 [functions.analyze-photo]

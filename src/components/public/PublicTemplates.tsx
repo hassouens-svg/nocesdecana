@@ -45,18 +45,40 @@ function dateFr(d?: string | null) {
 function ProgramList({ items, accent, headingFont }: any) {
   if (!items?.length) return null;
   return (
-    <ol className="max-w-2xl mx-auto space-y-6">
-      {items.map((it: any, i: number) => (
-        <li key={i} className="flex gap-6 group">
-          <div className="shrink-0 w-20 text-right" style={{ fontFamily: headingFont, color: accent, fontSize: 22 }}>{it.time}</div>
-          <div className="flex-1 border-l pl-6 pb-2 transition-all group-hover:translate-x-1" style={{ borderColor: accent }}>
-            <div style={{ fontFamily: headingFont, fontSize: 20 }}>{it.title}</div>
-            {it.location && <div className="text-sm opacity-70 flex items-center gap-1 mt-1"><MapPin className="w-3 h-3" />{it.location}{it.address && ` — ${it.address}`}</div>}
-            {it.description && <div className="text-sm opacity-70 mt-1">{it.description}</div>}
+    <div className="max-w-4xl mx-auto space-y-10 px-4">
+      {items.map((it: any, i: number) => {
+        const mapsUrl = it.address || it.location
+          ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.address || it.location)}`
+          : null;
+        return (
+          <div key={i} className="group">
+            {it.image_url && (
+              <div className="relative w-full h-56 md:h-72 overflow-hidden mb-5">
+                <img src={it.image_url} alt={it.title} className="w-full h-full object-cover transition-transform duration-[6s] group-hover:scale-105" />
+              </div>
+            )}
+            <div className="flex flex-col md:flex-row gap-4 md:gap-6 md:items-start">
+              <div className="shrink-0 md:w-24 md:text-right" style={{ fontFamily: headingFont, color: accent, fontSize: 24 }}>{it.time}</div>
+              <div className="flex-1 md:border-l md:pl-6" style={{ borderColor: accent }}>
+                <div style={{ fontFamily: headingFont, fontSize: 22 }}>{it.title}</div>
+                {it.location && (
+                  <div className="text-sm opacity-75 flex items-center gap-1 mt-1">
+                    <MapPin className="w-3.5 h-3.5" />{it.location}
+                  </div>
+                )}
+                {it.address && <div className="text-xs opacity-60 mt-1">{it.address}</div>}
+                {it.description && <div className="text-sm opacity-75 mt-2 leading-relaxed">{it.description}</div>}
+                {mapsUrl && (
+                  <a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 mt-3 px-4 py-2 text-xs uppercase tracking-widest text-white transition-all hover:scale-105" style={{ backgroundColor: accent }}>
+                    <MapPin className="w-3.5 h-3.5" /> Y aller
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
-        </li>
-      ))}
-    </ol>
+        );
+      })}
+    </div>
   );
 }
 

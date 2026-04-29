@@ -7,6 +7,7 @@ import { fr } from "date-fns/locale";
 import { PublicTemplate } from "@/components/public/PublicTemplates";
 import { getTemplate } from "@/lib/templates";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
+import logoNDC from "@/assets/logo-noces-de-cana.png";
 
 const ENVELOPE_STYLES: Record<string, any> = {
   "kraft":        { bg: "#C8A87A", flap: "#B59565", accent: "#5C4732" },
@@ -114,13 +115,24 @@ export default function WeddingPage() {
           <div className="text-xs uppercase tracking-widest mb-6" style={{ color: s.accent }}>Une invitation pour vous</div>
           <div className="relative w-[90vw] max-w-md aspect-[3/2] mx-auto cursor-pointer" onClick={() => setEnvOpened(true)}>
             <div className="absolute inset-0 shadow-elegant" style={{ backgroundColor: s.bg, border: `2px solid ${s.accent}` }}>
-              <div className={`absolute inset-4 p-6 text-center transition-opacity duration-700 ${envOpened ? "opacity-100" : "opacity-0"}`} style={{ backgroundColor: "#fff" }}>
-                <div className="text-[10px] uppercase tracking-widest mb-2" style={{ color: s.accent }}>Save the Date</div>
-                <div className="display text-3xl" style={{ color: s.accent }}>{wedding.partner1_name}</div>
-                <div className="italiana text-xl my-1" style={{ color: s.accent }}>&</div>
-                <div className="display text-3xl mb-3" style={{ color: s.accent }}>{wedding.partner2_name}</div>
-                <div className="text-xs tracking-widest" style={{ color: s.accent }}>{wedding.wedding_date && format(parseISO(wedding.wedding_date), "EEEE d MMMM yyyy", { locale: fr })}</div>
-                {envelope.message && <p className="text-xs mt-4 italic leading-relaxed" style={{ color: s.accent }}>{envelope.message}</p>}
+              <div className={`absolute inset-4 p-6 text-center transition-opacity duration-700 flex flex-col items-center justify-center ${envOpened ? "opacity-100" : "opacity-0"}`} style={{ backgroundColor: "#fff" }}>
+                <div
+                  className="w-20 h-20 md:w-24 md:h-24 mb-2 bg-no-repeat bg-top"
+                  style={{
+                    backgroundImage: `url(${logoNDC})`,
+                    backgroundSize: "100% auto",
+                    // Crop bottom: keep only rings + "Noces de Cana", hide "Organisation de mariage"
+                    maskImage: "linear-gradient(to bottom, black 70%, transparent 72%)",
+                    WebkitMaskImage: "linear-gradient(to bottom, black 70%, transparent 72%)",
+                    height: "110px",
+                  }}
+                  aria-label="Noces de Cana"
+                />
+                <div className="display text-2xl md:text-3xl mt-2" style={{ color: s.accent }}>{wedding.partner1_name}</div>
+                <div className="italiana text-lg md:text-xl my-1" style={{ color: s.accent }}>&</div>
+                <div className="display text-2xl md:text-3xl mb-3" style={{ color: s.accent }}>{wedding.partner2_name}</div>
+                <div className="text-[10px] md:text-xs tracking-widest" style={{ color: s.accent }}>{wedding.wedding_date && format(parseISO(wedding.wedding_date), "EEEE d MMMM yyyy", { locale: fr })}</div>
+                {envelope.message && <p className="text-xs mt-3 italic leading-relaxed" style={{ color: s.accent }}>{envelope.message}</p>}
               </div>
             </div>
             <div className={`envelope-flap absolute inset-x-0 top-0 h-1/2 ${envOpened ? "open" : ""}`} style={{ backgroundColor: s.flap, clipPath: "polygon(0 0, 100% 0, 50% 100%)" }} />

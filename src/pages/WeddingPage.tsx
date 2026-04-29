@@ -41,7 +41,8 @@ export default function WeddingPage() {
       setWedding(w);
       if (w) {
         if (!w.page_password) setUnlocked(true);
-        const wantsEnvelope = introOverride === "1" || (introOverride !== "0" && w.envelope_intro_enabled);
+        // L'enveloppe élégante s'affiche par défaut pour les invités, sauf si explicitement désactivée (?intro=0)
+        const wantsEnvelope = introOverride !== "0" && (introOverride === "1" || w.envelope_intro_enabled !== false);
         if (wantsEnvelope) {
           const { data: e } = await supabase.from("envelope_invites").select("*").eq("wedding_id", w.id).maybeSingle();
           // Show even with a placeholder if not yet configured (so preview always works)

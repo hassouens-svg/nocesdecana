@@ -35,7 +35,7 @@ export const Footer = () => (
       <div className="container-editorial py-6 text-xs text-ivory/40 flex items-center justify-center gap-3">
         <span>© {new Date().getFullYear()} Noces de Cana. Tous droits réservés.</span>
         <span className="text-ivory/20">·</span>
-        <Link to="/admin/login" className="text-ivory/30 hover:text-gold transition-colors">Administrateur</Link>
+        <Link to="/admin/connexion" className="text-ivory/30 hover:text-gold transition-colors">Administrateur</Link>
       </div>
     </div>
   </footer>

@@ -10,7 +10,7 @@ interface AuthShellProps {
 export const AuthShell = ({ title, subtitle, children, footer }: AuthShellProps) => (
   <div className="min-h-screen bg-gradient-ivory flex flex-col">
     <header className="container-editorial py-8">
-      <Link to="/" className="italiana text-2xl tracking-wider text-soft-black">Éternelle</Link>
+      <Link to="/" className="italiana text-2xl tracking-wider text-soft-black">Noces de Cana</Link>
     </header>
     <main className="flex-1 flex items-center justify-center px-6 py-12">
       <div className="w-full max-w-md">

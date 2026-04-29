@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Lock } from "lucide-react";
@@ -6,6 +6,7 @@ import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { PublicTemplate } from "@/components/public/PublicTemplates";
 import { getTemplate } from "@/lib/templates";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 
 const ENVELOPE_STYLES: Record<string, any> = {
   "kraft":        { bg: "#C8A87A", flap: "#B59565", accent: "#5C4732" },
@@ -56,6 +57,28 @@ export default function WeddingPage() {
     supabase.from("gallery_photos").select("*").eq("wedding_id", wedding.id).eq("is_approved", true).order("uploaded_at", { ascending: false }).then(({ data }) => setPhotos(data || []));
     supabase.from("guestbook_entries").select("*").eq("wedding_id", wedding.id).eq("is_approved", true).order("created_at", { ascending: false }).then(({ data }) => setGuestbook(data || []));
   }, [wedding, unlocked]);
+
+  // OG / SEO dynamiques : titre du couple + 1ère photo de la galerie comme miniature
+  const ogImage = useMemo(() => {
+    const candidates = [
+      photos[0]?.storage_path,
+      wedding?.hero_image_url,
+      wedding?.story_image_url,
+      wedding?.ceremony_image_url,
+      wedding?.reception_image_url,
+      wedding?.closing_image_url,
+    ].filter(Boolean) as string[];
+    const first = candidates[0];
+    if (!first) return undefined;
+    if (/^https?:\/\//.test(first)) return first;
+    return supabase.storage.from("gallery").getPublicUrl(first).data.publicUrl;
+  }, [photos, wedding]);
+
+  const ogTitle = wedding ? `${wedding.partner1_name} & ${wedding.partner2_name} — Noces de Cana` : "Noces de Cana";
+  const ogDesc = wedding?.wedding_date
+    ? `Mariage le ${format(parseISO(wedding.wedding_date), "d MMMM yyyy", { locale: fr })}. Découvrez notre site et confirmez votre présence.`
+    : "Découvrez notre site de mariage et confirmez votre présence.";
+  useDocumentMeta({ title: ogTitle, description: ogDesc, image: ogImage });
 
   if (loading) return <div className="min-h-screen flex items-center justify-center bg-ivory"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>;
   if (!wedding) return (

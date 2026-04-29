@@ -340,7 +340,7 @@ function HeroBigType({ wedding, accent, headingFont, primary, countdown }: any) 
   return (
     <section className="min-h-screen flex flex-col justify-between p-6 md:p-10" style={{ backgroundColor: '#1A1A1A', color: '#fff' }}>
       <div className="flex justify-between text-[10px] uppercase tracking-[0.5em] opacity-60">
-        <span>Éternelle / 01</span><span>{dateFr(wedding.wedding_date)}</span>
+        <span>Noces de Cana / 01</span><span>{dateFr(wedding.wedding_date)}</span>
       </div>
       <div className="flex-1 flex items-center">
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(60px, 18vw, 280px)', lineHeight: 0.85, letterSpacing: '-0.04em' }} className="font-light">

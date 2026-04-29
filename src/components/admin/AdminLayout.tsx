@@ -25,7 +25,7 @@ export function AdminLayout({ children, title }: { children: ReactNode; title?: 
         <Link to="/admin/dashboard" className="px-6 py-6 border-b border-slate-200">
           <div className="flex items-center gap-2 text-slate-900 font-semibold">
             <ShieldCheck className="w-5 h-5 text-slate-700" />
-            <span>Éternelle Admin</span>
+            <span>Noces de Cana Admin</span>
           </div>
           <div className="text-[11px] uppercase tracking-widest text-slate-400 mt-1">Super administrateur</div>
         </Link>

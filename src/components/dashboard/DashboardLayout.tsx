@@ -44,7 +44,7 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
     <div className="min-h-screen flex bg-background text-foreground">
       {/* Sidebar */}
       <aside className="hidden md:flex w-64 shrink-0 flex-col border-r border-border bg-card">
-        <Link to="/" className="px-6 py-6 italiana text-2xl tracking-wider">Éternelle</Link>
+        <Link to="/" className="px-6 py-6 italiana text-2xl tracking-wider">Noces de Cana</Link>
         <nav className="flex-1 px-3 overflow-y-auto">
           {NAV.map((item) => (
             <NavLink

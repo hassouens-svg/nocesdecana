@@ -44,13 +44,13 @@ const RsvpPage = () => {
     if (!wedding?.id) return;
     supabase
       .from("gallery_photos")
-      .select("file_path")
+      .select("storage_path")
       .eq("wedding_id", wedding.id)
       .eq("is_approved", true)
       .order("uploaded_at", { ascending: false })
       .limit(1)
       .then(({ data }) => {
-        const p = data?.[0]?.file_path;
+        const p = data?.[0]?.storage_path;
         if (!p) return;
         const url = /^https?:\/\//.test(p) ? p : supabase.storage.from("gallery").getPublicUrl(p).data.publicUrl;
         setOgPhoto(url);

@@ -397,31 +397,40 @@ export type Database = {
       menus: {
         Row: {
           created_at: string
+          cuisine_styles: string[]
           desserts: Json | null
           dietary_options: string[] | null
+          display_only: boolean
           id: string
           mains: Json | null
           moment: string
+          preview_text: string | null
           starters: Json | null
           wedding_id: string
         }
         Insert: {
           created_at?: string
+          cuisine_styles?: string[]
           desserts?: Json | null
           dietary_options?: string[] | null
+          display_only?: boolean
           id?: string
           mains?: Json | null
           moment: string
+          preview_text?: string | null
           starters?: Json | null
           wedding_id: string
         }
         Update: {
           created_at?: string
+          cuisine_styles?: string[]
           desserts?: Json | null
           dietary_options?: string[] | null
+          display_only?: boolean
           id?: string
           mains?: Json | null
           moment?: string
+          preview_text?: string | null
           starters?: Json | null
           wedding_id?: string
         }
@@ -790,6 +799,7 @@ export type Database = {
           notify_rsvp: boolean
           notify_tasks: boolean
           page_password: string | null
+          palette_colors: Json
           partner1_name: string
           partner2_name: string
           plan: string
@@ -840,6 +850,7 @@ export type Database = {
           notify_rsvp?: boolean
           notify_tasks?: boolean
           page_password?: string | null
+          palette_colors?: Json
           partner1_name: string
           partner2_name: string
           plan?: string
@@ -890,6 +901,7 @@ export type Database = {
           notify_rsvp?: boolean
           notify_tasks?: boolean
           page_password?: string | null
+          palette_colors?: Json
           partner1_name?: string
           partner2_name?: string
           plan?: string

@@ -763,9 +763,12 @@ function HeroWatercolor({ wedding, accent, headingFont, primary, countdown, body
 export function PublicTemplate(props: TplProps) {
   const { wedding } = props;
   const { tpl, headingFont, bodyFont } = useFonts(wedding);
+  // The user's chosen primary color drives EVERYTHING (buttons, gradients, accents, dividers).
+  // The template only provides the fallback when the couple hasn't picked anything custom.
   const primary = wedding.primary_color || tpl.palette.primary;
-  const accent  = wedding.primary_color ? wedding.primary_color : tpl.palette.accent;
-  const accentReal = tpl.palette.accent;
+  // accentReal follows the user's primary color so changing the palette updates every accent
+  // (titles, dividers, "Y aller" buttons, hero ornaments, etc.). Falls back to template accent.
+  const accentReal = wedding.primary_color || tpl.palette.accent;
   const sections = wedding.sections_enabled || {};
   const dark = ['minuit-fleuri','foret-elope','art-deco','loft-urbain'].includes(tpl.id);
   const bg = dark ? tpl.palette.bg : (wedding.secondary_color || tpl.palette.bg);

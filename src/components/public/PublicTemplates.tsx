@@ -446,8 +446,8 @@ function HeroCentered({ wedding, accent, headingFont, primary, countdown, bodyFo
       {bg && !fancyShape && <img src={bg} alt="" className={`absolute inset-0 w-full h-full object-cover opacity-40 ${anim || 'animate-[kenburns_20s_ease-in-out_infinite_alternate]'}`} />}
       <div className="relative z-10 text-center px-6 animate-[fadeUp_1s_ease-out]">
         {bg && fancyShape && (
-          <div className={`mx-auto mb-8 w-48 h-48 md:w-64 md:h-64 ${anim}`} style={photoShapeStyle(shape)}>
-            <img src={bg} alt="" className="w-full h-full object-cover" />
+          <div className="mx-auto mb-10">
+            <ShapedPhoto src={bg} alt="" shape={shape} animation={sl.animation} accent={accent} size="lg" />
           </div>
         )}
         <div className="text-[11px] uppercase tracking-[0.5em] mb-8" style={{ color: accent }}>Save the Date</div>

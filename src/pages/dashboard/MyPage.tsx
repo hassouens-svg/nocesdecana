@@ -242,14 +242,40 @@ export default function MyPage() {
 
           {tab === "images" && (
             <Section title="Images de chaque section (visibles sur la page publique)">
-              <p className="text-xs text-foreground/60 mb-4">Ajoutez une image par section pour donner vie à votre page — comme dans une vraie invitation magazine. Elles s'affichent automatiquement aux bons endroits.</p>
-              <div className="grid sm:grid-cols-2 gap-5">
-                <ImageUploadField label="Photo principale (Hero)" slot="hero"      weddingId={wedding.id} value={f.hero_image_url}      onChange={v => setF({ ...f, hero_image_url: v })}      hint="Grande image au-dessus du nom des mariés." />
-                <ImageUploadField label="Notre histoire"          slot="story"     weddingId={wedding.id} value={f.story_image_url}     onChange={v => setF({ ...f, story_image_url: v })}     hint="Photo du couple à côté du texte « Notre histoire »." />
-                <ImageUploadField label="Cérémonie (mairie/église)" slot="ceremony" weddingId={wedding.id} value={f.ceremony_image_url}  onChange={v => setF({ ...f, ceremony_image_url: v })}  hint="Photo du lieu de cérémonie." />
-                <ImageUploadField label="Réception (salle/domaine)" slot="reception" weddingId={wedding.id} value={f.reception_image_url} onChange={v => setF({ ...f, reception_image_url: v })} hint="Photo de la salle de réception." />
-                <ImageUploadField label="Image de fin / clôture"  slot="closing"   weddingId={wedding.id} value={f.closing_image_url}   onChange={v => setF({ ...f, closing_image_url: v })}   hint="Bannière en bas de page, juste avant le footer." />
-              </div>
+              <p className="text-xs text-foreground/60 mb-4">Ajoutez une image par section pour donner vie à votre page. Pour chaque image, vous pouvez choisir une <strong>forme</strong> (carré, rond, cœur…) et une <strong>animation</strong> personnalisées (sinon la forme globale s'applique).</p>
+              {(() => {
+                const styles = (f.section_images || {}) as Record<string, { shape?: string|null; animation?: string|null }>;
+                const setStyle = (slot: string, patch: { shape?: string|null; animation?: string|null }) => {
+                  const next = { ...styles, [slot]: { ...(styles[slot] || {}), ...patch } };
+                  setF({ ...f, section_images: next });
+                };
+                const slots: { label: string; slot: string; field: string; hint: string }[] = [
+                  { label: "Photo principale (Hero)",   slot: "hero",      field: "hero_image_url",      hint: "Grande image au-dessus du nom des mariés." },
+                  { label: "Notre histoire",            slot: "story",     field: "story_image_url",     hint: "Photo du couple à côté du texte « Notre histoire »." },
+                  { label: "Cérémonie (mairie/église)", slot: "ceremony",  field: "ceremony_image_url",  hint: "Photo du lieu de cérémonie." },
+                  { label: "Réception (salle/domaine)", slot: "reception", field: "reception_image_url", hint: "Photo de la salle de réception." },
+                  { label: "Image de fin / clôture",    slot: "closing",   field: "closing_image_url",   hint: "Bannière en bas de page, juste avant le footer." },
+                ];
+                return (
+                  <div className="grid sm:grid-cols-2 gap-5">
+                    {slots.map(s => (
+                      <ImageUploadField
+                        key={s.slot}
+                        label={s.label}
+                        slot={s.slot}
+                        weddingId={wedding.id}
+                        value={f[s.field]}
+                        onChange={v => setF({ ...f, [s.field]: v })}
+                        hint={s.hint}
+                        shape={styles[s.slot]?.shape || null}
+                        onShapeChange={shape => setStyle(s.slot, { shape })}
+                        animation={styles[s.slot]?.animation || null}
+                        onAnimationChange={animation => setStyle(s.slot, { animation })}
+                      />
+                    ))}
+                  </div>
+                );
+              })()}
             </Section>
           )}
 

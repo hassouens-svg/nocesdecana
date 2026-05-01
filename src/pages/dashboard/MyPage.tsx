@@ -264,7 +264,28 @@ export default function MyPage() {
           )}
 
           {tab === "program" && (
-            <Section title="Programme & Lieux de la journée">
+            <>
+              <Section title="Style d'affichage du programme (5 designs)">
+                <p className="text-xs text-foreground/60 mb-3">Choisissez la mise en page de la section "Programme" pour les invités. L'aperçu se met à jour à droite.</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {[
+                    { id: "timeline", label: "Timeline classique", desc: "Ligne verticale avec horaires", icon: "│ ●" },
+                    { id: "roadmap",  label: "Carte routière 🗺️",   desc: "Route en zigzag, esprit road-trip", icon: "↯" },
+                    { id: "cards",    label: "Cartes illustrées",   desc: "Une grande carte par moment", icon: "▭ ▭" },
+                    { id: "stamps",   label: "Cachets postaux ✉️",  desc: "Style timbres vintage en grille", icon: "✉" },
+                    { id: "elegant",  label: "Élégant alterné",     desc: "Photos en alternance gauche/droite", icon: "◐ ◑" },
+                  ].map(opt => (
+                    <button key={opt.id} onClick={() => setF({ ...f, program_style: opt.id })}
+                      className={`p-4 border-2 text-left ${ (f.program_style || 'timeline') === opt.id ? "border-gold-dark" : "border-border"} bg-card hover:border-gold-dark/60 transition-colors`}>
+                      <div className="text-2xl mb-1 text-gold-dark">{opt.icon}</div>
+                      <div className="text-sm font-medium">{opt.label}</div>
+                      <div className="text-xs text-foreground/60 mt-1">{opt.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </Section>
+
+              <Section title="Programme & Lieux de la journée">
               <p className="text-xs text-foreground/60 mb-3">Ajoutez chaque moment (mairie, cérémonie, vin d'honneur, dîner…) avec son adresse et sa photo. Un bouton « Y aller » sera affiché aux invités pour ouvrir Google Maps.</p>
               <div className="space-y-4">
                 {(f.program_items || []).map((p: any, i: number) => (
@@ -306,7 +327,8 @@ export default function MyPage() {
                 ))}
               </div>
               <button onClick={() => setF({ ...f, program_items: [...(f.program_items || []), { time: "", title: "", location: "", address: "", description: "", image_url: null }] })} className="mt-3 px-4 py-2 border border-border text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter un moment</button>
-            </Section>
+              </Section>
+            </>
           )}
 
 

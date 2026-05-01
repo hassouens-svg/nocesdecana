@@ -40,7 +40,7 @@ export default function MyPage() {
   useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [], palette_colors: wedding.palette_colors || [] }); }, [wedding]);
 
   // Auto-refresh preview iframe when key visual fields change (debounced + auto-saved draft)
-  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}` : "", [f]);
+  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}|${f.photo_shape}|${f.program_style}` : "", [f]);
   useEffect(() => {
     if (!f || !wedding) return;
     const handle = setTimeout(async () => {
@@ -56,6 +56,8 @@ export default function MyPage() {
         reception_image_url: f.reception_image_url || null,
         closing_image_url: f.closing_image_url || null,
         envelope_intro_enabled: !!f.envelope_intro_enabled,
+        photo_shape: f.photo_shape || 'square',
+        program_style: f.program_style || 'timeline',
       }).eq("id", wedding.id);
       setPreviewKey(k => k + 1);
     }, 700);
@@ -86,6 +88,8 @@ export default function MyPage() {
       rsvp_questions: f.rsvp_questions,
       palette_colors: f.palette_colors || [],
       envelope_intro_enabled: !!f.envelope_intro_enabled,
+      photo_shape: f.photo_shape || 'square',
+      program_style: f.program_style || 'timeline',
     }).eq("id", wedding.id);
     if (error) toast.error(error.message); else { toast.success("Page enregistrée"); refresh(); }
   };
@@ -366,6 +370,45 @@ export default function MyPage() {
                     const active = f.sections_enabled?.[s.key] !== false;
                     return <label key={s.key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={active} onChange={() => toggleSection(s.key)} /> {s.label}</label>;
                   })}
+                </div>
+              </Section>
+              <Section title="Forme des photos sur le site (s'applique partout)">
+                <p className="text-xs text-foreground/60 mb-3">Choisissez la forme appliquée à toutes les photos du site public : photo principale des mariés, galerie, "Notre histoire"…</p>
+                <div className="grid grid-cols-4 gap-3">
+                  {[
+                    { id: "square",  label: "Carré",  preview: "rounded-none" },
+                    { id: "rounded", label: "Arrondi", preview: "rounded-xl" },
+                    { id: "circle",  label: "Rond",   preview: "rounded-full" },
+                    { id: "heart",   label: "Cœur ♥",  preview: "" },
+                  ].map(opt => (
+                    <button key={opt.id} onClick={() => setF({ ...f, photo_shape: opt.id })}
+                      className={`p-3 border-2 ${f.photo_shape === opt.id ? "border-gold-dark" : "border-border"} bg-card flex flex-col items-center gap-2`}>
+                      {opt.id === "heart" ? (
+                        <div className="w-12 h-12 bg-gradient-gold" style={{ clipPath: "path('M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z')", maskImage: "path('M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z')", WebkitMaskImage: "path('M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z')" }}>
+                          <svg viewBox="0 0 24 24" className="w-12 h-12 fill-gold-dark"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z" /></svg>
+                        </div>
+                      ) : (
+                        <div className={`w-12 h-12 bg-gradient-gold ${opt.preview}`} />
+                      )}
+                      <span className="text-xs">{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </Section>
+              <Section title="Style du programme sur le site">
+                <p className="text-xs text-foreground/60 mb-3">Choisissez la mise en page de la section "Programme" pour les invités.</p>
+                <div className="grid grid-cols-3 gap-3">
+                  {[
+                    { id: "timeline", label: "Timeline classique", desc: "Ligne verticale avec horaires" },
+                    { id: "roadmap",  label: "Carte routière 🗺️",   desc: "Route en zigzag avec étapes" },
+                    { id: "cards",    label: "Cartes illustrées",   desc: "Une grande carte par moment" },
+                  ].map(opt => (
+                    <button key={opt.id} onClick={() => setF({ ...f, program_style: opt.id })}
+                      className={`p-4 border-2 text-left ${f.program_style === opt.id ? "border-gold-dark" : "border-border"} bg-card`}>
+                      <div className="text-sm font-medium">{opt.label}</div>
+                      <div className="text-xs text-foreground/60 mt-1">{opt.desc}</div>
+                    </button>
+                  ))}
                 </div>
               </Section>
               <Section title="Mot de passe (optionnel)">

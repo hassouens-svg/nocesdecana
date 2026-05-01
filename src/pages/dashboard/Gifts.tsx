@@ -55,9 +55,17 @@ export default function Gifts() {
                 <p className="text-sm text-foreground/70 mt-1">{g.description}</p>
                 <div className="flex justify-between mt-3 text-sm">
                   <span className="font-medium">{Number(g.price || 0).toLocaleString("fr-FR")} €</span>
-                  {g.reserved_by_name ? <span className="text-xs bg-gold/20 text-gold-dark px-2 py-1">Réservé par {g.reserved_by_name}</span> : <span className="text-xs text-green-700">Disponible</span>}
+                  {g.reserved_by_name
+                    ? <span className="text-xs bg-gold/20 text-gold-dark px-2 py-1">✓ Réservé par {g.reserved_by_name}</span>
+                    : <span className="text-xs px-2 py-1 bg-green-100 text-green-700">Disponible</span>}
                 </div>
-                <button onClick={() => { setEditing(g); setOpen(true); }} className="mt-3 text-xs text-gold-dark">Modifier</button>
+                {g.reservation_note && <p className="text-xs italic text-foreground/60 mt-2">"{g.reservation_note}"</p>}
+                <div className="flex gap-3 mt-3">
+                  <button onClick={() => { setEditing(g); setOpen(true); }} className="text-xs text-gold-dark">Modifier</button>
+                  {g.reserved_by_name && (
+                    <button onClick={async () => { if (!confirm("Annuler la réservation ?")) return; await supabase.from("gift_items").update({ reserved_by_name: null, reserved_at: null, reservation_note: null }).eq("id", g.id); load(); }} className="text-xs text-foreground/50 hover:text-destructive">Annuler résa</button>
+                  )}
+                </div>
               </div>
             ))}
             {items.length === 0 && <div className="col-span-full text-center text-foreground/50 py-12">Aucun cadeau dans la liste</div>}
@@ -74,8 +82,12 @@ export default function Gifts() {
             <div><label className="text-xs uppercase tracking-widest text-foreground/60">Objectif (€)</label><input type="number" value={cag.goal_amount || 0} onChange={e => setCag({ ...cag, goal_amount: +e.target.value })} className="w-full bg-secondary/40 border border-border py-2 px-3" /></div>
             <div><label className="text-xs uppercase tracking-widest text-foreground/60">Reçu (€)</label><input type="number" value={cag.current_amount || 0} onChange={e => setCag({ ...cag, current_amount: +e.target.value })} className="w-full bg-secondary/40 border border-border py-2 px-3" /></div>
           </div>
-          <input value={cag.payment_url || ""} onChange={e => setCag({ ...cag, payment_url: e.target.value })} placeholder="URL paiement (Leetchi, PayPal…)" className="w-full bg-secondary/40 border border-border py-2 px-3" />
-          <input value={cag.iban || ""} onChange={e => setCag({ ...cag, iban: e.target.value })} placeholder="IBAN (optionnel)" className="w-full bg-secondary/40 border border-border py-2 px-3" />
+          <div>
+            <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">🔗 Lien de paiement direct (Revolut, PayPal, Lydia, Leetchi…)</label>
+            <input value={cag.payment_url || ""} onChange={e => setCag({ ...cag, payment_url: e.target.value })} placeholder="https://revolut.me/votreusername  ou  https://paypal.me/…" className="w-full bg-secondary/40 border border-border py-2 px-3" />
+            <p className="text-[11px] text-foreground/50 mt-1">Astuce Revolut : ouvre l'app → Paiements → "Mon @username" → copie le lien <code>revolut.me/…</code>. Tes invités cliqueront sur un bouton « Donner » qui les emmène directement sur la page de paiement.</p>
+          </div>
+          <input value={cag.iban || ""} onChange={e => setCag({ ...cag, iban: e.target.value })} placeholder="IBAN (optionnel — alternative au lien)" className="w-full bg-secondary/40 border border-border py-2 px-3" />
           <div className="h-2 bg-secondary"><div className="h-full bg-gradient-gold" style={{ width: `${Math.min(100, (cag.current_amount / cag.goal_amount) * 100 || 0)}%` }} /></div>
           <button onClick={saveCag} className="px-6 py-2 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
         </div>

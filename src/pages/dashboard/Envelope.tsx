@@ -68,24 +68,46 @@ export default function Envelope() {
 
         <div className="flex items-center justify-center">
           <div className="text-center">
-            <div className="text-xs uppercase tracking-widest text-foreground/60 mb-4">Aperçu — survolez l'enveloppe</div>
-            <div className="relative w-80 h-56 mx-auto perspective-1000 cursor-pointer group" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)} onClick={() => setOpen(!open)}>
+            <div className="text-xs uppercase tracking-widest text-foreground/60 mb-4">Aperçu — cliquez sur le sceau pour ouvrir</div>
+            <div className="relative w-80 h-56 mx-auto perspective-1000 select-none">
               {/* Envelope body */}
-              <div className="absolute inset-0 shadow-elegant" style={{ backgroundColor: style.bg }}>
+              <div className="absolute inset-0 shadow-elegant overflow-hidden" style={{ backgroundColor: style.bg, border: `1px solid ${style.accent}55` }}>
+                <div className="absolute inset-0 opacity-15" style={{ backgroundImage: `repeating-linear-gradient(45deg, ${style.accent}22 0 1px, transparent 1px 8px)` }} />
                 {/* Letter inside */}
-                <div className={`absolute inset-3 p-4 text-center transition-all duration-700 ${open ? "translate-y-0 opacity-100" : "translate-y-4 opacity-50"}`} style={{ backgroundColor: "#fff", color: style.accent }}>
-                  <div className="text-[10px] uppercase tracking-widest mb-2">Save the Date</div>
-                  <div className="display text-xl">{wedding.partner1_name}</div>
-                  <div className="italiana text-sm">&</div>
-                  <div className="display text-xl mb-2">{wedding.partner2_name}</div>
-                  <div className="text-[10px] tracking-widest">{wedding.wedding_date}</div>
+                <div className={`absolute inset-3 p-4 text-center transition-all duration-700 flex flex-col items-center justify-center ${open ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`} style={{ backgroundColor: "#fff", color: style.accent }}>
+                  <div className="absolute inset-2 border" style={{ borderColor: style.accent + "55" }} />
+                  <div className="relative text-[10px] uppercase tracking-widest mb-2">Save the Date</div>
+                  <div className="relative display text-xl">{wedding.partner1_name}</div>
+                  <div className="relative italiana text-sm">&</div>
+                  <div className="relative display text-xl mb-2">{wedding.partner2_name}</div>
+                  <div className="relative w-10 h-px my-1" style={{ backgroundColor: style.accent }} />
+                  <div className="relative text-[10px] tracking-widest">{wedding.wedding_date}</div>
                 </div>
               </div>
               {/* Flap */}
-              <div className={`envelope-flap absolute inset-x-0 top-0 h-1/2 ${open ? "open" : ""}`}
-                style={{ backgroundColor: style.flap, clipPath: "polygon(0 0, 100% 0, 50% 100%)" }} />
+              <div className="absolute inset-x-0 top-0 h-[55%] origin-top transition-transform duration-1000"
+                style={{ backgroundColor: style.flap, clipPath: "polygon(0 0, 100% 0, 50% 100%)", transform: open ? "rotateX(-180deg)" : "rotateX(0)", zIndex: open ? 0 : 2 }} />
+              {/* Wax seal — clickable */}
+              {!open && (
+                <button onClick={() => setOpen(true)}
+                  className="absolute left-1/2 top-[50%] -translate-x-1/2 -translate-y-1/2 z-10 transition-transform hover:scale-110 cursor-pointer"
+                  style={{ filter: `drop-shadow(0 4px 8px ${style.accent}88)` }}>
+                  <div className="relative w-16 h-16 rounded-full flex items-center justify-center"
+                    style={{
+                      background: `radial-gradient(circle at 35% 35%, ${style.accent}ee, ${style.accent})`,
+                      boxShadow: `inset -3px -3px 8px rgba(0,0,0,0.4), inset 3px 3px 8px rgba(255,255,255,0.15)`,
+                    }}>
+                    <div className="italiana text-lg tracking-tight" style={{ color: "#F5E6C8", textShadow: "1px 1px 2px rgba(0,0,0,0.5)" }}>
+                      {(wedding.partner1_name||"?")[0]}<span style={{ opacity: 0.7, margin: "0 1px" }}>&</span>{(wedding.partner2_name||"?")[0]}
+                    </div>
+                  </div>
+                </button>
+              )}
+              {open && (
+                <button onClick={() => setOpen(false)} className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-[10px] uppercase tracking-widest text-foreground/60 hover:text-foreground">↻ Refermer</button>
+              )}
             </div>
-            <div className="mt-6 text-xs text-foreground/60">Cliquez pour voir l'animation</div>
+            <div className="mt-10 text-xs text-foreground/60">Cliquez sur le sceau cire avec vos initiales</div>
           </div>
         </div>
       </div>

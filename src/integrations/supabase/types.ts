@@ -224,6 +224,7 @@ export type Database = {
           id: string
           image_url: string | null
           price: number | null
+          reservation_note: string | null
           reserved_at: string | null
           reserved_by_name: string | null
           title: string
@@ -236,6 +237,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           price?: number | null
+          reservation_note?: string | null
           reserved_at?: string | null
           reserved_by_name?: string | null
           title: string
@@ -248,6 +250,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           price?: number | null
+          reservation_note?: string | null
           reserved_at?: string | null
           reserved_by_name?: string | null
           title?: string
@@ -492,6 +495,7 @@ export type Database = {
           name: string
           position_x: number | null
           position_y: number | null
+          rotation: number
           shape: string
           wedding_id: string
         }
@@ -503,6 +507,7 @@ export type Database = {
           name: string
           position_x?: number | null
           position_y?: number | null
+          rotation?: number
           shape?: string
           wedding_id: string
         }
@@ -514,6 +519,7 @@ export type Database = {
           name?: string
           position_x?: number | null
           position_y?: number | null
+          rotation?: number
           shape?: string
           wedding_id?: string
         }
@@ -808,13 +814,16 @@ export type Database = {
           palette_colors: Json
           partner1_name: string
           partner2_name: string
+          photo_shape: string
           plan: string
           primary_color: string | null
           program_items: Json | null
+          program_style: string
           reception_address: string | null
           reception_image_url: string | null
           reception_location: string | null
           reception_time: string | null
+          room_canvas: Json
           room_length: number | null
           room_shape: string | null
           room_width: number | null
@@ -859,13 +868,16 @@ export type Database = {
           palette_colors?: Json
           partner1_name: string
           partner2_name: string
+          photo_shape?: string
           plan?: string
           primary_color?: string | null
           program_items?: Json | null
+          program_style?: string
           reception_address?: string | null
           reception_image_url?: string | null
           reception_location?: string | null
           reception_time?: string | null
+          room_canvas?: Json
           room_length?: number | null
           room_shape?: string | null
           room_width?: number | null
@@ -910,13 +922,16 @@ export type Database = {
           palette_colors?: Json
           partner1_name?: string
           partner2_name?: string
+          photo_shape?: string
           plan?: string
           primary_color?: string | null
           program_items?: Json | null
+          program_style?: string
           reception_address?: string | null
           reception_image_url?: string | null
           reception_location?: string | null
           reception_time?: string | null
+          room_canvas?: Json
           room_length?: number | null
           room_shape?: string | null
           room_width?: number | null

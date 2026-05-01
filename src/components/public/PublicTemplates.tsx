@@ -542,8 +542,8 @@ function HeroBotanical({ wedding, accent, headingFont, primary, countdown, bodyF
 
 function HeroArch({ wedding, accent, headingFont, primary, countdown, bodyFont }: any) {
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden px-6 py-16" style={{ backgroundColor: wedding.secondary_color || '#F2E5D0' }}>
-      <div className="relative w-full max-w-md md:max-w-lg">
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden px-4 sm:px-6 py-10 sm:py-16" style={{ backgroundColor: wedding.secondary_color || '#F2E5D0' }}>
+      <div className="relative w-full max-w-[320px] sm:max-w-md md:max-w-lg mx-auto">
         {/* Arch */}
         <div className="relative mx-auto" style={{ width: '100%', aspectRatio: '3/4' }}>
           <div className="absolute inset-0 overflow-hidden" style={{ borderTopLeftRadius: '50% 30%', borderTopRightRadius: '50% 30%', backgroundColor: primary }}>
@@ -551,15 +551,15 @@ function HeroArch({ wedding, accent, headingFont, primary, countdown, bodyFont }
               ? <img src={wedding.hero_image_url} alt="" className="w-full h-full object-cover animate-[kenburns_22s_ease-in-out_infinite_alternate]" />
               : <div className="w-full h-full" style={{ background: `linear-gradient(180deg, ${primary}, ${accent})` }} />}
           </div>
-          <div className="absolute inset-0 pointer-events-none" style={{ borderTopLeftRadius: '50% 30%', borderTopRightRadius: '50% 30%', border: `2px solid ${accent}`, transform: 'translate(10px, 10px)' }} />
+          <div className="absolute inset-0 pointer-events-none hidden sm:block" style={{ borderTopLeftRadius: '50% 30%', borderTopRightRadius: '50% 30%', border: `2px solid ${accent}`, transform: 'translate(8px, 8px)' }} />
         </div>
-        <div className="text-center mt-10">
-          <div className="text-[11px] uppercase tracking-[0.5em] mb-4" style={{ color: accent }}>Vous êtes invité·e</div>
-          <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(40px, 8vw, 78px)', lineHeight: 1.05, color: primary }}>
+        <div className="text-center mt-6 sm:mt-10">
+          <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.4em] sm:tracking-[0.5em] mb-3 sm:mb-4" style={{ color: accent }}>Vous êtes invité·e</div>
+          <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(28px, 7vw, 78px)', lineHeight: 1.05, color: primary }}>
             {wedding.partner1_name} <span style={{ fontFamily: "'Italiana', serif", color: accent }}>&</span> {wedding.partner2_name}
           </h1>
-          <div className="capitalize mt-4" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
-          {countdown.target && <div className="mt-6"><Countdown date={countdown.target} /></div>}
+          <div className="capitalize mt-3 sm:mt-4 text-sm sm:text-base" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
+          {countdown.target && <div className="mt-4 sm:mt-6"><Countdown date={countdown.target} /></div>}
           <CtaButton to={`/${wedding.slug}/rsvp`} primary={primary}>Répondre</CtaButton>
         </div>
       </div>

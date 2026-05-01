@@ -261,17 +261,11 @@ function SectionTitle({ children, accent, headingFont, light = false }: any) {
 }
 
 function Wrap({ children, bg, dark, bodyFont }: any) {
-  // Force a single font family across every element on the public site.
-  // Couples sometimes paste content from Word/Notion/Pages with embedded
-  // <span style="font-family:Arial"> markup — this neutralises it so the
-  // chosen typography always wins. Heading fonts still apply via inline style.
+  // Force a single body font across the public site. Inline `style={{ fontFamily }}`
+  // on headings still wins (no !important here), so titles keep their template font.
   return (
     <div className="public-site min-h-screen" style={{ backgroundColor: bg, color: dark ? '#F5F1E8' : '#1A1A1A', fontFamily: bodyFont }}>
-      <style>{`
-        .public-site, .public-site * { font-family: inherit; }
-        .public-site h1, .public-site h2, .public-site h3, .public-site h4, .public-site h5 { font-family: inherit; }
-        .public-site [style*="font-family"] { font-family: inherit !important; }
-      `}</style>
+      <style>{`.public-site, .public-site p, .public-site span, .public-site div, .public-site li, .public-site a, .public-site button, .public-site input, .public-site textarea { font-family: inherit; }`}</style>
       {children}
     </div>
   );

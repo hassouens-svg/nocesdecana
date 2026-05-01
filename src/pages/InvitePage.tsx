@@ -74,10 +74,10 @@ export default function InvitePage() {
   }
 
   const w = data.wedding;
-  const s = STYLES[data.style] || STYLES["ivory-gold"];
+  const s = resolveStyle(data.style);
   const i1 = (w.partner1_name || "?")[0].toUpperCase();
   const i2 = (w.partner2_name || "?")[0].toUpperCase();
-  const isDark = data.style === "noir" || data.style === "slate-silver";
+  const isDark = (data.style || "").startsWith("noir") || (data.style || "").startsWith("slate-silver") || (data.style || "").startsWith("emerald") || (data.style || "").startsWith("forest") || (data.style || "").startsWith("ruby") || (data.style || "").startsWith("bordeaux") || (data.style || "").startsWith("marine");
 
   return (
     <div

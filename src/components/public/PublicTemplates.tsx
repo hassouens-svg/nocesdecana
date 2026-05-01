@@ -207,12 +207,15 @@ function InfoChips({ wedding, accent, headingFont }: any) {
   );
 }
 
-function Gallery({ photos, storageBase, accent }: any) {
+function Gallery({ photos, storageBase, accent, shape }: any) {
   if (!photos?.length) return null;
+  const sty = photoShapeStyle(shape);
   return (
     <div className="columns-2 md:columns-3 lg:columns-4 gap-3 max-w-6xl mx-auto px-4">
       {photos.map((p: any, i: number) => (
-        <img key={p.id} src={storageBase(p.storage_path)} alt="" loading="lazy" className="w-full mb-3 break-inside-avoid transition-all duration-700 hover:scale-[1.02]" style={{ animationDelay: `${i * 40}ms`, boxShadow: `0 4px 24px ${accent}22` }} />
+        <div key={p.id} className="mb-3 break-inside-avoid" style={sty}>
+          <img src={storageBase(p.storage_path)} alt="" loading="lazy" className="w-full transition-all duration-700 hover:scale-[1.02]" style={{ animationDelay: `${i * 40}ms`, boxShadow: shape === 'heart' || shape === 'circle' ? undefined : `0 4px 24px ${accent}22` }} />
+        </div>
       ))}
     </div>
   );

@@ -124,7 +124,7 @@ function ShapedPhoto({ src, alt, shape, animation, accent, size = 'lg', decor = 
     { top: '58%',   left: '10%',  size: 7,  delay: '4s',    dur: '5.8s', anim: 'floatUp',   kind: 'bubble' },
   ];
   return (
-    <div className={`relative mx-auto ${sizeCls}`} style={{ width: '100%' }}>
+    <div className={`relative mx-auto ${sizeCls}`}>
       {decor && (
         <div className="pointer-events-none absolute -inset-12 z-10 overflow-visible">
           {decors.map((d, i) => (
@@ -145,7 +145,7 @@ function ShapedPhoto({ src, alt, shape, animation, accent, size = 'lg', decor = 
           )}
         </div>
       )}
-      <div className={`relative ${anim}`} style={{ width: '100%', aspectRatio: aspect, ...photoShapeStyle(shape) }}>
+      <div className={`relative w-full ${anim}`} style={{ aspectRatio: aspect, ...photoShapeStyle(shape) }}>
         <img src={src} alt={alt || ''} className="absolute inset-0 w-full h-full object-cover" />
         {!isFancy && <div className="absolute inset-3 border pointer-events-none" style={{ borderColor: accent + '88' }} />}
         {shape === 'circle' && (

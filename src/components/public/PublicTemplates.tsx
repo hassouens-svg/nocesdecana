@@ -55,7 +55,6 @@ export function slotStyle(wedding: any, slot: string): { shape?: string; animati
   return { shape: s.shape || wedding.photo_shape, animation: s.animation || undefined };
 }
 
-/** Inline animation class names (defined in src/index.css keyframes already used: kenburns, fadeUp). */
 function animationClass(anim?: string): string {
   switch (anim) {
     case 'fade':     return 'animate-[fadeUp_1.2s_ease-out]';
@@ -64,6 +63,74 @@ function animationClass(anim?: string): string {
     case 'tilt':     return 'transition-transform duration-500 hover:rotate-2 hover:scale-[1.02]';
     default:         return '';
   }
+}
+
+/** Aspect ratio per shape so the photo displays large with proper proportions */
+function shapeAspect(shape?: string): string {
+  switch (shape) {
+    case 'circle': return '1 / 1';
+    case 'heart':  return '100 / 88';
+    case 'rounded': return '4 / 5';
+    default: return '4 / 5';
+  }
+}
+
+function HeartIcon({ color, size = 18 }: { color: string; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill={color} xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 21s-7.5-4.6-9.5-9.3C1 7.7 4 4 7.7 4c2 0 3.4 1.1 4.3 2.5C12.9 5.1 14.3 4 16.3 4 20 4 23 7.7 21.5 11.7 19.5 16.4 12 21 12 21z" />
+    </svg>
+  );
+}
+
+/**
+ * Photo affichée en grand dans la forme choisie + décorations animées (cœurs)
+ * dans la couleur d'accent de la palette.
+ */
+function ShapedPhoto({ src, alt, shape, animation, accent, size = 'lg', decor = true }: {
+  src: string; alt?: string; shape?: string; animation?: string; accent: string;
+  size?: 'md' | 'lg' | 'xl'; decor?: boolean;
+}) {
+  const aspect = shapeAspect(shape);
+  const sizeCls = size === 'xl' ? 'w-full max-w-[460px]' : size === 'md' ? 'w-full max-w-[300px]' : 'w-full max-w-[400px]';
+  const anim = animationClass(animation);
+  const isFancy = shape === 'heart' || shape === 'circle';
+  const decors: any[] = [
+    { top: '-6%',   left: '-8%',   size: 22, delay: '0s',   dur: '6s',   anim: 'floatUp' },
+    { top: '8%',    right: '-10%', size: 16, delay: '1.4s', dur: '7s',   anim: 'floatSide' },
+    { bottom: '-4%', left: '12%',  size: 14, delay: '2.6s', dur: '8s',   anim: 'floatUp' },
+    { bottom: '20%', right: '-6%', size: 20, delay: '3.5s', dur: '6.5s', anim: 'floatUp' },
+    { top: '40%',   left: '-12%',  size: 12, delay: '0.8s', dur: '7.5s', anim: 'floatSide' },
+  ];
+  return (
+    <div className={`relative mx-auto ${sizeCls}`}>
+      {decor && (
+        <div className="pointer-events-none absolute -inset-8 z-10 overflow-visible">
+          {decors.map((d, i) => (
+            <span key={i} className="absolute" style={{
+              top: d.top, left: d.left, right: d.right, bottom: d.bottom,
+              animation: `${d.anim} ${d.dur} ease-in-out ${d.delay} infinite`,
+            }}>
+              <HeartIcon color={accent} size={d.size} />
+            </span>
+          ))}
+          {isFancy && (
+            <span className="absolute inset-0 rounded-full" style={{
+              background: `radial-gradient(circle at 50% 50%, ${accent}22, transparent 65%)`,
+              animation: 'pulseGlow 4s ease-in-out infinite',
+            }} />
+          )}
+        </div>
+      )}
+      <div className={`relative ${anim}`} style={{ aspectRatio: aspect, ...photoShapeStyle(shape) }}>
+        <img src={src} alt={alt || ''} className="w-full h-full object-cover" />
+        {!isFancy && <div className="absolute inset-3 border pointer-events-none" style={{ borderColor: accent + '88' }} />}
+        {shape === 'circle' && (
+          <div className="absolute inset-0 rounded-full pointer-events-none" style={{ boxShadow: `inset 0 0 0 4px ${accent}55, 0 12px 40px ${accent}33` }} />
+        )}
+      </div>
+    </div>
+  );
 }
 
 /* Programme — Carte routière en zigzag (style "road trip") */

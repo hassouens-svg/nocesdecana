@@ -49,6 +49,23 @@ function photoShapeStyle(shape?: string): React.CSSProperties {
   }
 }
 
+/** Resolve per-slot style (override) falling back on the global photo_shape */
+export function slotStyle(wedding: any, slot: string): { shape?: string; animation?: string } {
+  const s = (wedding.section_images || {})[slot] || {};
+  return { shape: s.shape || wedding.photo_shape, animation: s.animation || undefined };
+}
+
+/** Inline animation class names (defined in src/index.css keyframes already used: kenburns, fadeUp). */
+function animationClass(anim?: string): string {
+  switch (anim) {
+    case 'fade':     return 'animate-[fadeUp_1.2s_ease-out]';
+    case 'kenburns': return 'animate-[kenburns_18s_ease-in-out_infinite_alternate]';
+    case 'float':    return 'animate-[fadeUp_1s_ease-out] hover:-translate-y-1 transition-transform duration-700';
+    case 'tilt':     return 'transition-transform duration-500 hover:rotate-2 hover:scale-[1.02]';
+    default:         return '';
+  }
+}
+
 /* Programme — Carte routière en zigzag (style "road trip") */
 function ProgramRoadmap({ items, accent, headingFont, primary }: any) {
   if (!items?.length) return null;

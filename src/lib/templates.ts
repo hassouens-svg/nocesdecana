@@ -54,6 +54,9 @@ export const PALETTES_BY_TEMPLATE: Record<string, { name: string; primary: strin
     { name: 'Terracotta',   primary: '#B8553A', secondary: '#F2E5D0', accent: '#7A4B2A' },
     { name: 'Bleu majorelle', primary: '#1E5F8C', secondary: '#F5E9D0', accent: '#D97706' },
     { name: 'Vieux rose',   primary: '#B8556B', secondary: '#FCF1ED', accent: '#7A8B5C' },
+    { name: 'Vert émeraude', primary: '#0F7A3D', secondary: '#F1F7F2', accent: '#C9A96E' },
+    { name: 'Vert sapin',    primary: '#0B6623', secondary: '#EFF4EC', accent: '#B8956A' },
+    { name: 'Vert prairie',  primary: '#2E8B57', secondary: '#F2F8F1', accent: '#C9A96E' },
   ],
 };
 

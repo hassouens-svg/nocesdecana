@@ -114,6 +114,65 @@ function ProgramCards({ items, accent, headingFont, primary }: any) {
   );
 }
 
+/* Programme — Style "Cachet postal" : chaque étape est un timbre vintage */
+function ProgramStamps({ items, accent, headingFont, primary }: any) {
+  if (!items?.length) return null;
+  return (
+    <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto px-4">
+      {items.map((it: any, i: number) => {
+        const mapsUrl = it.address || it.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.address || it.location)}` : null;
+        return (
+          <div key={i} className="relative bg-white p-3 shadow-md transition-transform hover:-rotate-1" style={{ border: `2px dashed ${accent}` }}>
+            <div className="absolute -top-3 -right-3 w-14 h-14 rounded-full text-[10px] uppercase tracking-widest flex items-center justify-center text-white shadow" style={{ background: primary, transform: 'rotate(-12deg)' }}>Étape {i+1}</div>
+            {it.image_url && <div className="w-full h-44 overflow-hidden mb-3" style={{ filter: 'sepia(0.15) contrast(1.05)' }}><img src={it.image_url} alt={it.title} className="w-full h-full object-cover" /></div>}
+            <div className="px-2 pb-2">
+              <div style={{ fontFamily: headingFont, fontSize: 26, color: accent }}>{it.time}</div>
+              <div style={{ fontFamily: headingFont, fontSize: 22 }}>{it.title}</div>
+              {it.location && <div className="text-sm opacity-75 mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{it.location}</div>}
+              {it.description && <div className="text-sm opacity-70 mt-2">{it.description}</div>}
+              {mapsUrl && <a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 mt-3 px-4 py-2 text-xs uppercase tracking-widest text-white" style={{ backgroundColor: accent }}><MapPin className="w-3.5 h-3.5" />Y aller</a>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* Programme — Style "Élégant" : alterné gauche/droite avec ligne dorée centrale */
+function ProgramElegant({ items, accent, headingFont, primary }: any) {
+  if (!items?.length) return null;
+  return (
+    <div className="relative max-w-4xl mx-auto px-4">
+      <div className="absolute left-1/2 top-0 bottom-0 -translate-x-1/2 w-px hidden md:block" style={{ backgroundColor: accent + '88' }} />
+      <div className="space-y-12">
+        {items.map((it: any, i: number) => {
+          const left = i % 2 === 0;
+          const mapsUrl = it.address || it.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.address || it.location)}` : null;
+          return (
+            <div key={i} className={`relative grid md:grid-cols-2 gap-8 items-center ${left ? '' : 'md:[&>*:first-child]:order-2'}`}>
+              <div className="hidden md:block absolute left-1/2 -translate-x-1/2 w-4 h-4 rounded-full border-2 z-10" style={{ background: primary, borderColor: accent }} />
+              {it.image_url ? (
+                <div className="w-full h-56 overflow-hidden"><img src={it.image_url} alt={it.title} className="w-full h-full object-cover" /></div>
+              ) : (
+                <div className="hidden md:block" />
+              )}
+              <div className={left ? 'md:pl-8' : 'md:pr-8 md:text-right'}>
+                <div className="text-[10px] uppercase tracking-[0.4em] mb-2" style={{ color: accent }}>Moment {i+1}</div>
+                <div style={{ fontFamily: headingFont, fontSize: 32, color: accent }}>{it.time}</div>
+                <div style={{ fontFamily: headingFont, fontSize: 24 }} className="mt-1">{it.title}</div>
+                {it.location && <div className={`text-sm opacity-75 mt-2 flex items-center gap-1 ${left ? '' : 'md:justify-end'}`}><MapPin className="w-3.5 h-3.5" />{it.location}</div>}
+                {it.description && <div className="text-sm opacity-70 mt-3 leading-relaxed">{it.description}</div>}
+                {mapsUrl && <a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 mt-4 px-4 py-2 text-xs uppercase tracking-widest text-white" style={{ backgroundColor: accent }}><MapPin className="w-3.5 h-3.5" />Y aller</a>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  Shared building blocks (each template wraps them differently)     */
 /* ------------------------------------------------------------------ */

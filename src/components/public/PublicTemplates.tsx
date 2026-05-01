@@ -686,16 +686,24 @@ export function PublicTemplate(props: TplProps) {
 
   const Hero = (() => {
     switch (tpl.hero) {
-      case 'split':     return HeroSplit;
-      case 'fullphoto': return HeroFullPhoto;
-      case 'magazine':  return HeroMagazine;
-      case 'parallax':  return HeroParallax;
-      case 'monogram':  return HeroMonogram;
-      case 'minimal':   return HeroMinimal;
-      case 'card':      return HeroCard;
-      case 'bigtype':   return HeroBigType;
-      case 'film':      return HeroFilm;
-      default:          return HeroCentered;
+      case 'split':      return HeroSplit;
+      case 'fullphoto':  return HeroFullPhoto;
+      case 'magazine':   return HeroMagazine;
+      case 'parallax':   return HeroParallax;
+      case 'monogram':   return HeroMonogram;
+      case 'minimal':    return HeroMinimal;
+      case 'card':       return HeroCard;
+      case 'bigtype':    return HeroBigType;
+      case 'film':       return HeroFilm;
+      case 'botanical':  return HeroBotanical;
+      case 'arch':       return HeroArch;
+      case 'polaroid':   return HeroPolaroid;
+      case 'waxseal':    return HeroWaxSeal;
+      case 'boho':       return HeroBoho;
+      case 'stamp':      return HeroStamp;
+      case 'mosaic':     return HeroMosaic;
+      case 'watercolor': return HeroWatercolor;
+      default:           return HeroCentered;
     }
   })();
 

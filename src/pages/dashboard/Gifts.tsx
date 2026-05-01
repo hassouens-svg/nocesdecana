@@ -55,9 +55,17 @@ export default function Gifts() {
                 <p className="text-sm text-foreground/70 mt-1">{g.description}</p>
                 <div className="flex justify-between mt-3 text-sm">
                   <span className="font-medium">{Number(g.price || 0).toLocaleString("fr-FR")} €</span>
-                  {g.reserved_by_name ? <span className="text-xs bg-gold/20 text-gold-dark px-2 py-1">Réservé par {g.reserved_by_name}</span> : <span className="text-xs text-green-700">Disponible</span>}
+                  {g.reserved_by_name
+                    ? <span className="text-xs bg-gold/20 text-gold-dark px-2 py-1">✓ Réservé par {g.reserved_by_name}</span>
+                    : <span className="text-xs px-2 py-1 bg-green-100 text-green-700">Disponible</span>}
                 </div>
-                <button onClick={() => { setEditing(g); setOpen(true); }} className="mt-3 text-xs text-gold-dark">Modifier</button>
+                {g.reservation_note && <p className="text-xs italic text-foreground/60 mt-2">"{g.reservation_note}"</p>}
+                <div className="flex gap-3 mt-3">
+                  <button onClick={() => { setEditing(g); setOpen(true); }} className="text-xs text-gold-dark">Modifier</button>
+                  {g.reserved_by_name && (
+                    <button onClick={async () => { if (!confirm("Annuler la réservation ?")) return; await supabase.from("gift_items").update({ reserved_by_name: null, reserved_at: null, reservation_note: null }).eq("id", g.id); load(); }} className="text-xs text-foreground/50 hover:text-destructive">Annuler résa</button>
+                  )}
+                </div>
               </div>
             ))}
             {items.length === 0 && <div className="col-span-full text-center text-foreground/50 py-12">Aucun cadeau dans la liste</div>}

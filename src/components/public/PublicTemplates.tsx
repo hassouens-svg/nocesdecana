@@ -261,7 +261,20 @@ function SectionTitle({ children, accent, headingFont, light = false }: any) {
 }
 
 function Wrap({ children, bg, dark, bodyFont }: any) {
-  return <div className="min-h-screen" style={{ backgroundColor: bg, color: dark ? '#F5F1E8' : '#1A1A1A', fontFamily: bodyFont }}>{children}</div>;
+  // Force a single font family across every element on the public site.
+  // Couples sometimes paste content from Word/Notion/Pages with embedded
+  // <span style="font-family:Arial"> markup — this neutralises it so the
+  // chosen typography always wins. Heading fonts still apply via inline style.
+  return (
+    <div className="public-site min-h-screen" style={{ backgroundColor: bg, color: dark ? '#F5F1E8' : '#1A1A1A', fontFamily: bodyFont }}>
+      <style>{`
+        .public-site, .public-site * { font-family: inherit; }
+        .public-site h1, .public-site h2, .public-site h3, .public-site h4, .public-site h5 { font-family: inherit; }
+        .public-site [style*="font-family"] { font-family: inherit !important; }
+      `}</style>
+      {children}
+    </div>
+  );
 }
 
 function Footer({ wedding, accent, headingFont }: any) {

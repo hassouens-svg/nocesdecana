@@ -102,7 +102,8 @@ function ShapedPhoto({ src, alt, shape, animation, accent, size = 'lg', decor = 
   size?: 'md' | 'lg' | 'xl'; decor?: boolean;
 }) {
   const aspect = shapeAspect(shape);
-  const sizeCls = size === 'xl' ? 'w-full max-w-[460px]' : size === 'md' ? 'w-full max-w-[300px]' : 'w-full max-w-[400px]';
+  // Hearts need extra height correction since the clip removes the bottom curve
+  const sizeCls = size === 'xl' ? 'w-[88vw] max-w-[480px]' : size === 'md' ? 'w-[70vw] max-w-[300px]' : 'w-[80vw] max-w-[420px]';
   const anim = animationClass(animation);
   const isFancy = shape === 'heart' || shape === 'circle';
   // Beaucoup plus de cœurs + bulles qui sortent de la photo et flottent

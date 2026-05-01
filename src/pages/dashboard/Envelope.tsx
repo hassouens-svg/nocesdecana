@@ -6,11 +6,25 @@ import { Copy, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 const STYLES = [
-  { id: "kraft", name: "Kraft naturel", bg: "#C8A87A", flap: "#B59565", accent: "#5C4732" },
-  { id: "ivory-gold", name: "Ivoire & Or", bg: "#F5F1E8", flap: "#E8DFC7", accent: "#C9A96E" },
-  { id: "slate-silver", name: "Ardoise & Argent", bg: "#5C6B6B", flap: "#4A5A5A", accent: "#C0C0C0" },
-  { id: "floral", name: "Floral aquarelle", bg: "#F5E1D8", flap: "#E8C4C0", accent: "#C97D60" },
-  { id: "noir", name: "Noir Élégant", bg: "#1A1A1A", flap: "#2C2C2C", accent: "#D4AF37" },
+  { id: "kraft",        name: "Kraft naturel",     bg: "#C8A87A", flap: "#B59565", accent: "#5C4732" },
+  { id: "ivory-gold",   name: "Ivoire & Or",       bg: "#F5F1E8", flap: "#E8DFC7", accent: "#C9A96E" },
+  { id: "slate-silver", name: "Ardoise & Argent",  bg: "#5C6B6B", flap: "#4A5A5A", accent: "#C0C0C0" },
+  { id: "floral",       name: "Floral aquarelle",  bg: "#F5E1D8", flap: "#E8C4C0", accent: "#C97D60" },
+  { id: "noir",         name: "Noir Élégant",      bg: "#1A1A1A", flap: "#2C2C2C", accent: "#D4AF37" },
+  { id: "emerald",      name: "Vert Émeraude",     bg: "#0F5132", flap: "#0A3D24", accent: "#D4AF37" },
+  { id: "sage",         name: "Vert Sauge",        bg: "#A8B5A0", flap: "#8E9C85", accent: "#3F4F38" },
+  { id: "forest",       name: "Vert Forêt",        bg: "#1F3A2E", flap: "#162A21", accent: "#C9B27C" },
+  { id: "ruby",         name: "Rouge Rubis",       bg: "#8B1E2E", flap: "#6E1623", accent: "#E8C77B" },
+  { id: "bordeaux",     name: "Bordeaux",          bg: "#5C1A2B", flap: "#42121F", accent: "#D4AF37" },
+  { id: "blush",        name: "Rose Poudré",       bg: "#E8C4C8", flap: "#D9A8AE", accent: "#8B3A4E" },
+  { id: "marine",       name: "Bleu Marine",       bg: "#1B2A4E", flap: "#121F3B", accent: "#D4AF37" },
+];
+
+const FORMATS = [
+  { id: "landscape", name: "Paysage classique", w: 320, h: 224 },
+  { id: "portrait",  name: "Portrait",          w: 240, h: 320 },
+  { id: "square",    name: "Carré",             w: 280, h: 280 },
+  { id: "long",      name: "Long",              w: 360, h: 180 },
 ];
 
 export default function Envelope() {
@@ -19,20 +33,45 @@ export default function Envelope() {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [styleId, setStyleId] = useState("ivory-gold");
+  const [formatId, setFormatId] = useState("landscape");
+  const [custom, setCustom] = useState({ bg: "#F5F1E8", flap: "#E8DFC7", accent: "#C9A96E" });
+  const [useCustom, setUseCustom] = useState(false);
 
   const load = async () => {
     if (!wedding) return;
     const { data } = await supabase.from("envelope_invites").select("*").eq("wedding_id", wedding.id).maybeSingle();
-    if (data) { setEnv(data); setMessage(data.message || ""); setStyleId(data.style); }
+    if (data) {
+      setEnv(data);
+      setMessage(data.message || "");
+      // style may now be 'custom:bg|flap|accent|format'
+      if (data.style?.startsWith("custom:")) {
+        const [, payload] = data.style.split("custom:");
+        const [bg, flap, accent, fmt] = payload.split("|");
+        setUseCustom(true);
+        setCustom({ bg, flap, accent });
+        if (fmt) setFormatId(fmt);
+      } else {
+        const [s, fmt] = (data.style || "ivory-gold").split("@");
+        setStyleId(s);
+        if (fmt) setFormatId(fmt);
+      }
+    }
   };
   useEffect(() => { load(); }, [wedding]);
 
   if (!wedding) return null;
-  const style = STYLES.find(s => s.id === styleId)!;
+  const baseStyle = useCustom ? { id: "custom", name: "Personnalisé", ...custom } : STYLES.find(s => s.id === styleId)!;
+  const style = baseStyle;
+  const format = FORMATS.find(f => f.id === formatId)!;
 
   const save = async () => {
-    const payload = { wedding_id: wedding.id, style: styleId, message };
-    const res = env?.id ? await supabase.from("envelope_invites").update(payload).eq("id", env.id) : await supabase.from("envelope_invites").insert(payload).select().single();
+    const styleStr = useCustom
+      ? `custom:${custom.bg}|${custom.flap}|${custom.accent}|${formatId}`
+      : `${styleId}@${formatId}`;
+    const payload = { wedding_id: wedding.id, style: styleStr, message };
+    const res = env?.id
+      ? await supabase.from("envelope_invites").update(payload).eq("id", env.id)
+      : await supabase.from("envelope_invites").insert(payload).select().single();
     if (res.error) toast.error(res.error.message); else { toast.success("Enveloppe enregistrée"); load(); }
   };
   const link = env ? `${window.location.origin}/invite/${env.token}` : "";
@@ -42,15 +81,56 @@ export default function Envelope() {
       <div className="grid lg:grid-cols-2 gap-8">
         <div>
           <h3 className="display text-lg mb-3">Choisissez votre style</h3>
-          <div className="grid grid-cols-3 gap-3 mb-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
             {STYLES.map(s => (
-              <button key={s.id} onClick={() => setStyleId(s.id)} className={`p-4 border-2 ${styleId === s.id ? "border-gold-dark" : "border-transparent"}`} style={{ backgroundColor: s.bg }}>
-                <div className="aspect-[3/2] flex items-center justify-center" style={{ borderColor: s.accent, color: s.accent }}>
+              <button
+                key={s.id}
+                onClick={() => { setStyleId(s.id); setUseCustom(false); }}
+                className={`p-3 border-2 transition-all ${!useCustom && styleId === s.id ? "border-gold-dark scale-[1.02]" : "border-transparent"}`}
+                style={{ backgroundColor: s.bg }}
+              >
+                <div className="aspect-[3/2] flex items-center justify-center text-center" style={{ borderColor: s.accent, color: s.accent }}>
                   <span className="text-xs font-medium">{s.name}</span>
                 </div>
               </button>
             ))}
           </div>
+
+          {/* Custom color picker */}
+          <div className={`p-4 mb-6 border-2 ${useCustom ? "border-gold-dark" : "border-border"}`}>
+            <label className="flex items-center gap-2 mb-3 cursor-pointer">
+              <input type="checkbox" checked={useCustom} onChange={e => setUseCustom(e.target.checked)} />
+              <span className="text-sm font-medium">Couleurs personnalisées</span>
+            </label>
+            {useCustom && (
+              <div className="grid grid-cols-3 gap-3">
+                <label className="text-xs">
+                  Fond
+                  <input type="color" value={custom.bg} onChange={e => setCustom({ ...custom, bg: e.target.value })} className="block w-full h-10 mt-1 cursor-pointer" />
+                </label>
+                <label className="text-xs">
+                  Rabat
+                  <input type="color" value={custom.flap} onChange={e => setCustom({ ...custom, flap: e.target.value })} className="block w-full h-10 mt-1 cursor-pointer" />
+                </label>
+                <label className="text-xs">
+                  Accent / sceau
+                  <input type="color" value={custom.accent} onChange={e => setCustom({ ...custom, accent: e.target.value })} className="block w-full h-10 mt-1 cursor-pointer" />
+                </label>
+              </div>
+            )}
+          </div>
+
+          <h3 className="display text-lg mb-3">Format de l'enveloppe</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
+            {FORMATS.map(f => (
+              <button key={f.id} onClick={() => setFormatId(f.id)}
+                className={`p-3 border-2 text-xs ${formatId === f.id ? "border-gold-dark bg-secondary/30" : "border-border"}`}>
+                <div className="mx-auto mb-2 bg-foreground/10" style={{ width: 40, height: 40 * (f.h / f.w) }} />
+                {f.name}
+              </button>
+            ))}
+          </div>
+
           <textarea value={message} onChange={e => setMessage(e.target.value)} placeholder="Message du faire-part…" rows={5} className="w-full bg-card border border-border py-2 px-3 mb-3" />
           <button onClick={save} className="px-6 py-3 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
 
@@ -69,7 +149,10 @@ export default function Envelope() {
         <div className="flex items-center justify-center">
           <div className="text-center">
             <div className="text-xs uppercase tracking-widest text-foreground/60 mb-4">Aperçu — cliquez sur le sceau pour ouvrir</div>
-            <div className="relative w-80 h-56 mx-auto perspective-1000 select-none">
+            <div
+              className="relative mx-auto perspective-1000 select-none"
+              style={{ width: Math.min(format.w, 320), height: Math.min(format.w, 320) * (format.h / format.w) }}
+            >
               {/* Envelope body */}
               <div className="absolute inset-0 shadow-elegant overflow-hidden" style={{ backgroundColor: style.bg, border: `1px solid ${style.accent}55` }}>
                 <div className="absolute inset-0 opacity-15" style={{ backgroundImage: `repeating-linear-gradient(45deg, ${style.accent}22 0 1px, transparent 1px 8px)` }} />

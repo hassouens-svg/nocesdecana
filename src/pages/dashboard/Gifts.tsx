@@ -82,8 +82,12 @@ export default function Gifts() {
             <div><label className="text-xs uppercase tracking-widest text-foreground/60">Objectif (€)</label><input type="number" value={cag.goal_amount || 0} onChange={e => setCag({ ...cag, goal_amount: +e.target.value })} className="w-full bg-secondary/40 border border-border py-2 px-3" /></div>
             <div><label className="text-xs uppercase tracking-widest text-foreground/60">Reçu (€)</label><input type="number" value={cag.current_amount || 0} onChange={e => setCag({ ...cag, current_amount: +e.target.value })} className="w-full bg-secondary/40 border border-border py-2 px-3" /></div>
           </div>
-          <input value={cag.payment_url || ""} onChange={e => setCag({ ...cag, payment_url: e.target.value })} placeholder="URL paiement (Leetchi, PayPal…)" className="w-full bg-secondary/40 border border-border py-2 px-3" />
-          <input value={cag.iban || ""} onChange={e => setCag({ ...cag, iban: e.target.value })} placeholder="IBAN (optionnel)" className="w-full bg-secondary/40 border border-border py-2 px-3" />
+          <div>
+            <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">🔗 Lien de paiement direct (Revolut, PayPal, Lydia, Leetchi…)</label>
+            <input value={cag.payment_url || ""} onChange={e => setCag({ ...cag, payment_url: e.target.value })} placeholder="https://revolut.me/votreusername  ou  https://paypal.me/…" className="w-full bg-secondary/40 border border-border py-2 px-3" />
+            <p className="text-[11px] text-foreground/50 mt-1">Astuce Revolut : ouvre l'app → Paiements → "Mon @username" → copie le lien <code>revolut.me/…</code>. Tes invités cliqueront sur un bouton « Donner » qui les emmène directement sur la page de paiement.</p>
+          </div>
+          <input value={cag.iban || ""} onChange={e => setCag({ ...cag, iban: e.target.value })} placeholder="IBAN (optionnel — alternative au lien)" className="w-full bg-secondary/40 border border-border py-2 px-3" />
           <div className="h-2 bg-secondary"><div className="h-full bg-gradient-gold" style={{ width: `${Math.min(100, (cag.current_amount / cag.goal_amount) * 100 || 0)}%` }} /></div>
           <button onClick={saveCag} className="px-6 py-2 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
         </div>

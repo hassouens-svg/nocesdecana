@@ -892,12 +892,15 @@ export function PublicTemplate(props: TplProps) {
           <div className="max-w-5xl mx-auto">
             <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Notre histoire</SectionTitle>
             <div className={`grid ${wedding.story_image_url ? 'md:grid-cols-2' : ''} gap-10 items-center`}>
-              {wedding.story_image_url && (
-                <div className="relative overflow-hidden" style={photoShapeStyle(wedding.photo_shape)}>
-                  <img src={wedding.story_image_url} alt="Notre histoire" className="w-full h-[420px] object-cover transition-transform duration-[8s] hover:scale-105" />
-                  {wedding.photo_shape !== 'heart' && wedding.photo_shape !== 'circle' && <div className="absolute inset-3 border pointer-events-none" style={{ borderColor: accentReal + '88' }} />}
-                </div>
-              )}
+              {wedding.story_image_url && (() => {
+                const sl = slotStyle(wedding, 'story');
+                return (
+                  <div className={`relative overflow-hidden ${animationClass(sl.animation)}`} style={photoShapeStyle(sl.shape)}>
+                    <img src={wedding.story_image_url} alt="Notre histoire" className="w-full h-[420px] object-cover transition-transform duration-[8s] hover:scale-105" />
+                    {sl.shape !== 'heart' && sl.shape !== 'circle' && <div className="absolute inset-3 border pointer-events-none" style={{ borderColor: accentReal + '88' }} />}
+                  </div>
+                );
+              })()}
               <p className="text-lg md:text-xl text-center md:text-left leading-relaxed opacity-90" style={{ fontFamily: bodyFont }}>{wedding.story_text || wedding.welcome_message}</p>
             </div>
           </div>

@@ -465,21 +465,22 @@ function HeroCentered({ wedding, accent, headingFont, primary, countdown, bodyFo
   const anim = animationClass(sl.animation);
   const fancyShape = shape === 'heart' || shape === 'circle' || shape === 'rounded';
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden" style={{ backgroundColor: wedding.secondary_color }}>
-      {bg && !fancyShape && <img src={bg} alt="" className={`absolute inset-0 w-full h-full object-cover opacity-40 ${anim || 'animate-[kenburns_20s_ease-in-out_infinite_alternate]'}`} />}
-      <div className="relative z-10 text-center px-6 animate-[fadeUp_1s_ease-out]">
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden py-16" style={{ backgroundColor: wedding.secondary_color }}>
+      {bg && !fancyShape && <img src={bg} alt="" className={`absolute inset-0 w-full h-full object-cover opacity-50 ${anim || 'animate-[kenburns_20s_ease-in-out_infinite_alternate]'}`} />}
+      {bg && !fancyShape && <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${wedding.secondary_color}cc 0%, ${wedding.secondary_color}66 40%, ${wedding.secondary_color}ee 100%)` }} />}
+      <div className="relative z-10 text-center px-4 sm:px-6 max-w-full animate-[fadeUp_1s_ease-out]">
         {bg && fancyShape && (
-          <div className="mx-auto mb-10">
+          <div className="mx-auto mb-8 sm:mb-10">
             <ShapedPhoto src={bg} alt="" shape={shape} animation={sl.animation} accent={accent} size="lg" />
           </div>
         )}
-        <div className="text-[11px] uppercase tracking-[0.5em] mb-8" style={{ color: accent }}>Save the Date</div>
-        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(48px, 12vw, 160px)', lineHeight: 1 }}>{wedding.partner1_name}</h1>
-        <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-4xl md:text-6xl my-4">&</div>
-        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(48px, 12vw, 160px)', lineHeight: 1 }}>{wedding.partner2_name}</h1>
-        <div className="w-20 h-px mx-auto my-10" style={{ backgroundColor: accent }} />
-        <div className="text-lg md:text-2xl capitalize opacity-80" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
-        {countdown.target && <div className="mt-12"><div className="text-xs uppercase tracking-widest opacity-60 mb-3">{countdown.label}</div><Countdown date={countdown.target} /></div>}
+        <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.4em] sm:tracking-[0.5em] mb-5 sm:mb-8" style={{ color: accent }}>Save the Date</div>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(40px, 11vw, 160px)', lineHeight: 1, wordBreak: 'break-word' }}>{wedding.partner1_name}</h1>
+        <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-3xl sm:text-4xl md:text-6xl my-2 sm:my-4">&</div>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(40px, 11vw, 160px)', lineHeight: 1, wordBreak: 'break-word' }}>{wedding.partner2_name}</h1>
+        <div className="w-16 sm:w-20 h-px mx-auto my-6 sm:my-10" style={{ backgroundColor: accent }} />
+        <div className="text-base sm:text-lg md:text-2xl capitalize opacity-90" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
+        {countdown.target && <div className="mt-8 sm:mt-12"><div className="text-[10px] sm:text-xs uppercase tracking-widest opacity-70 mb-3">{countdown.label}</div><Countdown date={countdown.target} /></div>}
         <CtaButton to={`/${wedding.slug}/rsvp`} primary={primary}>Confirmer ma présence</CtaButton>
       </div>
     </section>

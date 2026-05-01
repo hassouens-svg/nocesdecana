@@ -407,6 +407,270 @@ function HeroFilm({ wedding, accent, headingFont, primary, countdown }: any) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  CREATIVE HEROES — illustrations, cards, motifs                    */
+/* ------------------------------------------------------------------ */
+
+function BotanicalCorner({ accent, flip = false }: any) {
+  return (
+    <svg viewBox="0 0 200 200" className={`absolute w-40 md:w-56 h-40 md:h-56 pointer-events-none ${flip ? 'rotate-180' : ''}`} style={{ color: accent }}>
+      <g fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
+        <path d="M10 190 Q 60 140 80 80 Q 95 30 140 20" />
+        <path d="M40 175 Q 70 160 80 140" />
+        <path d="M55 160 Q 80 150 95 130" />
+        <path d="M70 140 Q 95 130 110 105" />
+        <path d="M90 110 Q 115 100 130 75" />
+        <ellipse cx="80" cy="80" rx="6" ry="14" transform="rotate(-30 80 80)" fill="currentColor" opacity=".55" />
+        <ellipse cx="100" cy="55" rx="5" ry="12" transform="rotate(-20 100 55)" fill="currentColor" opacity=".55" />
+        <ellipse cx="125" cy="35" rx="4" ry="10" transform="rotate(-15 125 35)" fill="currentColor" opacity=".55" />
+        <circle cx="140" cy="22" r="6" fill="currentColor" opacity=".7" />
+        <circle cx="135" cy="38" r="4" fill="currentColor" opacity=".5" />
+      </g>
+    </svg>
+  );
+}
+
+function HeroBotanical({ wedding, accent, headingFont, primary, countdown, bodyFont }: any) {
+  return (
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden px-6 py-20" style={{ backgroundColor: wedding.secondary_color || '#F4EFE3' }}>
+      <BotanicalCorner accent={accent} />
+      <div className="absolute top-0 right-0"><BotanicalCorner accent={accent} flip /></div>
+      <div className="absolute bottom-0 left-0 rotate-180"><BotanicalCorner accent={accent} /></div>
+      <div className="absolute bottom-0 right-0 rotate-180"><BotanicalCorner accent={accent} flip /></div>
+      <div className="relative z-10 text-center max-w-2xl">
+        <div className="text-[11px] uppercase tracking-[0.5em] mb-6" style={{ color: accent }}>Save the date · {new Date(wedding.wedding_date || Date.now()).getFullYear()}</div>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(46px, 10vw, 120px)', lineHeight: 1, color: primary }}>{wedding.partner1_name}</h1>
+        <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-5xl my-3">&</div>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(46px, 10vw, 120px)', lineHeight: 1, color: primary }}>{wedding.partner2_name}</h1>
+        <div className="flex items-center justify-center gap-3 mt-8" style={{ color: accent }}>
+          <div className="h-px w-10" style={{ backgroundColor: accent }} />
+          <Sparkles className="w-4 h-4" />
+          <div className="h-px w-10" style={{ backgroundColor: accent }} />
+        </div>
+        <div className="text-base capitalize mt-6 opacity-80" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
+        {countdown.target && <div className="mt-8"><Countdown date={countdown.target} /></div>}
+        <CtaButton to={`/${wedding.slug}/rsvp`} primary={primary}>Confirmer ma présence</CtaButton>
+      </div>
+    </section>
+  );
+}
+
+function HeroArch({ wedding, accent, headingFont, primary, countdown, bodyFont }: any) {
+  return (
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden px-6 py-16" style={{ backgroundColor: wedding.secondary_color || '#F2E5D0' }}>
+      <div className="relative w-full max-w-md md:max-w-lg">
+        {/* Arch */}
+        <div className="relative mx-auto" style={{ width: '100%', aspectRatio: '3/4' }}>
+          <div className="absolute inset-0 overflow-hidden" style={{ borderTopLeftRadius: '50% 30%', borderTopRightRadius: '50% 30%', backgroundColor: primary }}>
+            {wedding.hero_image_url
+              ? <img src={wedding.hero_image_url} alt="" className="w-full h-full object-cover animate-[kenburns_22s_ease-in-out_infinite_alternate]" />
+              : <div className="w-full h-full" style={{ background: `linear-gradient(180deg, ${primary}, ${accent})` }} />}
+          </div>
+          <div className="absolute inset-0 pointer-events-none" style={{ borderTopLeftRadius: '50% 30%', borderTopRightRadius: '50% 30%', border: `2px solid ${accent}`, transform: 'translate(10px, 10px)' }} />
+        </div>
+        <div className="text-center mt-10">
+          <div className="text-[11px] uppercase tracking-[0.5em] mb-4" style={{ color: accent }}>Vous êtes invité·e</div>
+          <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(40px, 8vw, 78px)', lineHeight: 1.05, color: primary }}>
+            {wedding.partner1_name} <span style={{ fontFamily: "'Italiana', serif", color: accent }}>&</span> {wedding.partner2_name}
+          </h1>
+          <div className="capitalize mt-4" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
+          {countdown.target && <div className="mt-6"><Countdown date={countdown.target} /></div>}
+          <CtaButton to={`/${wedding.slug}/rsvp`} primary={primary}>Répondre</CtaButton>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HeroPolaroid({ wedding, accent, headingFont, primary, countdown }: any) {
+  const imgs = [wedding.hero_image_url, wedding.story_image_url, wedding.couple_image_url, wedding.ceremony_image_url].filter(Boolean);
+  const rotations = ['-rotate-6', 'rotate-3', '-rotate-2', 'rotate-6'];
+  return (
+    <section className="relative min-h-screen overflow-hidden px-6 py-20 flex flex-col items-center justify-center" style={{ backgroundColor: wedding.secondary_color || '#FFF9F1', backgroundImage: `radial-gradient(${accent}11 1px, transparent 1px)`, backgroundSize: '18px 18px' }}>
+      <div className="text-center mb-10">
+        <div className="text-[11px] uppercase tracking-[0.5em] mb-4" style={{ color: accent }}>Notre album</div>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(44px, 9vw, 96px)', lineHeight: 1, color: primary }}>{wedding.partner1_name} <span style={{ fontFamily: "'Italiana', serif", color: accent }}>&</span> {wedding.partner2_name}</h1>
+        <div className="capitalize mt-3 opacity-80">{dateFr(wedding.wedding_date)}</div>
+      </div>
+      <div className="relative flex flex-wrap justify-center gap-6 max-w-3xl">
+        {(imgs.length ? imgs : [null, null, null]).slice(0, 4).map((src: string | null, i: number) => (
+          <div key={i} className={`bg-white p-3 pb-12 shadow-xl ${rotations[i % rotations.length]} transition-transform hover:rotate-0 hover:scale-105`} style={{ width: 180 }}>
+            <div className="relative w-full" style={{ aspectRatio: '1/1' }}>
+              {src ? <img src={src} alt="" className="w-full h-full object-cover" />
+                : <div className="w-full h-full flex items-center justify-center text-xs opacity-50" style={{ backgroundColor: accent + '22' }}>photo</div>}
+              {/* washi tape */}
+              <div className="absolute -top-3 left-4 w-16 h-5 opacity-80" style={{ backgroundColor: accent + 'cc', transform: 'rotate(-8deg)' }} />
+            </div>
+            <div className="text-center text-xs mt-2 opacity-70" style={{ fontFamily: "'Italiana', serif" }}>♡</div>
+          </div>
+        ))}
+      </div>
+      {countdown.target && <div className="mt-10"><Countdown date={countdown.target} /></div>}
+      <CtaButton to={`/${wedding.slug}/rsvp`} primary={primary}>Confirmer ma présence</CtaButton>
+    </section>
+  );
+}
+
+function HeroWaxSeal({ wedding, accent, headingFont, primary, countdown, bodyFont }: any) {
+  const i1 = (wedding.partner1_name || '?')[0]; const i2 = (wedding.partner2_name || '?')[0];
+  return (
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden px-6 py-16" style={{ backgroundColor: wedding.secondary_color || '#F3E7D3' }}>
+      {/* paper texture */}
+      <div className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: `repeating-linear-gradient(0deg, ${primary} 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, ${primary} 0 1px, transparent 1px 4px)` }} />
+      <div className="relative max-w-2xl w-full bg-white/70 backdrop-blur-sm p-12 md:p-16 text-center shadow-elegant" style={{ border: `1px solid ${accent}55` }}>
+        <div className="absolute inset-3 pointer-events-none" style={{ border: `1px solid ${accent}55` }} />
+        {/* Wax seal */}
+        <div className="relative mx-auto mb-8" style={{ width: 110, height: 110 }}>
+          <div className="absolute inset-0 rounded-full shadow-lg" style={{ background: `radial-gradient(circle at 30% 30%, ${primary}ee, ${primary} 60%, #3a0e16 100%)` }} />
+          <div className="absolute inset-2 rounded-full" style={{ border: `2px dashed ${accent}aa` }} />
+          <div className="absolute inset-0 flex items-center justify-center" style={{ fontFamily: "'Italiana', serif", color: accent, fontSize: 38, lineHeight: 1 }}>
+            {i1}<span className="opacity-70 mx-0.5">&</span>{i2}
+          </div>
+        </div>
+        <div className="text-[11px] uppercase tracking-[0.5em] mb-4" style={{ color: accent }}>L'invitation</div>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(38px, 7vw, 72px)', lineHeight: 1.1, color: primary }}>
+          {wedding.partner1_name} <span style={{ fontFamily: "'Italiana', serif", color: accent }}>&</span> {wedding.partner2_name}
+        </h1>
+        <div className="my-5 capitalize" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
+        {wedding.ceremony_location && <div className="text-sm opacity-70">{wedding.ceremony_location}</div>}
+        {countdown.target && <div className="mt-6"><Countdown date={countdown.target} /></div>}
+        <CtaButton to={`/${wedding.slug}/rsvp`} primary={primary}>Confirmer ma présence</CtaButton>
+      </div>
+    </section>
+  );
+}
+
+function HeroBoho({ wedding, accent, headingFont, primary, countdown, bodyFont }: any) {
+  return (
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden px-6 py-20" style={{ background: `linear-gradient(180deg, ${wedding.secondary_color || '#F5E6D3'}, #fff8ec)` }}>
+      {/* sun arch */}
+      <svg className="absolute top-10 left-1/2 -translate-x-1/2 w-72 md:w-[420px] opacity-30" viewBox="0 0 200 100" style={{ color: accent }}>
+        <g fill="none" stroke="currentColor" strokeWidth="1">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <line key={i} x1="100" y1="100" x2={100 + 90 * Math.cos(Math.PI - (i / 11) * Math.PI)} y2={100 - 90 * Math.sin((i / 11) * Math.PI)} />
+          ))}
+          <path d="M10 100 A 90 90 0 0 1 190 100" />
+        </g>
+      </svg>
+      {/* tassels */}
+      <div className="absolute top-0 left-0 right-0 flex justify-around px-8 pt-2">
+        {Array.from({ length: 9 }).map((_, i) => (
+          <div key={i} className="flex flex-col items-center" style={{ color: accent }}>
+            <div className="w-2 h-2 rounded-full" style={{ backgroundColor: accent }} />
+            <div className="w-px h-6" style={{ backgroundColor: accent }} />
+            <div className="w-3 h-6" style={{ background: `linear-gradient(180deg, ${accent}, transparent)` }} />
+          </div>
+        ))}
+      </div>
+      <div className="relative z-10 text-center max-w-xl mt-16">
+        <div className="text-[11px] uppercase tracking-[0.5em] mb-6" style={{ color: accent }}>Sous le soleil ☼</div>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(44px, 10vw, 110px)', lineHeight: 1, color: primary }}>{wedding.partner1_name}</h1>
+        <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-5xl my-2">&</div>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(44px, 10vw, 110px)', lineHeight: 1, color: primary }}>{wedding.partner2_name}</h1>
+        <div className="capitalize mt-6" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
+        {countdown.target && <div className="mt-8"><Countdown date={countdown.target} /></div>}
+        <CtaButton to={`/${wedding.slug}/rsvp`} primary={primary}>Confirmer ma présence</CtaButton>
+      </div>
+    </section>
+  );
+}
+
+function HeroStamp({ wedding, accent, headingFont, primary, countdown, bodyFont }: any) {
+  return (
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden px-6 py-16" style={{ backgroundColor: wedding.secondary_color || '#F5EFE0', backgroundImage: 'repeating-linear-gradient(45deg, transparent 0 12px, rgba(31,58,95,0.06) 12px 14px, transparent 14px 26px, rgba(185,28,28,0.06) 26px 28px)' }}>
+      <div className="relative max-w-xl w-full">
+        {/* Postage stamp card */}
+        <div className="relative bg-white p-2 shadow-2xl" style={{
+          backgroundImage: `radial-gradient(circle at 6px 6px, transparent 4px, white 4.5px)`,
+          backgroundSize: '12px 12px',
+          backgroundPosition: '-6px -6px',
+        }}>
+          <div className="relative p-8 md:p-12 text-center" style={{ border: `2px solid ${primary}` }}>
+            <div className="absolute -top-1 -right-1 px-3 py-1 text-[10px] uppercase tracking-widest text-white" style={{ backgroundColor: accent, transform: 'rotate(8deg)' }}>Par avion</div>
+            <div className="text-[10px] uppercase tracking-[0.5em] mb-2" style={{ color: accent }}>Postal · Express</div>
+            <div className="text-[10px] uppercase tracking-[0.5em] mb-6" style={{ color: primary }}>Save the date</div>
+            <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(38px, 8vw, 70px)', lineHeight: 1.05, color: primary }}>
+              {wedding.partner1_name}<br /><span style={{ fontFamily: "'Italiana', serif", color: accent }}>&</span><br />{wedding.partner2_name}
+            </h1>
+            {/* Postmark */}
+            <div className="absolute top-4 left-4 w-20 h-20 rounded-full flex items-center justify-center text-[9px] text-center leading-tight" style={{ border: `1.5px solid ${accent}`, color: accent, transform: 'rotate(-12deg)', opacity: 0.85 }}>
+              <div>
+                <div className="uppercase tracking-widest">{wedding.ceremony_location?.split(',')[0]?.slice(0, 10) || 'Wedding'}</div>
+                <div className="my-0.5 h-px w-full" style={{ backgroundColor: accent }} />
+                <div>{wedding.wedding_date ? format(parseISO(wedding.wedding_date), "dd · MM · yy") : ''}</div>
+              </div>
+            </div>
+            <div className="capitalize mt-6" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
+            {wedding.ceremony_location && <div className="text-sm opacity-70 mt-1">{wedding.ceremony_location}</div>}
+            {countdown.target && <div className="mt-6"><Countdown date={countdown.target} /></div>}
+            <CtaButton to={`/${wedding.slug}/rsvp`} primary={primary}>Répondre</CtaButton>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HeroMosaic({ wedding, accent, headingFont, primary, countdown, bodyFont }: any) {
+  return (
+    <section className="relative min-h-screen overflow-hidden" style={{ backgroundColor: wedding.secondary_color || '#F5E9D0' }}>
+      {/* Mosaic pattern */}
+      <div className="absolute inset-0 opacity-25" style={{
+        backgroundImage: `
+          radial-gradient(circle at 25% 25%, ${primary} 12%, transparent 13%),
+          radial-gradient(circle at 75% 75%, ${primary} 12%, transparent 13%),
+          radial-gradient(circle at 75% 25%, ${accent} 10%, transparent 11%),
+          radial-gradient(circle at 25% 75%, ${accent} 10%, transparent 11%),
+          linear-gradient(45deg, transparent 48%, ${primary} 48% 52%, transparent 52%),
+          linear-gradient(-45deg, transparent 48%, ${accent} 48% 52%, transparent 52%)
+        `,
+        backgroundSize: '80px 80px',
+      }} />
+      <div className="relative min-h-screen flex items-center justify-center p-6">
+        <div className="relative bg-white/85 backdrop-blur-sm p-12 md:p-16 max-w-2xl text-center" style={{ borderRadius: '50% 50% 50% 50% / 12% 12% 12% 12%', border: `2px solid ${primary}` }}>
+          <div className="text-[11px] uppercase tracking-[0.5em] mb-4" style={{ color: accent }}>زفاف · Notre union</div>
+          <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(40px, 9vw, 86px)', lineHeight: 1, color: primary }}>
+            {wedding.partner1_name}<br /><span style={{ fontFamily: "'Italiana', serif", color: accent }}>&</span><br />{wedding.partner2_name}
+          </h1>
+          <div className="capitalize mt-5" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
+          {countdown.target && <div className="mt-6"><Countdown date={countdown.target} /></div>}
+          <CtaButton to={`/${wedding.slug}/rsvp`} primary={primary}>Confirmer ma présence</CtaButton>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HeroWatercolor({ wedding, accent, headingFont, primary, countdown, bodyFont }: any) {
+  return (
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden px-6 py-20" style={{ backgroundColor: wedding.secondary_color || '#FCF1ED' }}>
+      {/* Watercolor splashes */}
+      <div className="absolute -top-20 -left-20 w-[420px] h-[420px] rounded-full blur-3xl opacity-40" style={{ background: `radial-gradient(circle, ${primary}, transparent 70%)` }} />
+      <div className="absolute -bottom-32 -right-20 w-[480px] h-[480px] rounded-full blur-3xl opacity-30" style={{ background: `radial-gradient(circle, ${accent}, transparent 70%)` }} />
+      <div className="absolute top-1/3 right-10 w-72 h-72 rounded-full blur-2xl opacity-25" style={{ background: `radial-gradient(circle, ${primary}66, transparent 70%)` }} />
+      {/* Floral SVG */}
+      <svg viewBox="0 0 200 200" className="absolute top-10 right-10 w-32 md:w-48 opacity-60" style={{ color: primary }}>
+        <g fill="currentColor">
+          <circle cx="100" cy="100" r="14" opacity=".7" />
+          {Array.from({ length: 6 }).map((_, i) => {
+            const a = (i / 6) * Math.PI * 2;
+            return <ellipse key={i} cx={100 + 28 * Math.cos(a)} cy={100 + 28 * Math.sin(a)} rx="22" ry="14" transform={`rotate(${(a * 180) / Math.PI} ${100 + 28 * Math.cos(a)} ${100 + 28 * Math.sin(a)})`} opacity=".55" />;
+          })}
+        </g>
+      </svg>
+      <div className="relative z-10 text-center max-w-xl">
+        <div className="text-[11px] uppercase tracking-[0.5em] mb-6" style={{ color: accent }}>Aquarelle d'amour</div>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(46px, 10vw, 110px)', lineHeight: 1, color: primary }}>{wedding.partner1_name}</h1>
+        <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-5xl my-3 italic">&</div>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(46px, 10vw, 110px)', lineHeight: 1, color: primary }}>{wedding.partner2_name}</h1>
+        <div className="capitalize mt-6" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
+        {countdown.target && <div className="mt-8"><Countdown date={countdown.target} /></div>}
+        <CtaButton to={`/${wedding.slug}/rsvp`} primary={primary}>Confirmer ma présence</CtaButton>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  ONE COMPONENT THAT PICKS A HERO + LAYOUT BASED ON TEMPLATE        */
 /* ------------------------------------------------------------------ */
 

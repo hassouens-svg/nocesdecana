@@ -977,7 +977,8 @@ export function PublicTemplate(props: TplProps) {
             <div className="text-sm uppercase tracking-[0.4em] opacity-80 capitalize">{dateFr(wedding.wedding_date)}</div>
           </div>
         </section>
-      )}
+        );
+      })()}
 
       <FloatingRsvp wedding={wedding} primary={primary} />
       <Footer wedding={wedding} accent={accentReal} headingFont={headingFont} />

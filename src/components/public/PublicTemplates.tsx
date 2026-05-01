@@ -892,6 +892,10 @@ export function PublicTemplate(props: TplProps) {
             <ProgramRoadmap items={wedding.program_items} accent={accentReal} headingFont={headingFont} primary={primary} />
           ) : wedding.program_style === 'cards' ? (
             <ProgramCards items={wedding.program_items} accent={accentReal} headingFont={headingFont} primary={primary} />
+          ) : wedding.program_style === 'stamps' ? (
+            <ProgramStamps items={wedding.program_items} accent={accentReal} headingFont={headingFont} primary={primary} />
+          ) : wedding.program_style === 'elegant' ? (
+            <ProgramElegant items={wedding.program_items} accent={accentReal} headingFont={headingFont} primary={primary} />
           ) : (
             <ProgramList items={wedding.program_items} accent={accentReal} headingFont={headingFont} />
           )}

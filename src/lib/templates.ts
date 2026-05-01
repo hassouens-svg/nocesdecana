@@ -4,11 +4,16 @@ export interface WeddingTemplate {
   description: string;
   palette: { primary: string; secondary: string; accent: string; bg: string };
   fontPair: string;
-  hero: 'split' | 'centered' | 'fullphoto' | 'magazine' | 'parallax' | 'monogram' | 'bigtype' | 'card' | 'film' | 'minimal';
+  hero:
+    | 'split' | 'centered' | 'fullphoto' | 'magazine' | 'parallax'
+    | 'monogram' | 'bigtype' | 'card' | 'film' | 'minimal'
+    | 'botanical' | 'arch' | 'polaroid' | 'waxseal' | 'boho'
+    | 'stamp' | 'mosaic' | 'watercolor';
   motion: 'fade' | 'reveal' | 'parallax' | 'kenburns' | 'zoom' | 'slide';
 }
 
 export const TEMPLATES: WeddingTemplate[] = [
+  // ----- Originaux -----
   { id: 'ivoire-sauge',  name: 'Ivoire & Sauge',  description: 'Doux, organique, intemporel',         palette: { primary: '#9CAF88', secondary: '#F5F1E8', accent: '#C9A96E', bg: '#FBF8F1' }, fontPair: 'playfair-inter',  hero: 'centered',  motion: 'fade' },
   { id: 'minuit-fleuri', name: 'Minuit Fleuri',   description: 'Bleu nuit & fleurs poudrées',         palette: { primary: '#1E2A47', secondary: '#E8C4C0', accent: '#D4AF37', bg: '#0F1729' }, fontPair: 'cormorant-inter', hero: 'fullphoto', motion: 'kenburns' },
   { id: 'cote-azur',     name: 'Côte Azur',       description: 'Méditerranée lumineuse',              palette: { primary: '#2E5F7F', secondary: '#F4E9D8', accent: '#E8B86D', bg: '#F5EFE2' }, fontPair: 'playfair-inter',  hero: 'split',     motion: 'reveal' },
@@ -19,6 +24,16 @@ export const TEMPLATES: WeddingTemplate[] = [
   { id: 'garden-party',  name: 'Garden Party',    description: 'Vert tendre & pivoines',              palette: { primary: '#7BA05B', secondary: '#FFF4E6', accent: '#F4B5A8' , bg: '#FFFAF0'}, fontPair: 'playfair-inter',  hero: 'card',      motion: 'fade' },
   { id: 'loft-urbain',   name: 'Loft Urbain',     description: 'Béton, noir & cuivre',                palette: { primary: '#2C2C2C', secondary: '#E8E4DD', accent: '#B87333', bg: '#1A1A1A' }, fontPair: 'cormorant-inter', hero: 'bigtype',   motion: 'slide' },
   { id: 'glamour-riviera',name: 'Glamour Riviera',description: 'Émeraude & or chaud',                 palette: { primary: '#0D5C4F', secondary: '#F5EFE0', accent: '#E5B95E', bg: '#F8F2DF' }, fontPair: 'italiana-inter',  hero: 'film',      motion: 'kenburns' },
+
+  // ----- Nouveaux templates créatifs -----
+  { id: 'bordeaux-velours', name: 'Bordeaux Velours', description: 'Bordeaux profond & or vintage', palette: { primary: '#6B1E2C', secondary: '#F3E7D3', accent: '#C9A96E', bg: '#FBF6EC' }, fontPair: 'cormorant-inter', hero: 'waxseal',  motion: 'fade' },
+  { id: 'jardin-anglais',   name: 'Jardin Anglais',   description: 'Vert mousse & illustrations botaniques', palette: { primary: '#3F5D45', secondary: '#F4EFE3', accent: '#B07A4A', bg: '#F8F4E9' }, fontPair: 'playfair-inter',  hero: 'botanical', motion: 'fade' },
+  { id: 'arche-toscane',    name: 'Arche Toscane',    description: 'Terracotta & arches méditerranéennes',   palette: { primary: '#B8553A', secondary: '#F2E5D0', accent: '#7A4B2A', bg: '#FBF1E2' }, fontPair: 'italiana-inter',  hero: 'arch',      motion: 'reveal' },
+  { id: 'polaroid-souvenirs', name: 'Polaroid Souvenirs', description: 'Cartes photo, ruban washi, esprit album', palette: { primary: '#2D3E50', secondary: '#FFF9F1', accent: '#E8A87C', bg: '#FFFCF6' }, fontPair: 'playfair-inter',  hero: 'polaroid',  motion: 'reveal' },
+  { id: 'boheme-desert',    name: 'Bohème Désert',    description: 'Sable, rouille, macramé & pampa',         palette: { primary: '#A0522D', secondary: '#F5E6D3', accent: '#8B4513', bg: '#FAF0E0' }, fontPair: 'cormorant-inter', hero: 'boho',      motion: 'fade' },
+  { id: 'cachet-postal',    name: 'Cachet Postal',    description: 'Style timbre vintage, par avion',         palette: { primary: '#1F3A5F', secondary: '#F5EFE0', accent: '#B91C1C', bg: '#F8F2E2' }, fontPair: 'cormorant-inter', hero: 'stamp',     motion: 'fade' },
+  { id: 'mosaique-marrakech', name: 'Mosaïque Marrakech', description: 'Bleu majorelle & motifs géométriques', palette: { primary: '#1E5F8C', secondary: '#F5E9D0', accent: '#D97706', bg: '#FBF3DD' }, fontPair: 'italiana-inter',  hero: 'mosaic',    motion: 'zoom' },
+  { id: 'aquarelle-pivoine', name: 'Aquarelle Pivoine', description: 'Lavis aquarellé, rose & vieux rose',    palette: { primary: '#B8556B', secondary: '#FCF1ED', accent: '#7A8B5C', bg: '#FFF7F4' }, fontPair: 'playfair-inter',  hero: 'watercolor', motion: 'fade' },
 ];
 
 export const FONT_PAIRS = [
@@ -34,6 +49,11 @@ export const PALETTES_BY_TEMPLATE: Record<string, { name: string; primary: strin
     { name: 'Rosé poudré',  primary: '#C97D60', secondary: '#F5E1D8', accent: '#8B5A3C' },
     { name: 'Vert sauge',   primary: '#7BA05B', secondary: '#F0F4E8', accent: '#A8956F' },
     { name: 'Bleu nuit',    primary: '#1E2A47', secondary: '#E8E4DD', accent: '#D4AF37' },
+    { name: 'Bordeaux',     primary: '#6B1E2C', secondary: '#F3E7D3', accent: '#C9A96E' },
+    { name: 'Vert forêt',   primary: '#3F5D45', secondary: '#F4EFE3', accent: '#B07A4A' },
+    { name: 'Terracotta',   primary: '#B8553A', secondary: '#F2E5D0', accent: '#7A4B2A' },
+    { name: 'Bleu majorelle', primary: '#1E5F8C', secondary: '#F5E9D0', accent: '#D97706' },
+    { name: 'Vieux rose',   primary: '#B8556B', secondary: '#FCF1ED', accent: '#7A8B5C' },
   ],
 };
 

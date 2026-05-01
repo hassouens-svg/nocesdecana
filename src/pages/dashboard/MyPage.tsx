@@ -417,22 +417,7 @@ export default function MyPage() {
                   ))}
                 </div>
               </Section>
-              <Section title="Style du programme sur le site">
-                <p className="text-xs text-foreground/60 mb-3">Choisissez la mise en page de la section "Programme" pour les invités.</p>
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { id: "timeline", label: "Timeline classique", desc: "Ligne verticale avec horaires" },
-                    { id: "roadmap",  label: "Carte routière 🗺️",   desc: "Route en zigzag avec étapes" },
-                    { id: "cards",    label: "Cartes illustrées",   desc: "Une grande carte par moment" },
-                  ].map(opt => (
-                    <button key={opt.id} onClick={() => setF({ ...f, program_style: opt.id })}
-                      className={`p-4 border-2 text-left ${f.program_style === opt.id ? "border-gold-dark" : "border-border"} bg-card`}>
-                      <div className="text-sm font-medium">{opt.label}</div>
-                      <div className="text-xs text-foreground/60 mt-1">{opt.desc}</div>
-                    </button>
-                  ))}
-                </div>
-              </Section>
+              <div className="text-xs text-foreground/50">Le style du programme se règle dans l'onglet « Programme & Lieux ».</div>
               <Section title="Mot de passe (optionnel)">
                 <input value={f.page_password || ""} onChange={e => setF({ ...f, page_password: e.target.value })} placeholder="Laisser vide pour public" className="input" />
               </Section>

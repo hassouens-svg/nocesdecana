@@ -110,37 +110,63 @@ export default function WeddingPage() {
   // Envelope intro
   if (showEnvelope && envelope) {
     const s = ENVELOPE_STYLES[envelope.style] || ENVELOPE_STYLES["ivory-gold"];
+    const i1 = (wedding.partner1_name || "?")[0].toUpperCase();
+    const i2 = (wedding.partner2_name || "?")[0].toUpperCase();
     return (
-      <div className="min-h-screen flex items-center justify-center p-6" style={{ backgroundColor: s.bg }}>
-        <div className="text-center">
-          <div className="text-xs uppercase tracking-widest mb-6" style={{ color: s.accent }}>Une invitation pour vous</div>
-          <div className="relative w-[90vw] max-w-md aspect-[3/2] mx-auto cursor-pointer" onClick={() => setEnvOpened(true)}>
-            <div className="absolute inset-0 shadow-elegant" style={{ backgroundColor: s.bg, border: `2px solid ${s.accent}` }}>
-              <div className={`absolute inset-4 p-6 text-center transition-opacity duration-700 flex flex-col items-center justify-center ${envOpened ? "opacity-100" : "opacity-0"}`} style={{ backgroundColor: "#fff" }}>
-                <div
-                  className="w-20 h-20 md:w-24 md:h-24 mb-2 bg-no-repeat bg-top"
-                  style={{
-                    backgroundImage: `url(${logoNDC})`,
-                    backgroundSize: "100% auto",
-                    // Crop bottom: keep only rings + "Noces de Cana", hide "Organisation de mariage"
+      <div className="min-h-screen flex items-center justify-center p-4 md:p-6"
+        style={{ background: `radial-gradient(ellipse at center, ${s.bg} 0%, ${s.flap} 100%)` }}>
+        <div className="text-center w-full max-w-xl">
+          <div className="text-[10px] md:text-xs uppercase tracking-[0.5em] mb-6 md:mb-8" style={{ color: s.accent }}>Une invitation pour vous</div>
+          <div className="relative w-full aspect-[1.5/1] mx-auto select-none" style={{ perspective: "1500px" }}>
+            {/* Envelope body */}
+            <div className="absolute inset-0 shadow-elegant overflow-hidden" style={{ backgroundColor: s.bg, border: `1px solid ${s.accent}55`, boxShadow: `0 25px 60px -15px #00000040, inset 0 0 80px ${s.accent}15` }}>
+              <div className="absolute inset-0 opacity-15" style={{ backgroundImage: `repeating-linear-gradient(45deg, ${s.accent}22 0 1px, transparent 1px 8px)` }} />
+              {/* Letter inside */}
+              <div className={`absolute inset-3 md:inset-5 transition-all duration-1000 flex flex-col items-center justify-center px-4 py-6 text-center ${envOpened ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`} style={{ backgroundColor: "#fff" }}>
+                <div className="absolute inset-2 border" style={{ borderColor: s.accent + "55" }} />
+                <div className="relative w-20 h-20 md:w-24 md:h-24 mb-2 bg-no-repeat bg-top"
+                  style={{ backgroundImage: `url(${logoNDC})`, backgroundSize: "100% auto",
                     maskImage: "linear-gradient(to bottom, black 70%, transparent 72%)",
                     WebkitMaskImage: "linear-gradient(to bottom, black 70%, transparent 72%)",
-                    height: "110px",
-                  }}
-                  aria-label="Noces de Cana"
-                />
-                <div className="display text-2xl md:text-3xl mt-2" style={{ color: s.accent }}>{wedding.partner1_name}</div>
-                <div className="italiana text-lg md:text-xl my-1" style={{ color: s.accent }}>&</div>
-                <div className="display text-2xl md:text-3xl mb-3" style={{ color: s.accent }}>{wedding.partner2_name}</div>
-                <div className="text-[10px] md:text-xs tracking-widest" style={{ color: s.accent }}>{wedding.wedding_date && format(parseISO(wedding.wedding_date), "EEEE d MMMM yyyy", { locale: fr })}</div>
-                {envelope.message && <p className="text-xs mt-3 italic leading-relaxed" style={{ color: s.accent }}>{envelope.message}</p>}
+                    height: "100px" }} aria-label="Noces de Cana" />
+                <div className="relative text-[10px] uppercase tracking-[0.5em] mb-2" style={{ color: s.accent }}>Save the Date</div>
+                <div className="relative display text-2xl md:text-4xl leading-tight" style={{ color: s.accent }}>{wedding.partner1_name}</div>
+                <div className="relative italiana text-lg md:text-2xl my-1" style={{ color: s.accent, opacity: 0.7 }}>&</div>
+                <div className="relative display text-2xl md:text-4xl leading-tight mb-3" style={{ color: s.accent }}>{wedding.partner2_name}</div>
+                <div className="relative w-12 h-px my-2" style={{ backgroundColor: s.accent }} />
+                <div className="relative text-[10px] md:text-xs tracking-[0.3em] uppercase capitalize" style={{ color: s.accent }}>
+                  {wedding.wedding_date && format(parseISO(wedding.wedding_date), "EEEE d MMMM yyyy", { locale: fr })}
+                </div>
+                {envelope.message && <p className="relative text-[10px] md:text-xs mt-3 md:mt-4 italic leading-relaxed max-w-xs opacity-80" style={{ color: s.accent }}>"{envelope.message}"</p>}
               </div>
             </div>
-            <div className={`envelope-flap absolute inset-x-0 top-0 h-1/2 ${envOpened ? "open" : ""}`} style={{ backgroundColor: s.flap, clipPath: "polygon(0 0, 100% 0, 50% 100%)" }} />
+            {/* Flap */}
+            <div className="absolute inset-x-0 top-0 origin-top transition-transform duration-1000 ease-in-out"
+              style={{ height: "55%", backgroundColor: s.flap, clipPath: "polygon(0 0, 100% 0, 50% 100%)",
+                transform: envOpened ? "rotateX(-180deg)" : "rotateX(0deg)",
+                boxShadow: envOpened ? "none" : `0 4px 20px ${s.accent}30`, zIndex: envOpened ? 0 : 2 }} />
+            {/* Wax seal — clickable */}
+            {!envOpened && (
+              <button onClick={() => setEnvOpened(true)}
+                className="absolute left-1/2 top-[50%] -translate-x-1/2 -translate-y-1/2 z-10 transition-transform duration-500 hover:scale-110 cursor-pointer animate-[fadeUp_1.2s_ease-out]"
+                style={{ filter: `drop-shadow(0 4px 8px ${s.accent}aa)` }}>
+                <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center"
+                  style={{ background: `radial-gradient(circle at 35% 35%, ${s.accent}ee, ${s.accent})`,
+                    boxShadow: `inset -3px -3px 8px rgba(0,0,0,0.4), inset 3px 3px 8px rgba(255,255,255,0.15)` }}>
+                  <div className="absolute inset-0 rounded-full opacity-70" style={{
+                    background: `radial-gradient(circle at 70% 70%, transparent 60%, ${s.accent}cc 70%)`,
+                    clipPath: "polygon(50% 0%, 65% 5%, 80% 12%, 92% 25%, 100% 42%, 98% 58%, 92% 75%, 80% 88%, 62% 96%, 45% 100%, 28% 96%, 14% 88%, 5% 72%, 0% 55%, 3% 38%, 12% 22%, 25% 10%, 38% 3%)",
+                  }} />
+                  <div className="relative italiana text-xl md:text-2xl tracking-tight" style={{ color: "#F5E6C8", textShadow: "1px 1px 2px rgba(0,0,0,0.5)" }}>
+                    {i1}<span style={{ opacity: 0.7, margin: "0 1px" }}>&</span>{i2}
+                  </div>
+                </div>
+              </button>
+            )}
           </div>
-          {!envOpened && <p className="mt-6 text-sm" style={{ color: s.accent }}>Cliquez pour ouvrir l'enveloppe</p>}
+          {!envOpened && <p className="mt-6 md:mt-8 text-xs md:text-sm uppercase tracking-[0.3em] animate-pulse" style={{ color: s.accent }}>Cliquez sur le sceau pour ouvrir</p>}
           {envOpened && (
-            <button onClick={() => setShowEnvelope(false)} className="inline-block mt-8 px-8 py-3 text-sm uppercase tracking-widest transition-all hover:scale-105" style={{ backgroundColor: s.accent, color: s.bg }}>
+            <button onClick={() => setShowEnvelope(false)} className="inline-block mt-8 md:mt-10 px-8 md:px-10 py-3 md:py-4 text-xs md:text-sm uppercase tracking-[0.3em] transition-all hover:scale-105 shadow-lg" style={{ backgroundColor: s.accent, color: s.bg }}>
               Découvrir notre site →
             </button>
           )}

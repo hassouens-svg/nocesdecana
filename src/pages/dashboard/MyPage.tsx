@@ -86,6 +86,8 @@ export default function MyPage() {
       rsvp_questions: f.rsvp_questions,
       palette_colors: f.palette_colors || [],
       envelope_intro_enabled: !!f.envelope_intro_enabled,
+      photo_shape: f.photo_shape || 'square',
+      program_style: f.program_style || 'timeline',
     }).eq("id", wedding.id);
     if (error) toast.error(error.message); else { toast.success("Page enregistrée"); refresh(); }
   };

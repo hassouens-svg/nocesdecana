@@ -38,6 +38,82 @@ function dateFr(d?: string | null) {
   try { return format(parseISO(d), "EEEE d MMMM yyyy", { locale: fr }); } catch { return d; }
 }
 
+// CSS shape applied to all photos via wedding.photo_shape (square/rounded/circle/heart)
+const HEART_CLIP = "path('M50 88 C 18 70, 0 48, 0 28 C 0 10, 18 0, 35 0 C 42 0, 47 4, 50 9 C 53 4, 58 0, 65 0 C 82 0, 100 10, 100 28 C 100 48, 82 70, 50 88 Z')";
+function photoShapeStyle(shape?: string): React.CSSProperties {
+  switch (shape) {
+    case 'rounded': return { borderRadius: '1.25rem', overflow: 'hidden' };
+    case 'circle':  return { borderRadius: '9999px',  overflow: 'hidden' };
+    case 'heart':   return { clipPath: HEART_CLIP, WebkitClipPath: HEART_CLIP } as any;
+    default:        return {};
+  }
+}
+
+/* Programme — Carte routière en zigzag (style "road trip") */
+function ProgramRoadmap({ items, accent, headingFont, primary }: any) {
+  if (!items?.length) return null;
+  return (
+    <div className="relative max-w-5xl mx-auto px-4">
+      <svg className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none" viewBox="0 0 100 100">
+        {/* path placeholder — visual zigzag drawn via inline blocks below */}
+      </svg>
+      <div className="space-y-0">
+        {items.map((it: any, i: number) => {
+          const isLeft = i % 2 === 0;
+          const mapsUrl = it.address || it.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.address || it.location)}` : null;
+          return (
+            <div key={i} className="relative flex flex-col md:flex-row items-stretch md:items-center gap-4 md:gap-8 py-6">
+              {/* Zigzag connector */}
+              <div className="hidden md:block absolute left-1/2 top-0 bottom-0 -translate-x-1/2 w-0.5" style={{ background: `repeating-linear-gradient(to bottom, ${accent} 0 8px, transparent 8px 16px)` }} />
+              {/* Pin */}
+              <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full items-center justify-center text-white text-xs font-bold shadow-lg" style={{ background: primary, border: `3px solid ${accent}` }}>{i + 1}</div>
+
+              <div className={`md:w-1/2 ${isLeft ? '' : 'md:order-2 md:pl-12'} ${isLeft ? 'md:pr-12' : ''}`}>
+                {it.image_url && <img src={it.image_url} alt={it.title} className="w-full h-48 object-cover mb-3" style={{ borderRadius: 12 }} />}
+              </div>
+              <div className={`md:w-1/2 ${isLeft ? 'md:order-2 md:pl-12 md:text-left' : 'md:pr-12 md:text-right'}`}>
+                <div className="text-xs uppercase tracking-[0.4em] mb-1" style={{ color: accent }}>Étape {i + 1}</div>
+                <div style={{ fontFamily: headingFont, fontSize: 28, color: accent }}>{it.time}</div>
+                <div style={{ fontFamily: headingFont, fontSize: 22 }} className="mt-1">{it.title}</div>
+                {it.location && <div className="text-sm opacity-75 mt-1 flex items-center gap-1 md:justify-end" style={{ justifyContent: isLeft ? 'flex-start' : undefined }}><MapPin className="w-3.5 h-3.5" />{it.location}</div>}
+                {it.description && <div className="text-sm opacity-70 mt-2 leading-relaxed">{it.description}</div>}
+                {mapsUrl && <a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 mt-3 px-4 py-2 text-xs uppercase tracking-widest text-white hover:scale-105 transition-transform" style={{ backgroundColor: accent }}><MapPin className="w-3.5 h-3.5" />Y aller</a>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* Programme — Cartes illustrées */
+function ProgramCards({ items, accent, headingFont, primary }: any) {
+  if (!items?.length) return null;
+  return (
+    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto px-4">
+      {items.map((it: any, i: number) => {
+        const mapsUrl = it.address || it.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.address || it.location)}` : null;
+        return (
+          <div key={i} className="bg-white/70 shadow-lg overflow-hidden border" style={{ borderColor: accent + '33' }}>
+            {it.image_url && <img src={it.image_url} alt={it.title} className="w-full h-48 object-cover" />}
+            <div className="p-6">
+              <div className="flex items-baseline justify-between">
+                <div style={{ fontFamily: headingFont, fontSize: 28, color: accent }}>{it.time}</div>
+                <div className="text-[10px] uppercase tracking-widest opacity-50">#{i + 1}</div>
+              </div>
+              <div style={{ fontFamily: headingFont, fontSize: 22 }} className="mt-1">{it.title}</div>
+              {it.location && <div className="text-sm opacity-75 flex items-center gap-1 mt-1"><MapPin className="w-3.5 h-3.5" />{it.location}</div>}
+              {it.description && <div className="text-sm opacity-70 mt-2">{it.description}</div>}
+              {mapsUrl && <a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 mt-4 px-4 py-2 text-xs uppercase tracking-widest text-white" style={{ backgroundColor: primary }}><MapPin className="w-3.5 h-3.5" />Y aller</a>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  Shared building blocks (each template wraps them differently)     */
 /* ------------------------------------------------------------------ */

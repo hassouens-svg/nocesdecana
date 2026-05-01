@@ -75,16 +75,26 @@ function shapeAspect(shape?: string): string {
   }
 }
 
-function HeartIcon({ color, size = 18 }: { color: string; size?: number }) {
+function HeartIcon({ color, size = 18, opacity = 1 }: { color: string; size?: number; opacity?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill={color} xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 24 24" width={size} height={size} fill={color} opacity={opacity} xmlns="http://www.w3.org/2000/svg" style={{ filter: `drop-shadow(0 2px 4px ${color}55)` }}>
       <path d="M12 21s-7.5-4.6-9.5-9.3C1 7.7 4 4 7.7 4c2 0 3.4 1.1 4.3 2.5C12.9 5.1 14.3 4 16.3 4 20 4 23 7.7 21.5 11.7 19.5 16.4 12 21 12 21z" />
     </svg>
   );
 }
 
+function BubbleDot({ color, size = 10, opacity = 0.5 }: { color: string; size?: number; opacity?: number }) {
+  return (
+    <span style={{
+      display: 'inline-block', width: size, height: size, borderRadius: '9999px',
+      background: `radial-gradient(circle at 30% 30%, #ffffffcc, ${color})`,
+      opacity, boxShadow: `0 2px 6px ${color}66`,
+    }} />
+  );
+}
+
 /**
- * Photo affichée en grand dans la forme choisie + décorations animées (cœurs)
+ * Photo affichée en grand dans la forme choisie + décorations animées (cœurs + bulles)
  * dans la couleur d'accent de la palette.
  */
 function ShapedPhoto({ src, alt, shape, animation, accent, size = 'lg', decor = true }: {
@@ -95,23 +105,35 @@ function ShapedPhoto({ src, alt, shape, animation, accent, size = 'lg', decor = 
   const sizeCls = size === 'xl' ? 'w-full max-w-[460px]' : size === 'md' ? 'w-full max-w-[300px]' : 'w-full max-w-[400px]';
   const anim = animationClass(animation);
   const isFancy = shape === 'heart' || shape === 'circle';
+  // Beaucoup plus de cœurs + bulles qui sortent de la photo et flottent
   const decors: any[] = [
-    { top: '-6%',   left: '-8%',   size: 22, delay: '0s',   dur: '6s',   anim: 'floatUp' },
-    { top: '8%',    right: '-10%', size: 16, delay: '1.4s', dur: '7s',   anim: 'floatSide' },
-    { bottom: '-4%', left: '12%',  size: 14, delay: '2.6s', dur: '8s',   anim: 'floatUp' },
-    { bottom: '20%', right: '-6%', size: 20, delay: '3.5s', dur: '6.5s', anim: 'floatUp' },
-    { top: '40%',   left: '-12%',  size: 12, delay: '0.8s', dur: '7.5s', anim: 'floatSide' },
+    { top: '-4%',   left: '-10%', size: 26, delay: '0s',    dur: '5.5s', anim: 'floatUp',   kind: 'heart' },
+    { top: '6%',    right: '-12%',size: 20, delay: '0.6s',  dur: '6.5s', anim: 'floatSide', kind: 'heart' },
+    { top: '24%',   left: '-14%', size: 14, delay: '1.2s',  dur: '7s',   anim: 'floatSide', kind: 'heart' },
+    { top: '46%',   right: '-9%', size: 18, delay: '1.8s',  dur: '6s',   anim: 'floatUp',   kind: 'heart' },
+    { bottom: '-2%',left: '8%',   size: 22, delay: '2.4s',  dur: '5.8s', anim: 'floatUp',   kind: 'heart' },
+    { bottom: '12%',right: '-14%',size: 16, delay: '3s',    dur: '7.2s', anim: 'floatUp',   kind: 'heart' },
+    { bottom: '32%',left: '-8%',  size: 12, delay: '3.6s',  dur: '6.4s', anim: 'floatSide', kind: 'heart' },
+    { top: '70%',   left: '50%',  size: 14, delay: '4.2s',  dur: '6.8s', anim: 'floatUp',   kind: 'heart' },
+    // Bulles
+    { top: '14%',   left: '-6%',  size: 10, delay: '0.4s',  dur: '5s',   anim: 'floatUp',   kind: 'bubble' },
+    { top: '34%',   right: '-4%', size: 8,  delay: '1.6s',  dur: '6s',   anim: 'floatUp',   kind: 'bubble' },
+    { bottom: '8%', left: '24%',  size: 12, delay: '2.2s',  dur: '5.4s', anim: 'floatUp',   kind: 'bubble' },
+    { bottom: '40%',right: '4%',  size: 9,  delay: '3.4s',  dur: '6.2s', anim: 'floatSide', kind: 'bubble' },
+    { top: '58%',   left: '10%',  size: 7,  delay: '4s',    dur: '5.8s', anim: 'floatUp',   kind: 'bubble' },
   ];
   return (
-    <div className={`relative mx-auto ${sizeCls}`}>
+    <div className={`relative mx-auto ${sizeCls}`} style={{ width: '100%' }}>
       {decor && (
-        <div className="pointer-events-none absolute -inset-8 z-10 overflow-visible">
+        <div className="pointer-events-none absolute -inset-12 z-10 overflow-visible">
           {decors.map((d, i) => (
             <span key={i} className="absolute" style={{
               top: d.top, left: d.left, right: d.right, bottom: d.bottom,
               animation: `${d.anim} ${d.dur} ease-in-out ${d.delay} infinite`,
             }}>
-              <HeartIcon color={accent} size={d.size} />
+              {d.kind === 'bubble'
+                ? <BubbleDot color={accent} size={d.size} opacity={0.6} />
+                : <HeartIcon color={accent} size={d.size} opacity={0.9} />}
             </span>
           ))}
           {isFancy && (
@@ -122,8 +144,8 @@ function ShapedPhoto({ src, alt, shape, animation, accent, size = 'lg', decor = 
           )}
         </div>
       )}
-      <div className={`relative ${anim}`} style={{ aspectRatio: aspect, ...photoShapeStyle(shape) }}>
-        <img src={src} alt={alt || ''} className="w-full h-full object-cover" />
+      <div className={`relative ${anim}`} style={{ width: '100%', aspectRatio: aspect, ...photoShapeStyle(shape) }}>
+        <img src={src} alt={alt || ''} className="absolute inset-0 w-full h-full object-cover" />
         {!isFancy && <div className="absolute inset-3 border pointer-events-none" style={{ borderColor: accent + '88' }} />}
         {shape === 'circle' && (
           <div className="absolute inset-0 rounded-full pointer-events-none" style={{ boxShadow: `inset 0 0 0 4px ${accent}55, 0 12px 40px ${accent}33` }} />

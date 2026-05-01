@@ -958,13 +958,12 @@ export function PublicTemplate(props: TplProps) {
         <section className="py-20 md:py-28 px-6">
           <div className="max-w-5xl mx-auto">
             <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Notre histoire</SectionTitle>
-            <div className={`grid ${wedding.story_image_url ? 'md:grid-cols-2' : ''} gap-10 items-center`}>
+            <div className={`grid ${wedding.story_image_url ? 'md:grid-cols-2' : ''} gap-12 md:gap-16 items-center`}>
               {wedding.story_image_url && (() => {
                 const sl = slotStyle(wedding, 'story');
                 return (
-                  <div className={`relative overflow-hidden ${animationClass(sl.animation)}`} style={photoShapeStyle(sl.shape)}>
-                    <img src={wedding.story_image_url} alt="Notre histoire" className="w-full h-[420px] object-cover transition-transform duration-[8s] hover:scale-105" />
-                    {sl.shape !== 'heart' && sl.shape !== 'circle' && <div className="absolute inset-3 border pointer-events-none" style={{ borderColor: accentReal + '88' }} />}
+                  <div className="flex justify-center py-8">
+                    <ShapedPhoto src={wedding.story_image_url} alt="Notre histoire" shape={sl.shape} animation={sl.animation || 'kenburns'} accent={accentReal} size="xl" />
                   </div>
                 );
               })()}

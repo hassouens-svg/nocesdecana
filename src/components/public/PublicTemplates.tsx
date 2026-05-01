@@ -809,7 +809,13 @@ export function PublicTemplate(props: TplProps) {
       {sections.program !== false && wedding.program_items?.length > 0 && (
         <section className="py-20 md:py-28 px-6">
           <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Le programme</SectionTitle>
-          <ProgramList items={wedding.program_items} accent={accentReal} headingFont={headingFont} />
+          {wedding.program_style === 'roadmap' ? (
+            <ProgramRoadmap items={wedding.program_items} accent={accentReal} headingFont={headingFont} primary={primary} />
+          ) : wedding.program_style === 'cards' ? (
+            <ProgramCards items={wedding.program_items} accent={accentReal} headingFont={headingFont} primary={primary} />
+          ) : (
+            <ProgramList items={wedding.program_items} accent={accentReal} headingFont={headingFont} />
+          )}
         </section>
       )}
 

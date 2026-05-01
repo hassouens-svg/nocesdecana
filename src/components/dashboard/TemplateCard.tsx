@@ -40,9 +40,51 @@ export function TemplateCard({ template: t, selected, onSelect }: Props) {
   const headFont = fontFamilyOf(t.fontPair);
   const p = t.palette;
 
+  // Décoration unique par template, pour bien différencier les vignettes
+  const Deco = ({ kind }: { kind: WeddingTemplate['hero'] }) => {
+    const c = p.accent;
+    switch (kind) {
+      case 'botanical':
+        return <svg className="absolute top-1 left-1 w-6 h-6 opacity-70" viewBox="0 0 24 24" fill="none"><path d="M12 22V8M12 8c-3-3-6-2-6 2 0 3 3 4 6 4M12 8c3-3 6-2 6 2 0 3-3 4-6 4" stroke={c} strokeWidth="1"/></svg>;
+      case 'arch':
+        return <svg className="absolute inset-x-0 top-0 mx-auto w-3/4 h-10" viewBox="0 0 80 40" fill="none"><path d="M5 40 V20 a35 35 0 0 1 70 0 V40" stroke={c} strokeWidth="1" /></svg>;
+      case 'polaroid':
+        return <div className="absolute top-2 right-2 w-8 h-10 bg-white rotate-6 shadow" style={{ border: `1px solid ${c}55` }}><div className="w-full h-6" style={{ background: `${p.primary}55` }} /></div>;
+      case 'waxseal':
+        return <div className="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center text-[7px]" style={{ background: c, color: p.bg || p.secondary }}>C&J</div>;
+      case 'boho':
+        return <svg className="absolute bottom-10 left-1 w-8 h-8 opacity-60" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6" fill="none" stroke={c} strokeWidth="0.7"/><g stroke={c} strokeWidth="0.5">{Array.from({length:12}).map((_,i)=>{const a=i*Math.PI/6;return <line key={i} x1={16+Math.cos(a)*8} y1={16+Math.sin(a)*8} x2={16+Math.cos(a)*14} y2={16+Math.sin(a)*14}/>;})}</g></svg>;
+      case 'stamp':
+        return <div className="absolute top-1 right-1 w-8 h-10 border-2 border-dashed flex items-center justify-center text-[6px] uppercase tracking-widest" style={{ borderColor: c, color: c }}>Air</div>;
+      case 'mosaic':
+        return <div className="absolute top-1 left-1 grid grid-cols-3 gap-px w-8 h-8">{Array.from({length:9}).map((_,i)=><div key={i} style={{background:i%2?c:p.primary, opacity: 0.6}}/>)}</div>;
+      case 'watercolor':
+        return <div className="absolute top-1 left-1 w-10 h-10 rounded-full blur-md" style={{ background: `radial-gradient(circle, ${p.primary}88, transparent 70%)` }} />;
+      case 'fullphoto':
+        return <div className="absolute top-1 right-1 w-8 h-8" style={{ background: `linear-gradient(135deg, ${p.primary}, ${c})` }} />;
+      case 'magazine':
+        return <div className="absolute top-1 left-1 text-[6px] tracking-[0.3em] uppercase" style={{ color: c }}>Vol·01</div>;
+      case 'parallax':
+        return <svg className="absolute bottom-12 right-1 w-8 h-8" viewBox="0 0 24 24" fill="none"><path d="M2 18l5-6 4 5 4-7 7 8" stroke={c} strokeWidth="1"/></svg>;
+      case 'monogram':
+        return <div className="absolute top-1 right-1 italiana text-[10px]" style={{ color: c }}>C&J</div>;
+      case 'bigtype':
+        return <div className="absolute bottom-12 left-1 font-black text-[14px]" style={{ color: c, opacity: 0.4 }}>AA</div>;
+      case 'card':
+        return <div className="absolute inset-2 border" style={{ borderColor: c+'88', pointerEvents:'none' }} />;
+      case 'film':
+        return <div className="absolute inset-x-0 top-0 h-2 flex gap-px">{Array.from({length:8}).map((_,i)=><div key={i} className="flex-1" style={{background:c, opacity:0.5}}/>)}</div>;
+      case 'minimal':
+        return <div className="absolute top-1/2 left-2 right-2 h-px" style={{ background: c, opacity: 0.4 }} />;
+      default:
+        return null;
+    }
+  };
+
   const slides = [
-    // 0 — HERO
+    // 0 — HERO (with unique decoration per template)
     <div key="hero" className="absolute inset-0 flex flex-col items-center justify-center text-center px-2" style={{ backgroundColor: p.secondary }}>
+      <Deco kind={t.hero} />
       <div className="text-[5px] uppercase tracking-[0.4em] mb-1" style={{ color: p.accent }}>Save the Date</div>
       <div style={{ fontFamily: headFont, color: p.primary, fontSize: 14, lineHeight: 1 }}>Claire</div>
       <div style={{ fontFamily: "'Italiana', serif", color: p.accent, fontSize: 10 }}>&</div>
@@ -80,7 +122,7 @@ export function TemplateCard({ template: t, selected, onSelect }: Props) {
     <div key="gb" className="absolute inset-0 p-2 flex flex-col items-center justify-center" style={{ backgroundColor: p.bg || p.secondary }}>
       <div className="text-[5px] uppercase tracking-[0.3em] mb-1" style={{ color: p.accent }}>Livre d'or</div>
       <div className="italic text-center px-2 leading-tight" style={{ color: p.primary, fontFamily: headFont, fontSize: 7 }}>
-        “Tellement heureux pour vous !”
+        "Tellement heureux pour vous !"
       </div>
       <div className="text-[5px] uppercase tracking-[0.3em] mt-1" style={{ color: p.accent }}>— Marie</div>
     </div>,

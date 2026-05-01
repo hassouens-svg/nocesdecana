@@ -40,7 +40,7 @@ export default function MyPage() {
   useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [], palette_colors: wedding.palette_colors || [] }); }, [wedding]);
 
   // Auto-refresh preview iframe when key visual fields change (debounced + auto-saved draft)
-  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}|${f.photo_shape}|${f.program_style}` : "", [f]);
+  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}|${f.photo_shape}|${f.program_style}|${JSON.stringify(f.section_images || {})}` : "", [f]);
   useEffect(() => {
     if (!f || !wedding) return;
     const handle = setTimeout(async () => {

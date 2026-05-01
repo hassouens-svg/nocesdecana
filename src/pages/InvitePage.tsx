@@ -11,7 +11,25 @@ const STYLES: Record<string, any> = {
   "slate-silver": { bg: "#5C6B6B", flap: "#4A5A5A", accent: "#C0C0C0", paper: "#F5F5F0", seal: "#1A1A1A" },
   "floral":       { bg: "#F5E1D8", flap: "#E8C4C0", accent: "#C97D60", paper: "#FFF9F5", seal: "#8B2635" },
   "noir":         { bg: "#1A1A1A", flap: "#2C2C2C", accent: "#D4AF37", paper: "#FBF6EC", seal: "#8B2635" },
+  "emerald":      { bg: "#0F5132", flap: "#0A3D24", accent: "#D4AF37", paper: "#FFFDF8", seal: "#8B2635" },
+  "sage":         { bg: "#A8B5A0", flap: "#8E9C85", accent: "#3F4F38", paper: "#FBF8F0", seal: "#8B2635" },
+  "forest":       { bg: "#1F3A2E", flap: "#162A21", accent: "#C9B27C", paper: "#FBF6EC", seal: "#8B2635" },
+  "ruby":         { bg: "#8B1E2E", flap: "#6E1623", accent: "#E8C77B", paper: "#FFFDF8", seal: "#1A1A1A" },
+  "bordeaux":     { bg: "#5C1A2B", flap: "#42121F", accent: "#D4AF37", paper: "#FBF6EC", seal: "#1A1A1A" },
+  "blush":        { bg: "#E8C4C8", flap: "#D9A8AE", accent: "#8B3A4E", paper: "#FFF9F5", seal: "#8B2635" },
+  "marine":       { bg: "#1B2A4E", flap: "#121F3B", accent: "#D4AF37", paper: "#FBF6EC", seal: "#8B2635" },
 };
+
+function resolveStyle(styleStr?: string): any {
+  if (!styleStr) return STYLES["ivory-gold"];
+  if (styleStr.startsWith("custom:")) {
+    const [, payload] = styleStr.split("custom:");
+    const [bg, flap, accent] = payload.split("|");
+    return { bg, flap, accent, paper: "#FFFDF8", seal: accent };
+  }
+  const [id] = styleStr.split("@");
+  return STYLES[id] || STYLES["ivory-gold"];
+}
 
 export default function InvitePage() {
   const { token } = useParams();
@@ -56,10 +74,10 @@ export default function InvitePage() {
   }
 
   const w = data.wedding;
-  const s = STYLES[data.style] || STYLES["ivory-gold"];
+  const s = resolveStyle(data.style);
   const i1 = (w.partner1_name || "?")[0].toUpperCase();
   const i2 = (w.partner2_name || "?")[0].toUpperCase();
-  const isDark = data.style === "noir" || data.style === "slate-silver";
+  const isDark = (data.style || "").startsWith("noir") || (data.style || "").startsWith("slate-silver") || (data.style || "").startsWith("emerald") || (data.style || "").startsWith("forest") || (data.style || "").startsWith("ruby") || (data.style || "").startsWith("bordeaux") || (data.style || "").startsWith("marine");
 
   return (
     <div

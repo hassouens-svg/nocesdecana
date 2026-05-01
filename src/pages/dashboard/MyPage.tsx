@@ -40,7 +40,7 @@ export default function MyPage() {
   useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [], palette_colors: wedding.palette_colors || [] }); }, [wedding]);
 
   // Auto-refresh preview iframe when key visual fields change (debounced + auto-saved draft)
-  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}|${f.photo_shape}|${f.program_style}` : "", [f]);
+  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}|${f.photo_shape}|${f.program_style}|${JSON.stringify(f.section_images || {})}` : "", [f]);
   useEffect(() => {
     if (!f || !wedding) return;
     const handle = setTimeout(async () => {
@@ -58,6 +58,7 @@ export default function MyPage() {
         envelope_intro_enabled: !!f.envelope_intro_enabled,
         photo_shape: f.photo_shape || 'square',
         program_style: f.program_style || 'timeline',
+        section_images: f.section_images || {},
       }).eq("id", wedding.id);
       setPreviewKey(k => k + 1);
     }, 700);
@@ -90,6 +91,7 @@ export default function MyPage() {
       envelope_intro_enabled: !!f.envelope_intro_enabled,
       photo_shape: f.photo_shape || 'square',
       program_style: f.program_style || 'timeline',
+      section_images: f.section_images || {},
     }).eq("id", wedding.id);
     if (error) toast.error(error.message); else { toast.success("Page enregistrée"); refresh(); }
   };
@@ -242,14 +244,40 @@ export default function MyPage() {
 
           {tab === "images" && (
             <Section title="Images de chaque section (visibles sur la page publique)">
-              <p className="text-xs text-foreground/60 mb-4">Ajoutez une image par section pour donner vie à votre page — comme dans une vraie invitation magazine. Elles s'affichent automatiquement aux bons endroits.</p>
-              <div className="grid sm:grid-cols-2 gap-5">
-                <ImageUploadField label="Photo principale (Hero)" slot="hero"      weddingId={wedding.id} value={f.hero_image_url}      onChange={v => setF({ ...f, hero_image_url: v })}      hint="Grande image au-dessus du nom des mariés." />
-                <ImageUploadField label="Notre histoire"          slot="story"     weddingId={wedding.id} value={f.story_image_url}     onChange={v => setF({ ...f, story_image_url: v })}     hint="Photo du couple à côté du texte « Notre histoire »." />
-                <ImageUploadField label="Cérémonie (mairie/église)" slot="ceremony" weddingId={wedding.id} value={f.ceremony_image_url}  onChange={v => setF({ ...f, ceremony_image_url: v })}  hint="Photo du lieu de cérémonie." />
-                <ImageUploadField label="Réception (salle/domaine)" slot="reception" weddingId={wedding.id} value={f.reception_image_url} onChange={v => setF({ ...f, reception_image_url: v })} hint="Photo de la salle de réception." />
-                <ImageUploadField label="Image de fin / clôture"  slot="closing"   weddingId={wedding.id} value={f.closing_image_url}   onChange={v => setF({ ...f, closing_image_url: v })}   hint="Bannière en bas de page, juste avant le footer." />
-              </div>
+              <p className="text-xs text-foreground/60 mb-4">Ajoutez une image par section pour donner vie à votre page. Pour chaque image, vous pouvez choisir une <strong>forme</strong> (carré, rond, cœur…) et une <strong>animation</strong> personnalisées (sinon la forme globale s'applique).</p>
+              {(() => {
+                const styles = (f.section_images || {}) as Record<string, { shape?: string|null; animation?: string|null }>;
+                const setStyle = (slot: string, patch: { shape?: string|null; animation?: string|null }) => {
+                  const next = { ...styles, [slot]: { ...(styles[slot] || {}), ...patch } };
+                  setF({ ...f, section_images: next });
+                };
+                const slots: { label: string; slot: string; field: string; hint: string }[] = [
+                  { label: "Photo principale (Hero)",   slot: "hero",      field: "hero_image_url",      hint: "Grande image au-dessus du nom des mariés." },
+                  { label: "Notre histoire",            slot: "story",     field: "story_image_url",     hint: "Photo du couple à côté du texte « Notre histoire »." },
+                  { label: "Cérémonie (mairie/église)", slot: "ceremony",  field: "ceremony_image_url",  hint: "Photo du lieu de cérémonie." },
+                  { label: "Réception (salle/domaine)", slot: "reception", field: "reception_image_url", hint: "Photo de la salle de réception." },
+                  { label: "Image de fin / clôture",    slot: "closing",   field: "closing_image_url",   hint: "Bannière en bas de page, juste avant le footer." },
+                ];
+                return (
+                  <div className="grid sm:grid-cols-2 gap-5">
+                    {slots.map(s => (
+                      <ImageUploadField
+                        key={s.slot}
+                        label={s.label}
+                        slot={s.slot}
+                        weddingId={wedding.id}
+                        value={f[s.field]}
+                        onChange={v => setF({ ...f, [s.field]: v })}
+                        hint={s.hint}
+                        shape={styles[s.slot]?.shape || null}
+                        onShapeChange={shape => setStyle(s.slot, { shape })}
+                        animation={styles[s.slot]?.animation || null}
+                        onAnimationChange={animation => setStyle(s.slot, { animation })}
+                      />
+                    ))}
+                  </div>
+                );
+              })()}
             </Section>
           )}
 
@@ -264,7 +292,28 @@ export default function MyPage() {
           )}
 
           {tab === "program" && (
-            <Section title="Programme & Lieux de la journée">
+            <>
+              <Section title="Style d'affichage du programme (5 designs)">
+                <p className="text-xs text-foreground/60 mb-3">Choisissez la mise en page de la section "Programme" pour les invités. L'aperçu se met à jour à droite.</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {[
+                    { id: "timeline", label: "Timeline classique", desc: "Ligne verticale avec horaires", icon: "│ ●" },
+                    { id: "roadmap",  label: "Carte routière 🗺️",   desc: "Route en zigzag, esprit road-trip", icon: "↯" },
+                    { id: "cards",    label: "Cartes illustrées",   desc: "Une grande carte par moment", icon: "▭ ▭" },
+                    { id: "stamps",   label: "Cachets postaux ✉️",  desc: "Style timbres vintage en grille", icon: "✉" },
+                    { id: "elegant",  label: "Élégant alterné",     desc: "Photos en alternance gauche/droite", icon: "◐ ◑" },
+                  ].map(opt => (
+                    <button key={opt.id} onClick={() => setF({ ...f, program_style: opt.id })}
+                      className={`p-4 border-2 text-left ${ (f.program_style || 'timeline') === opt.id ? "border-gold-dark" : "border-border"} bg-card hover:border-gold-dark/60 transition-colors`}>
+                      <div className="text-2xl mb-1 text-gold-dark">{opt.icon}</div>
+                      <div className="text-sm font-medium">{opt.label}</div>
+                      <div className="text-xs text-foreground/60 mt-1">{opt.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </Section>
+
+              <Section title="Programme & Lieux de la journée">
               <p className="text-xs text-foreground/60 mb-3">Ajoutez chaque moment (mairie, cérémonie, vin d'honneur, dîner…) avec son adresse et sa photo. Un bouton « Y aller » sera affiché aux invités pour ouvrir Google Maps.</p>
               <div className="space-y-4">
                 {(f.program_items || []).map((p: any, i: number) => (
@@ -306,7 +355,8 @@ export default function MyPage() {
                 ))}
               </div>
               <button onClick={() => setF({ ...f, program_items: [...(f.program_items || []), { time: "", title: "", location: "", address: "", description: "", image_url: null }] })} className="mt-3 px-4 py-2 border border-border text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter un moment</button>
-            </Section>
+              </Section>
+            </>
           )}
 
 
@@ -395,22 +445,7 @@ export default function MyPage() {
                   ))}
                 </div>
               </Section>
-              <Section title="Style du programme sur le site">
-                <p className="text-xs text-foreground/60 mb-3">Choisissez la mise en page de la section "Programme" pour les invités.</p>
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { id: "timeline", label: "Timeline classique", desc: "Ligne verticale avec horaires" },
-                    { id: "roadmap",  label: "Carte routière 🗺️",   desc: "Route en zigzag avec étapes" },
-                    { id: "cards",    label: "Cartes illustrées",   desc: "Une grande carte par moment" },
-                  ].map(opt => (
-                    <button key={opt.id} onClick={() => setF({ ...f, program_style: opt.id })}
-                      className={`p-4 border-2 text-left ${f.program_style === opt.id ? "border-gold-dark" : "border-border"} bg-card`}>
-                      <div className="text-sm font-medium">{opt.label}</div>
-                      <div className="text-xs text-foreground/60 mt-1">{opt.desc}</div>
-                    </button>
-                  ))}
-                </div>
-              </Section>
+              <div className="text-xs text-foreground/50">Le style du programme se règle dans l'onglet « Programme & Lieux ».</div>
               <Section title="Mot de passe (optionnel)">
                 <input value={f.page_password || ""} onChange={e => setF({ ...f, page_password: e.target.value })} placeholder="Laisser vide pour public" className="input" />
               </Section>

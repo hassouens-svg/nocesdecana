@@ -49,6 +49,23 @@ function photoShapeStyle(shape?: string): React.CSSProperties {
   }
 }
 
+/** Resolve per-slot style (override) falling back on the global photo_shape */
+export function slotStyle(wedding: any, slot: string): { shape?: string; animation?: string } {
+  const s = (wedding.section_images || {})[slot] || {};
+  return { shape: s.shape || wedding.photo_shape, animation: s.animation || undefined };
+}
+
+/** Inline animation class names (defined in src/index.css keyframes already used: kenburns, fadeUp). */
+function animationClass(anim?: string): string {
+  switch (anim) {
+    case 'fade':     return 'animate-[fadeUp_1.2s_ease-out]';
+    case 'kenburns': return 'animate-[kenburns_18s_ease-in-out_infinite_alternate]';
+    case 'float':    return 'animate-[fadeUp_1s_ease-out] hover:-translate-y-1 transition-transform duration-700';
+    case 'tilt':     return 'transition-transform duration-500 hover:rotate-2 hover:scale-[1.02]';
+    default:         return '';
+  }
+}
+
 /* Programme — Carte routière en zigzag (style "road trip") */
 function ProgramRoadmap({ items, accent, headingFont, primary }: any) {
   if (!items?.length) return null;
@@ -110,6 +127,65 @@ function ProgramCards({ items, accent, headingFont, primary }: any) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/* Programme — Style "Cachet postal" : chaque étape est un timbre vintage */
+function ProgramStamps({ items, accent, headingFont, primary }: any) {
+  if (!items?.length) return null;
+  return (
+    <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto px-4">
+      {items.map((it: any, i: number) => {
+        const mapsUrl = it.address || it.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.address || it.location)}` : null;
+        return (
+          <div key={i} className="relative bg-white p-3 shadow-md transition-transform hover:-rotate-1" style={{ border: `2px dashed ${accent}` }}>
+            <div className="absolute -top-3 -right-3 w-14 h-14 rounded-full text-[10px] uppercase tracking-widest flex items-center justify-center text-white shadow" style={{ background: primary, transform: 'rotate(-12deg)' }}>Étape {i+1}</div>
+            {it.image_url && <div className="w-full h-44 overflow-hidden mb-3" style={{ filter: 'sepia(0.15) contrast(1.05)' }}><img src={it.image_url} alt={it.title} className="w-full h-full object-cover" /></div>}
+            <div className="px-2 pb-2">
+              <div style={{ fontFamily: headingFont, fontSize: 26, color: accent }}>{it.time}</div>
+              <div style={{ fontFamily: headingFont, fontSize: 22 }}>{it.title}</div>
+              {it.location && <div className="text-sm opacity-75 mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{it.location}</div>}
+              {it.description && <div className="text-sm opacity-70 mt-2">{it.description}</div>}
+              {mapsUrl && <a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 mt-3 px-4 py-2 text-xs uppercase tracking-widest text-white" style={{ backgroundColor: accent }}><MapPin className="w-3.5 h-3.5" />Y aller</a>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* Programme — Style "Élégant" : alterné gauche/droite avec ligne dorée centrale */
+function ProgramElegant({ items, accent, headingFont, primary }: any) {
+  if (!items?.length) return null;
+  return (
+    <div className="relative max-w-4xl mx-auto px-4">
+      <div className="absolute left-1/2 top-0 bottom-0 -translate-x-1/2 w-px hidden md:block" style={{ backgroundColor: accent + '88' }} />
+      <div className="space-y-12">
+        {items.map((it: any, i: number) => {
+          const left = i % 2 === 0;
+          const mapsUrl = it.address || it.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.address || it.location)}` : null;
+          return (
+            <div key={i} className={`relative grid md:grid-cols-2 gap-8 items-center ${left ? '' : 'md:[&>*:first-child]:order-2'}`}>
+              <div className="hidden md:block absolute left-1/2 -translate-x-1/2 w-4 h-4 rounded-full border-2 z-10" style={{ background: primary, borderColor: accent }} />
+              {it.image_url ? (
+                <div className="w-full h-56 overflow-hidden"><img src={it.image_url} alt={it.title} className="w-full h-full object-cover" /></div>
+              ) : (
+                <div className="hidden md:block" />
+              )}
+              <div className={left ? 'md:pl-8' : 'md:pr-8 md:text-right'}>
+                <div className="text-[10px] uppercase tracking-[0.4em] mb-2" style={{ color: accent }}>Moment {i+1}</div>
+                <div style={{ fontFamily: headingFont, fontSize: 32, color: accent }}>{it.time}</div>
+                <div style={{ fontFamily: headingFont, fontSize: 24 }} className="mt-1">{it.title}</div>
+                {it.location && <div className={`text-sm opacity-75 mt-2 flex items-center gap-1 ${left ? '' : 'md:justify-end'}`}><MapPin className="w-3.5 h-3.5" />{it.location}</div>}
+                {it.description && <div className="text-sm opacity-70 mt-3 leading-relaxed">{it.description}</div>}
+                {mapsUrl && <a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 mt-4 px-4 py-2 text-xs uppercase tracking-widest text-white" style={{ backgroundColor: accent }}><MapPin className="w-3.5 h-3.5" />Y aller</a>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -294,14 +370,16 @@ function CtaButton({ to, primary, children }: any) {
 
 function HeroCentered({ wedding, accent, headingFont, primary, countdown, bodyFont }: any) {
   const bg = wedding.hero_image_url;
-  const shape = wedding.photo_shape;
+  const sl = slotStyle(wedding, 'hero');
+  const shape = sl.shape;
+  const anim = animationClass(sl.animation);
   const fancyShape = shape === 'heart' || shape === 'circle' || shape === 'rounded';
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden" style={{ backgroundColor: wedding.secondary_color }}>
-      {bg && !fancyShape && <img src={bg} alt="" className="absolute inset-0 w-full h-full object-cover opacity-40 animate-[kenburns_20s_ease-in-out_infinite_alternate]" />}
+      {bg && !fancyShape && <img src={bg} alt="" className={`absolute inset-0 w-full h-full object-cover opacity-40 ${anim || 'animate-[kenburns_20s_ease-in-out_infinite_alternate]'}`} />}
       <div className="relative z-10 text-center px-6 animate-[fadeUp_1s_ease-out]">
         {bg && fancyShape && (
-          <div className="mx-auto mb-8 w-48 h-48 md:w-64 md:h-64" style={photoShapeStyle(shape)}>
+          <div className={`mx-auto mb-8 w-48 h-48 md:w-64 md:h-64 ${anim}`} style={photoShapeStyle(shape)}>
             <img src={bg} alt="" className="w-full h-full object-cover" />
           </div>
         )}
@@ -814,12 +892,15 @@ export function PublicTemplate(props: TplProps) {
           <div className="max-w-5xl mx-auto">
             <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Notre histoire</SectionTitle>
             <div className={`grid ${wedding.story_image_url ? 'md:grid-cols-2' : ''} gap-10 items-center`}>
-              {wedding.story_image_url && (
-                <div className="relative overflow-hidden" style={photoShapeStyle(wedding.photo_shape)}>
-                  <img src={wedding.story_image_url} alt="Notre histoire" className="w-full h-[420px] object-cover transition-transform duration-[8s] hover:scale-105" />
-                  {wedding.photo_shape !== 'heart' && wedding.photo_shape !== 'circle' && <div className="absolute inset-3 border pointer-events-none" style={{ borderColor: accentReal + '88' }} />}
-                </div>
-              )}
+              {wedding.story_image_url && (() => {
+                const sl = slotStyle(wedding, 'story');
+                return (
+                  <div className={`relative overflow-hidden ${animationClass(sl.animation)}`} style={photoShapeStyle(sl.shape)}>
+                    <img src={wedding.story_image_url} alt="Notre histoire" className="w-full h-[420px] object-cover transition-transform duration-[8s] hover:scale-105" />
+                    {sl.shape !== 'heart' && sl.shape !== 'circle' && <div className="absolute inset-3 border pointer-events-none" style={{ borderColor: accentReal + '88' }} />}
+                  </div>
+                );
+              })()}
               <p className="text-lg md:text-xl text-center md:text-left leading-relaxed opacity-90" style={{ fontFamily: bodyFont }}>{wedding.story_text || wedding.welcome_message}</p>
             </div>
           </div>
@@ -833,6 +914,10 @@ export function PublicTemplate(props: TplProps) {
             <ProgramRoadmap items={wedding.program_items} accent={accentReal} headingFont={headingFont} primary={primary} />
           ) : wedding.program_style === 'cards' ? (
             <ProgramCards items={wedding.program_items} accent={accentReal} headingFont={headingFont} primary={primary} />
+          ) : wedding.program_style === 'stamps' ? (
+            <ProgramStamps items={wedding.program_items} accent={accentReal} headingFont={headingFont} primary={primary} />
+          ) : wedding.program_style === 'elegant' ? (
+            <ProgramElegant items={wedding.program_items} accent={accentReal} headingFont={headingFont} primary={primary} />
           ) : (
             <ProgramList items={wedding.program_items} accent={accentReal} headingFont={headingFont} />
           )}
@@ -878,9 +963,12 @@ export function PublicTemplate(props: TplProps) {
         </section>
       )}
 
-      {wedding.closing_image_url && (
+      {wedding.closing_image_url && (() => {
+        const sl = slotStyle(wedding, 'closing');
+        const cls = animationClass(sl.animation) || 'animate-[kenburns_18s_ease-in-out_infinite_alternate]';
+        return (
         <section className="relative h-[60vh] overflow-hidden">
-          <img src={wedding.closing_image_url} alt="" className="absolute inset-0 w-full h-full object-cover animate-[kenburns_18s_ease-in-out_infinite_alternate]" />
+          <img src={wedding.closing_image_url} alt="" className={`absolute inset-0 w-full h-full object-cover ${cls}`} />
           <div className="absolute inset-0 bg-black/35" />
           <div className="relative z-10 h-full flex flex-col items-center justify-center text-white px-6 text-center">
             <div className="text-[10px] uppercase tracking-[0.6em] mb-4" style={{ color: '#fff', opacity: 0.85 }}>À très bientôt</div>
@@ -889,7 +977,8 @@ export function PublicTemplate(props: TplProps) {
             <div className="text-sm uppercase tracking-[0.4em] opacity-80 capitalize">{dateFr(wedding.wedding_date)}</div>
           </div>
         </section>
-      )}
+        );
+      })()}
 
       <FloatingRsvp wedding={wedding} primary={primary} />
       <Footer wedding={wedding} accent={accentReal} headingFont={headingFont} />

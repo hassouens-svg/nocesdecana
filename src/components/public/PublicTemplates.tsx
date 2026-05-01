@@ -963,9 +963,12 @@ export function PublicTemplate(props: TplProps) {
         </section>
       )}
 
-      {wedding.closing_image_url && (
+      {wedding.closing_image_url && (() => {
+        const sl = slotStyle(wedding, 'closing');
+        const cls = animationClass(sl.animation) || 'animate-[kenburns_18s_ease-in-out_infinite_alternate]';
+        return (
         <section className="relative h-[60vh] overflow-hidden">
-          <img src={wedding.closing_image_url} alt="" className="absolute inset-0 w-full h-full object-cover animate-[kenburns_18s_ease-in-out_infinite_alternate]" />
+          <img src={wedding.closing_image_url} alt="" className={`absolute inset-0 w-full h-full object-cover ${cls}`} />
           <div className="absolute inset-0 bg-black/35" />
           <div className="relative z-10 h-full flex flex-col items-center justify-center text-white px-6 text-center">
             <div className="text-[10px] uppercase tracking-[0.6em] mb-4" style={{ color: '#fff', opacity: 0.85 }}>À très bientôt</div>

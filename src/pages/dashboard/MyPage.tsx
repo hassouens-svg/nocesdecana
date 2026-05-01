@@ -58,6 +58,7 @@ export default function MyPage() {
         envelope_intro_enabled: !!f.envelope_intro_enabled,
         photo_shape: f.photo_shape || 'square',
         program_style: f.program_style || 'timeline',
+        section_images: f.section_images || {},
       }).eq("id", wedding.id);
       setPreviewKey(k => k + 1);
     }, 700);

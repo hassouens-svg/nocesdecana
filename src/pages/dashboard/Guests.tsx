@@ -77,10 +77,20 @@ export default function Guests() {
     e.target.value = "";
   };
 
-  const deleteGuest = async (id: string) => {
-    if (!confirm("Supprimer cet invité ?")) return;
-    await supabase.from("guests").delete().eq("id", id);
-    load();
+  const deleteGuest = async (id: string, name?: string) => {
+    if (!confirm(`Supprimer définitivement ${name || "cet invité"} ?\n\nCette action est irréversible. L'invité sera retiré de sa table si applicable.`)) return;
+    const { error } = await supabase.from("guests").delete().eq("id", id);
+    if (error) toast.error(error.message);
+    else { toast.success("Invité supprimé"); load(); }
+  };
+
+  const deleteSelected = async () => {
+    if (selected.size === 0) return;
+    if (!confirm(`Supprimer définitivement ${selected.size} invité(s) ?\n\nCette action est irréversible.`)) return;
+    const ids = Array.from(selected);
+    const { error } = await supabase.from("guests").delete().in("id", ids);
+    if (error) toast.error(error.message);
+    else { toast.success(`${ids.length} invité(s) supprimé(s)`); setSelected(new Set()); load(); }
   };
 
   const toggleSelect = (id: string) => {

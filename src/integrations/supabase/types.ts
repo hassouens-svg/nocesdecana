@@ -301,6 +301,8 @@ export type Database = {
       }
       guests: {
         Row: {
+          access_token: string
+          confirmation_sent_at: string | null
           created_at: string
           dessert_choice: string | null
           dietary: string[] | null
@@ -324,6 +326,8 @@ export type Database = {
           wedding_id: string
         }
         Insert: {
+          access_token?: string
+          confirmation_sent_at?: string | null
           created_at?: string
           dessert_choice?: string | null
           dietary?: string[] | null
@@ -347,6 +351,8 @@ export type Database = {
           wedding_id: string
         }
         Update: {
+          access_token?: string
+          confirmation_sent_at?: string | null
           created_at?: string
           dessert_choice?: string | null
           dietary?: string[] | null

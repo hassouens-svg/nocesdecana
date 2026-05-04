@@ -161,13 +161,16 @@ export default function Guests() {
       </div>
 
       {selected.size > 0 && (
-        <div className="mb-3 flex items-center gap-3 px-4 py-3 bg-gold-dark/10 border border-gold-dark text-sm">
+        <div className="mb-3 flex items-center gap-3 px-4 py-3 bg-gold-dark/10 border border-gold-dark text-sm flex-wrap">
           <span className="font-medium">{selected.size} sélectionné(s)</span>
           <button onClick={() => markInvitationSent(true)} className="px-3 py-1.5 bg-gold-dark text-ivory text-xs uppercase tracking-widest flex items-center gap-2">
             <MailCheck className="w-3 h-3" /> Marquer invitation envoyée
           </button>
           <button onClick={() => markInvitationSent(false)} className="px-3 py-1.5 border border-border text-xs uppercase tracking-widest">
             Annuler envoi
+          </button>
+          <button onClick={deleteSelected} className="px-3 py-1.5 border border-destructive text-destructive text-xs uppercase tracking-widest flex items-center gap-2 hover:bg-destructive hover:text-white">
+            <Trash2 className="w-3 h-3" /> Supprimer la sélection
           </button>
           <button onClick={() => setSelected(new Set())} className="ml-auto text-xs text-foreground/60 hover:text-foreground">Tout désélectionner</button>
         </div>

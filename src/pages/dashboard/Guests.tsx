@@ -206,7 +206,7 @@ export default function Guests() {
                 </td>
                 <td className="p-3"><RsvpBadge status={g.rsvp_status} /></td>
                 <td className="p-3 text-xs">{(g.dietary || []).join(", ")}</td>
-                <td className="p-3"><button onClick={(e) => { e.stopPropagation(); deleteGuest(g.id); }} className="text-foreground/40 hover:text-destructive"><Trash2 className="w-4 h-4" /></button></td>
+                <td className="p-3"><button onClick={(e) => { e.stopPropagation(); deleteGuest(g.id, `${g.first_name} ${g.last_name || ""}`.trim()); }} title="Supprimer cet invité" className="text-foreground/40 hover:text-destructive"><Trash2 className="w-4 h-4" /></button></td>
               </tr>
             ))}
             {filtered.length === 0 && <tr><td colSpan={10} className="p-12 text-center text-foreground/50">Aucun invité — clique sur « Ajout en masse » pour saisir ta liste rapidement</td></tr>}

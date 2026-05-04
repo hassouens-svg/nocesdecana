@@ -1086,6 +1086,9 @@ export function PublicTemplate(props: TplProps) {
       case 'stamp':      return HeroStamp;
       case 'mosaic':     return HeroMosaic;
       case 'watercolor': return HeroWatercolor;
+      case 'editorial':  return HeroEditorial;
+      case 'cinema':     return HeroCinema;
+      case 'noir':       return HeroNoir;
       default:           return HeroCentered;
     }
   })();

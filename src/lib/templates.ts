@@ -1,3 +1,5 @@
+export type TemplateTier = 'free' | 'premium';
+
 export interface WeddingTemplate {
   id: string;
   name: string;
@@ -8,8 +10,10 @@ export interface WeddingTemplate {
     | 'split' | 'centered' | 'fullphoto' | 'magazine' | 'parallax'
     | 'monogram' | 'bigtype' | 'card' | 'film' | 'minimal'
     | 'botanical' | 'arch' | 'polaroid' | 'waxseal' | 'boho'
-    | 'stamp' | 'mosaic' | 'watercolor';
+    | 'stamp' | 'mosaic' | 'watercolor'
+    | 'editorial' | 'cinema' | 'noir';
   motion: 'fade' | 'reveal' | 'parallax' | 'kenburns' | 'zoom' | 'slide';
+  tier?: TemplateTier;
 }
 
 export const TEMPLATES: WeddingTemplate[] = [

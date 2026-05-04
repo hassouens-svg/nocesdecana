@@ -146,9 +146,9 @@ export default function MyPage() {
 
           {tab === "design" && (
             <div className="space-y-5">
-              <Section title="Template (10 styles distincts — survolez pour voir l'aperçu défilé : hero · programme · galerie · livre d'or)">
+              <Section title="Templates standards (inclus)">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {TEMPLATES.map(t => (
+                  {TEMPLATES.filter(t => t.tier !== 'premium').map(t => (
                     <TemplateCard
                       key={t.id}
                       template={t}
@@ -157,7 +157,24 @@ export default function MyPage() {
                     />
                   ))}
                 </div>
-                <p className="text-xs text-foreground/50 mt-3">Astuce : chaque template a sa propre disposition, ses animations et ses polices. L'aperçu live à droite se met à jour automatiquement.</p>
+              </Section>
+
+              <Section title="✨ Templates Premium (haute couture, photo plein écran)">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {TEMPLATES.filter(t => t.tier === 'premium').map(t => (
+                    <div key={t.id} className="relative">
+                      <div className="absolute top-1 left-1 z-10 bg-gradient-to-r from-yellow-600 to-yellow-400 text-white text-[8px] uppercase tracking-widest px-2 py-0.5 font-medium shadow">
+                        Premium
+                      </div>
+                      <TemplateCard
+                        template={t}
+                        selected={f.template_id === t.id}
+                        onSelect={() => setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary, font_pair: t.fontPair })}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-foreground/50 mt-3">Designs haut de gamme inspirés des plus belles invitations de mariage : photo plein écran, typographie soignée, animations cinématographiques.</p>
               </Section>
 
               <Section title="Palette personnalisée">

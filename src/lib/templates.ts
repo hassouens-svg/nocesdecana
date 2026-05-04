@@ -38,6 +38,11 @@ export const TEMPLATES: WeddingTemplate[] = [
   { id: 'cachet-postal',    name: 'Cachet Postal',    description: 'Style timbre vintage, par avion',         palette: { primary: '#1F3A5F', secondary: '#F5EFE0', accent: '#B91C1C', bg: '#F8F2E2' }, fontPair: 'cormorant-inter', hero: 'stamp',     motion: 'fade' },
   { id: 'mosaique-marrakech', name: 'Mosaïque Marrakech', description: 'Bleu majorelle & motifs géométriques', palette: { primary: '#1E5F8C', secondary: '#F5E9D0', accent: '#D97706', bg: '#FBF3DD' }, fontPair: 'italiana-inter',  hero: 'mosaic',    motion: 'zoom' },
   { id: 'aquarelle-pivoine', name: 'Aquarelle Pivoine', description: 'Lavis aquarellé, rose & vieux rose',    palette: { primary: '#B8556B', secondary: '#FCF1ED', accent: '#7A8B5C', bg: '#FFF7F4' }, fontPair: 'playfair-inter',  hero: 'watercolor', motion: 'fade' },
+
+  // ----- Premium templates (haute couture, photo plein écran, animations soignées) -----
+  { id: 'editorial-blanc',  name: 'Éditorial Blanc',  description: 'Magazine de luxe, espace, typographie fine — esprit éditorial',  palette: { primary: '#1A1A1A', secondary: '#FAFAF7', accent: '#A89272', bg: '#FFFFFF' }, fontPair: 'italiana-inter',  hero: 'editorial', motion: 'reveal',  tier: 'premium' },
+  { id: 'cinema-doree',     name: 'Cinéma Dorée',     description: 'Photo cinématographique plein écran, dorures, lettres serif — élégance feutrée', palette: { primary: '#2C2620', secondary: '#F4EEE2', accent: '#C8A45C', bg: '#1F1A14' }, fontPair: 'cormorant-inter', hero: 'cinema',   motion: 'kenburns', tier: 'premium' },
+  { id: 'noir-couture',     name: 'Noir Couture',     description: 'Noir profond, ivoire, accents or — minimalisme couture',         palette: { primary: '#0E0E0E', secondary: '#F2EBDD', accent: '#B8945A', bg: '#0A0A0A' }, fontPair: 'italiana-inter',  hero: 'noir',     motion: 'fade',     tier: 'premium' },
 ];
 
 export const FONT_PAIRS = [

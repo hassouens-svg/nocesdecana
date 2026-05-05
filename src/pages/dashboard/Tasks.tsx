@@ -56,21 +56,94 @@ export default function Tasks() {
   const loadTemplate = async () => {
     if (!wedding?.wedding_date) { toast.error("Définissez d'abord la date du mariage"); return; }
     const d = parseISO(wedding.wedding_date);
-    const tpl: [number, string, string][] = [
-      [12, "Fixer le budget", "Administratif"], [12, "Réserver le lieu", "Lieu"], [12, "Choisir le traiteur", "Traiteur"],
-      [9, "Réserver le photographe", "Photo & Vidéo"], [9, "Réserver les musiciens", "Musique"], [9, "Choisir la robe & le costume", "Robe & Costume"],
-      [6, "Envoyer les faire-part", "Papeterie"], [6, "Liste invités finale", "Administratif"],
-      [3, "Menu définitif", "Traiteur"], [3, "Plan de table", "Administratif"], [3, "Décorations", "Décorations"],
-      [1, "Rappel RSVP", "Administratif"], [1, "Briefing prestataires", "Administratif"],
+
+    // 1. Pôles type d'organisation mariage
+    const polesTpl: { name: string; color: string; icon: string }[] = [
+      { name: "Cérémonie", color: "#C9A96E", icon: "heart" },
+      { name: "Réception & Lieu", color: "#7A8B7A", icon: "home" },
+      { name: "Traiteur & Boissons", color: "#B98A6E", icon: "utensils" },
+      { name: "Décoration & Fleurs", color: "#B96E9C", icon: "flower" },
+      { name: "Photo & Vidéo", color: "#6E8AB9", icon: "camera" },
+      { name: "Musique & Animation", color: "#9CB96E", icon: "music" },
+      { name: "Tenues & Beauté", color: "#6EB9B0", icon: "shirt" },
+      { name: "Papeterie & Invitations", color: "#B9A86E", icon: "mail" },
+      { name: "Logistique & Administratif", color: "#8A8A8A", icon: "clipboard" },
     ];
-    const inserts = tpl.map(([m, title, cat]) => ({
-      wedding_id: wedding.id, title, category: cat, status: "todo", priority: "medium",
-      due_date: format(addMonths(d, -m), "yyyy-MM-dd"),
-      start_date: format(addMonths(d, -m - 1), "yyyy-MM-dd"),
+
+    // n'ajouter que les pôles qui n'existent pas déjà (par nom)
+    const existingNames = new Set(poles.map((p: any) => p.name.toLowerCase()));
+    const newPoles = polesTpl.filter(p => !existingNames.has(p.name.toLowerCase()))
+      .map((p, i) => ({ ...p, wedding_id: wedding.id, position: poles.length + i }));
+    if (newPoles.length) {
+      await supabase.from("team_poles").insert(newPoles);
+    }
+
+    // recharger pour récupérer les ids
+    const { data: allPoles } = await supabase.from("team_poles").select("*").eq("wedding_id", wedding.id);
+    const poleByName: Record<string, string> = {};
+    (allPoles || []).forEach((p: any) => { poleByName[p.name] = p.id; });
+
+    // 2. Tâches type liées aux pôles
+    const tpl: { m: number; title: string; pole: string; cost?: number; priority?: string }[] = [
+      // 12 mois avant
+      { m: 12, title: "Fixer le budget global", pole: "Logistique & Administratif", priority: "high" },
+      { m: 12, title: "Établir la liste des invités", pole: "Logistique & Administratif", priority: "high" },
+      { m: 12, title: "Réserver le lieu de réception", pole: "Réception & Lieu", priority: "high" },
+      { m: 12, title: "Choisir la date et envoyer les save-the-date", pole: "Papeterie & Invitations" },
+      // 10 mois
+      { m: 10, title: "Réserver le traiteur", pole: "Traiteur & Boissons", priority: "high" },
+      { m: 10, title: "Réserver le photographe", pole: "Photo & Vidéo", priority: "high" },
+      { m: 10, title: "Réserver le vidéaste", pole: "Photo & Vidéo" },
+      { m: 10, title: "Réserver l'officiant / lieu de cérémonie", pole: "Cérémonie", priority: "high" },
+      // 8 mois
+      { m: 8, title: "Choisir la robe de mariée", pole: "Tenues & Beauté", priority: "high" },
+      { m: 8, title: "Choisir le costume du marié", pole: "Tenues & Beauté" },
+      { m: 8, title: "Réserver le DJ ou groupe musical", pole: "Musique & Animation" },
+      { m: 8, title: "Définir le thème et la palette de couleurs", pole: "Décoration & Fleurs" },
+      // 6 mois
+      { m: 6, title: "Envoyer les faire-part", pole: "Papeterie & Invitations", priority: "high" },
+      { m: 6, title: "Réserver le fleuriste", pole: "Décoration & Fleurs" },
+      { m: 6, title: "Choisir les alliances", pole: "Cérémonie" },
+      { m: 6, title: "Organiser l'hébergement des invités", pole: "Réception & Lieu" },
+      // 4 mois
+      { m: 4, title: "Dégustation menu chez le traiteur", pole: "Traiteur & Boissons" },
+      { m: 4, title: "Choisir le gâteau de mariage", pole: "Traiteur & Boissons" },
+      { m: 4, title: "Préparer la cérémonie (textes, lectures)", pole: "Cérémonie" },
+      { m: 4, title: "Essayages tenues", pole: "Tenues & Beauté" },
+      // 3 mois
+      { m: 3, title: "Finaliser la playlist", pole: "Musique & Animation" },
+      { m: 3, title: "Commander les décorations", pole: "Décoration & Fleurs" },
+      { m: 3, title: "Préparer le plan de table", pole: "Logistique & Administratif" },
+      { m: 3, title: "Réserver les transports (mariés + invités)", pole: "Logistique & Administratif" },
+      // 2 mois
+      { m: 2, title: "Confirmer tous les prestataires", pole: "Logistique & Administratif", priority: "high" },
+      { m: 2, title: "Relancer les RSVP", pole: "Papeterie & Invitations" },
+      { m: 2, title: "Réserver coiffeur & maquilleur", pole: "Tenues & Beauté" },
+      // 1 mois
+      { m: 1, title: "Menu définitif et nombre final d'invités", pole: "Traiteur & Boissons", priority: "high" },
+      { m: 1, title: "Plan de table définitif", pole: "Logistique & Administratif", priority: "high" },
+      { m: 1, title: "Briefing avec les témoins", pole: "Cérémonie" },
+      { m: 1, title: "Essai coiffure & maquillage", pole: "Tenues & Beauté" },
+      // semaine du mariage
+      { m: 0, title: "Préparer la valise lune de miel", pole: "Logistique & Administratif" },
+      { m: 0, title: "Récupérer les tenues", pole: "Tenues & Beauté", priority: "high" },
+      { m: 0, title: "Briefing final prestataires", pole: "Logistique & Administratif", priority: "high" },
+    ];
+
+    const inserts = tpl.map(t => ({
+      wedding_id: wedding.id,
+      title: t.title,
+      category: t.pole,
+      pole_id: poleByName[t.pole] || null,
+      status: "todo",
+      priority: t.priority || "medium",
+      due_date: format(addMonths(d, -t.m), "yyyy-MM-dd"),
+      start_date: format(addMonths(d, -(t.m + 1)), "yyyy-MM-dd"),
       progress: 0,
     }));
     await supabase.from("tasks").insert(inserts);
-    toast.success("Checklist chargée"); load();
+    toast.success(`${newPoles.length} pôles + ${inserts.length} tâches ajoutés`);
+    load();
   };
 
   if (!wedding) return null;

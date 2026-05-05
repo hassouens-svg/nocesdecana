@@ -152,7 +152,7 @@ function Candlelight(props: TplProps) {
     bg: "#F5EFE5", cream: "#FAF6EE", ink: "#2A1A0E", gold: wedding.primary_color || "#B8935A",
     muted: "#8C7763", divider: "#E5D9C5", dark: "#1A0F08",
   };
-  const hero = heroUrl(wedding);
+  const hero = heroUrl(wedding, candlelightScene);
   const gallery = galleryUrls(props);
   const program = programItems(wedding);
   const rtl = isRtl(lang);
@@ -331,7 +331,7 @@ function Editorial(props: TplProps) {
     bg: "#FFFFFF", cream: "#F8F5F0", ink: "#1A1A1A", accent: wedding.primary_color || "#A89272",
     muted: "#8A8275", divider: "#E8E2D6",
   };
-  const hero = heroUrl(wedding);
+  const hero = heroUrl(wedding, floralArch);
   const gallery = galleryUrls(props);
   const program = programItems(wedding);
   const rtl = isRtl(lang);
@@ -494,7 +494,7 @@ function Mediterranean(props: TplProps) {
     bg: "#FAF7F4", blush: "#F0DDD5", ink: "#1E1E1E", primary: wedding.primary_color || "#C4866A",
     muted: "#9A8F88", card: "#FFFFFF", divider: "#EAE3DD", accent: "#8B5E52",
   };
-  const hero = heroUrl(wedding);
+  const hero = heroUrl(wedding, mediterraneanScene);
   const gallery = galleryUrls(props);
   const program = programItems(wedding);
   const rtl = isRtl(lang);

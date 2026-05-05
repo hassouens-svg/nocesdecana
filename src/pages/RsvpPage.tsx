@@ -134,24 +134,9 @@ const RsvpPage = () => {
         savedId = inserted?.id || null;
       }
 
-      // Fire confirmation email (best-effort)
-      supabase.functions.invoke("send-rsvp-confirmation", {
-        body: {
-          slug,
-          guest: {
-            first_name: form.first_name,
-            email: form.email,
-            presence: status,
-            count: form.count,
-            starter: form.starter,
-            main: form.main,
-            dessert: form.dessert,
-            dietary,
-          },
-        },
-      }).catch(() => {});
-
-      nav(`/${slug}/rsvp/confirmation?name=${encodeURIComponent(form.first_name)}`);
+      const params = new URLSearchParams({ name: form.first_name });
+      if (savedId && status === "yes") params.set("guest", savedId);
+      nav(`/${slug}/rsvp/confirmation?${params.toString()}`);
     } catch (err: any) {
       toast.error(err.message || "Erreur");
     } finally {

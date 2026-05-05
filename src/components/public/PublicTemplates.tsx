@@ -5,6 +5,7 @@ import { Countdown } from "@/components/Countdown";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { getTemplate } from "@/lib/templates";
+import { PremiumStandalone } from "./PremiumStandalone";
 
 /**
  * One props shape, ten very different visual implementations.
@@ -1057,6 +1058,8 @@ function HeroNoir({ wedding, accent, headingFont, primary, countdown, bodyFont }
 export function PublicTemplate(props: TplProps) {
   const { wedding } = props;
   const { tpl, headingFont, bodyFont } = useFonts(wedding);
+  // Standalone premium templates render their own complete layout
+  if (tpl.standalone) return <PremiumStandalone {...props} />;
   // The user's chosen primary color drives EVERYTHING (buttons, gradients, accents, dividers).
   // The template only provides the fallback when the couple hasn't picked anything custom.
   const primary = wedding.primary_color || tpl.palette.primary;

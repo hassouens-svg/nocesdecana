@@ -130,7 +130,19 @@ export default function Tasks() {
       { m: 0, title: "Briefing final prestataires", pole: "Logistique & Administratif", priority: "high" },
     ];
 
-    const inserts = tpl.map(t => ({
+    // 2bis. Relink existing tasks (no pole) by category/title to the matching pole
+    const existingTitles = new Set(tasks.map((t: any) => t.title.toLowerCase()));
+    const toRelink = tasks.filter((t: any) => !t.pole_id && (poleByName[t.category] || poleByName[t.pole_name] || tpl.find(x => x.title === t.title)));
+    for (const t of toRelink) {
+      const tplItem = tpl.find(x => x.title === t.title);
+      const poleName = tplItem?.pole || t.category;
+      const pid = poleByName[poleName];
+      if (pid) await supabase.from("tasks").update({ pole_id: pid, category: poleName }).eq("id", t.id);
+    }
+
+    // 3. Insert only tasks that don't already exist (by title)
+    const newTasks = tpl.filter(t => !existingTitles.has(t.title.toLowerCase()));
+    const inserts = newTasks.map(t => ({
       wedding_id: wedding.id,
       title: t.title,
       category: t.pole,
@@ -141,8 +153,8 @@ export default function Tasks() {
       start_date: format(addMonths(d, -(t.m + 1)), "yyyy-MM-dd"),
       progress: 0,
     }));
-    await supabase.from("tasks").insert(inserts);
-    toast.success(`${newPoles.length} pôles + ${inserts.length} tâches ajoutés`);
+    if (inserts.length) await supabase.from("tasks").insert(inserts);
+    toast.success(`${newPoles.length} pôles ajoutés · ${inserts.length} nouvelles tâches · ${toRelink.length} tâches reliées`);
     load();
   };
 
@@ -281,10 +293,13 @@ function Board({ tasks, poles, members, onEdit, onMove }: any) {
               const member = members.find((m: any) => m.id === t.member_id);
               const late = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";
               return (
-                <div key={t.id} onClick={() => onEdit(t)} className={`bg-card p-3 cursor-pointer hover:shadow-soft border ${late ? "border-destructive" : "border-border"}`}>
+                <div key={t.id} onClick={() => onEdit(t)} className={`bg-card p-3 cursor-pointer hover:shadow-soft border ${late ? "border-destructive" : "border-border"}`}
+                  style={pole ? { borderLeft: `4px solid ${pole.color}` } : undefined}>
                   <div className="font-medium text-sm">{t.title}</div>
                   <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                    {pole && <span className="text-[10px] px-2 py-0.5 rounded-full text-white" style={{ background: pole.color }}>{pole.name}</span>}
+                    {pole
+                      ? <span className="text-[10px] px-2 py-0.5 rounded-full text-white font-medium" style={{ background: pole.color }}>● {pole.name}</span>
+                      : <span className="text-[10px] px-2 py-0.5 rounded-full bg-secondary text-foreground/60">Sans pôle</span>}
                     {t.priority && <span className={`text-[10px] px-2 py-0.5 ${PRIORITY_COLORS[t.priority]}`}>{t.priority}</span>}
                     {Number(t.estimated_cost) > 0 && <span className="text-[10px] px-2 py-0.5 bg-secondary text-foreground/70">{Number(t.estimated_cost).toLocaleString("fr-FR")} €</span>}
                   </div>

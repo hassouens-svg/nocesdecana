@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy } from "lucide-react";
 import { toast } from "sonner";
 
 /**
@@ -129,13 +129,35 @@ export default function SeatingPlan() {
         <Stat label="Non assignés" value={counts.unassigned} color="text-gold-dark" />
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-6">
+      <div className="flex flex-wrap gap-2 mb-4">
         <button onClick={addTable} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Nouvelle table</button>
         <button onClick={autoAssignConfirmed} className="px-4 py-2 border border-gold-dark text-gold-dark text-sm flex items-center gap-2 hover:bg-gold-dark/5">
           <Wand2 className="w-4 h-4" /> Auto-assigner les confirmés
         </button>
         <button onClick={() => window.print()} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 ml-auto"><Printer className="w-4 h-4" /> Imprimer</button>
       </div>
+
+      {/* Lien hôtesses / check-in */}
+      {wedding.checkin_token && (
+        <div className="bg-gold-soft/20 border border-gold-dark/30 p-4 mb-6 flex flex-wrap items-center gap-3">
+          <QrCode className="w-5 h-5 text-gold-dark shrink-0" />
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium">Lien check-in pour les hôtesses</div>
+            <div className="text-xs text-foreground/60 mt-0.5">À partager le jour J. Les hôtesses scannent le QR de chaque invité (ou cherchent par nom) et voient instantanément la table assignée.</div>
+            <code className="block mt-2 text-[11px] bg-card border border-border px-2 py-1 truncate select-all">{`${window.location.origin}/checkin/${wedding.checkin_token}`}</code>
+          </div>
+          <div className="flex gap-2 shrink-0">
+            <button
+              onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/checkin/${wedding.checkin_token}`); toast.success("Lien copié"); }}
+              className="text-xs px-3 py-2 border border-gold-dark/40 bg-card flex items-center gap-1.5 hover:bg-gold-soft/40">
+              <Copy className="w-3.5 h-3.5" /> Copier
+            </button>
+            <a href={`/checkin/${wedding.checkin_token}`} target="_blank" rel="noreferrer" className="text-xs px-3 py-2 bg-soft-black text-ivory flex items-center gap-1.5">
+              Ouvrir
+            </a>
+          </div>
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-[320px_1fr] gap-6">
         {/* ---------- Panneau invités ---------- */}

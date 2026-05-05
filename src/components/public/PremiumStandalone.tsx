@@ -107,7 +107,19 @@ function MusicBtn({ url, color, bg, lang }: { url?: string | null; color: string
 
 const programItems = (w: any) => (w.program_items || []) as Array<{ time?: string; title?: string; description?: string; location?: string }>;
 const galleryUrls = (p: TplProps) => (p.photos || []).slice(0, 9).map((x: any) => p.storageBase(x.url || x.path));
-const heroUrl = (w: any) => w.hero_image_url || w.cover_image_url || w.story_image_url || null;
+const heroUrl = (w: any, fallback?: string) => w.hero_image_url || w.cover_image_url || w.story_image_url || fallback || null;
+
+/** Floating watercolor corner ornament — top-left & bottom-right */
+function FloralOrnaments({ opacity = 0.9 }: { opacity?: number }) {
+  return (
+    <>
+      <img src={floralCorner} alt="" aria-hidden="true" loading="lazy"
+        style={{ position: "absolute", top: -20, left: -20, width: "min(280px, 38vw)", opacity, pointerEvents: "none", zIndex: 3, mixBlendMode: "multiply" }} />
+      <img src={floralCorner} alt="" aria-hidden="true" loading="lazy"
+        style={{ position: "absolute", bottom: -20, right: -20, width: "min(280px, 38vw)", opacity, pointerEvents: "none", zIndex: 3, transform: "rotate(180deg)", mixBlendMode: "multiply" }} />
+    </>
+  );
+}
 
 /* shared CSS injected once */
 function PremiumStyles() {

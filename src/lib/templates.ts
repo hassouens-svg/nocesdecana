@@ -48,9 +48,9 @@ export const TEMPLATES: WeddingTemplate[] = [
   { id: 'noir-couture',     name: 'Noir Couture',     description: 'Noir profond, ivoire, accents or — minimalisme couture',         palette: { primary: '#0E0E0E', secondary: '#F2EBDD', accent: '#B8945A', bg: '#0A0A0A' }, fontPair: 'italiana-inter',  hero: 'noir',     motion: 'fade',     tier: 'premium' },
 
   // ----- Premium "Couture" — full standalone designs (own layout, photo plein écran) -----
-  { id: 'ivory-elegance',   name: 'Ivory Elegance',   description: 'Luxe minimaliste — doré & crème, hero plein écran avec musique',  palette: { primary: '#C8A97A', secondary: '#FFFDF9', accent: '#C8A97A', bg: '#F9F6F0' }, fontPair: 'cormorant-inter', hero: 'ivory-elegance',   motion: 'fade',     tier: 'premium', standalone: true },
-  { id: 'midnight-garden',  name: 'Midnight Garden',  description: 'Dark romantique — vert forêt, bordeaux & or, ambiance feutrée',     palette: { primary: '#A8785A', secondary: '#EDE8DF', accent: '#C9A96E', bg: '#0E1512' }, fontPair: 'playfair-inter',  hero: 'midnight-garden',  motion: 'fade',     tier: 'premium', standalone: true },
-  { id: 'blush-moderne',    name: 'Blush Moderne',    description: 'Moderne & épuré — rose nude, charbon & terracotta, hero split',    palette: { primary: '#C4866A', secondary: '#F0DDD5', accent: '#8B5E52', bg: '#FAF7F4' }, fontPair: 'playfair-inter',  hero: 'blush-moderne',    motion: 'reveal',   tier: 'premium', standalone: true },
+  { id: 'ivory-elegance',   name: 'Candlelight',     description: 'Éditorial luxe — hero plein écran Ken Burns, doré chaleureux, multilingue', palette: { primary: '#B8935A', secondary: '#F5EFE5', accent: '#B8935A', bg: '#F5EFE5' }, fontPair: 'cormorant-inter', hero: 'ivory-elegance',   motion: 'kenburns', tier: 'premium', standalone: true },
+  { id: 'midnight-garden',  name: 'Editorial',       description: 'Magazine de luxe — hero split, typo Italiana, galerie mosaïque, multilingue', palette: { primary: '#A89272', secondary: '#F8F5F0', accent: '#A89272', bg: '#FFFFFF' }, fontPair: 'italiana-inter',  hero: 'midnight-garden',  motion: 'reveal',   tier: 'premium', standalone: true },
+  { id: 'blush-moderne',    name: 'Mediterranean',   description: 'Lumière méditerranéenne — blush & terracotta, arc décoratif, multilingue',   palette: { primary: '#C4866A', secondary: '#F0DDD5', accent: '#8B5E52', bg: '#FAF7F4' }, fontPair: 'playfair-inter',  hero: 'blush-moderne',    motion: 'reveal',   tier: 'premium', standalone: true },
 ];
 
 export const FONT_PAIRS = [

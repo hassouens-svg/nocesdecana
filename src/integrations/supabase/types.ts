@@ -389,6 +389,8 @@ export type Database = {
       guests: {
         Row: {
           access_token: string
+          checked_in: boolean
+          checked_in_at: string | null
           confirmation_sent_at: string | null
           created_at: string
           dessert_choice: string | null
@@ -414,6 +416,8 @@ export type Database = {
         }
         Insert: {
           access_token?: string
+          checked_in?: boolean
+          checked_in_at?: string | null
           confirmation_sent_at?: string | null
           created_at?: string
           dessert_choice?: string | null
@@ -439,6 +443,8 @@ export type Database = {
         }
         Update: {
           access_token?: string
+          checked_in?: boolean
+          checked_in_at?: string | null
           confirmation_sent_at?: string | null
           created_at?: string
           dessert_choice?: string | null
@@ -910,6 +916,7 @@ export type Database = {
           ceremony_image_url: string | null
           ceremony_location: string | null
           ceremony_time: string | null
+          checkin_token: string | null
           closing_image_url: string | null
           color_palette_text: string | null
           couple_photo_url: string | null
@@ -964,6 +971,7 @@ export type Database = {
           ceremony_image_url?: string | null
           ceremony_location?: string | null
           ceremony_time?: string | null
+          checkin_token?: string | null
           closing_image_url?: string | null
           color_palette_text?: string | null
           couple_photo_url?: string | null
@@ -1018,6 +1026,7 @@ export type Database = {
           ceremony_image_url?: string | null
           ceremony_location?: string | null
           ceremony_time?: string | null
+          checkin_token?: string | null
           closing_image_url?: string | null
           color_palette_text?: string | null
           couple_photo_url?: string | null

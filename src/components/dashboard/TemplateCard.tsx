@@ -133,7 +133,7 @@ export function TemplateCard({ template: t, selected, onSelect }: Props) {
       onClick={onSelect}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      className={`group relative aspect-[3/4] overflow-hidden border-2 transition-all text-left ${
+      className={`group relative w-full block aspect-[3/4] overflow-hidden border-2 transition-all text-left ${
         selected ? "border-gold-dark scale-[1.02] shadow-elegant" : "border-transparent hover:border-foreground/20"
       }`}
       style={{ backgroundColor: p.secondary }}

@@ -11,9 +11,12 @@ export interface WeddingTemplate {
     | 'monogram' | 'bigtype' | 'card' | 'film' | 'minimal'
     | 'botanical' | 'arch' | 'polaroid' | 'waxseal' | 'boho'
     | 'stamp' | 'mosaic' | 'watercolor'
-    | 'editorial' | 'cinema' | 'noir';
+    | 'editorial' | 'cinema' | 'noir'
+    | 'ivory-elegance' | 'midnight-garden' | 'blush-moderne';
   motion: 'fade' | 'reveal' | 'parallax' | 'kenburns' | 'zoom' | 'slide';
   tier?: TemplateTier;
+  /** When true, the template is rendered standalone (its own full layout) and bypasses the shared sections */
+  standalone?: boolean;
 }
 
 export const TEMPLATES: WeddingTemplate[] = [

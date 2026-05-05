@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { TplProps } from "./PublicTemplates";
 import { LANGS, Lang, tr, formatDateLong, isRtl } from "@/lib/i18n";
+import floralArch from "@/assets/premium-floral-arch.jpg";
+import mediterraneanScene from "@/assets/premium-mediterranean.jpg";
+import candlelightScene from "@/assets/premium-candlelight.jpg";
+import floralCorner from "@/assets/premium-floral-corner.png";
 
 /**
  * Premium standalone templates — éditorial luxe.
@@ -103,7 +107,19 @@ function MusicBtn({ url, color, bg, lang }: { url?: string | null; color: string
 
 const programItems = (w: any) => (w.program_items || []) as Array<{ time?: string; title?: string; description?: string; location?: string }>;
 const galleryUrls = (p: TplProps) => (p.photos || []).slice(0, 9).map((x: any) => p.storageBase(x.url || x.path));
-const heroUrl = (w: any) => w.hero_image_url || w.cover_image_url || w.story_image_url || null;
+const heroUrl = (w: any, fallback?: string) => w.hero_image_url || w.cover_image_url || w.story_image_url || fallback || null;
+
+/** Floating watercolor corner ornament — top-left & bottom-right */
+function FloralOrnaments({ opacity = 0.9 }: { opacity?: number }) {
+  return (
+    <>
+      <img src={floralCorner} alt="" aria-hidden="true" loading="lazy"
+        style={{ position: "absolute", top: -20, left: -20, width: "min(280px, 38vw)", opacity, pointerEvents: "none", zIndex: 3, mixBlendMode: "multiply" }} />
+      <img src={floralCorner} alt="" aria-hidden="true" loading="lazy"
+        style={{ position: "absolute", bottom: -20, right: -20, width: "min(280px, 38vw)", opacity, pointerEvents: "none", zIndex: 3, transform: "rotate(180deg)", mixBlendMode: "multiply" }} />
+    </>
+  );
+}
 
 /* shared CSS injected once */
 function PremiumStyles() {
@@ -136,7 +152,7 @@ function Candlelight(props: TplProps) {
     bg: "#F5EFE5", cream: "#FAF6EE", ink: "#2A1A0E", gold: wedding.primary_color || "#B8935A",
     muted: "#8C7763", divider: "#E5D9C5", dark: "#1A0F08",
   };
-  const hero = heroUrl(wedding);
+  const hero = heroUrl(wedding, candlelightScene);
   const gallery = galleryUrls(props);
   const program = programItems(wedding);
   const rtl = isRtl(lang);
@@ -315,7 +331,7 @@ function Editorial(props: TplProps) {
     bg: "#FFFFFF", cream: "#F8F5F0", ink: "#1A1A1A", accent: wedding.primary_color || "#A89272",
     muted: "#8A8275", divider: "#E8E2D6",
   };
-  const hero = heroUrl(wedding);
+  const hero = heroUrl(wedding, floralArch);
   const gallery = galleryUrls(props);
   const program = programItems(wedding);
   const rtl = isRtl(lang);
@@ -325,8 +341,12 @@ function Editorial(props: TplProps) {
       <PremiumStyles />
 
       {/* HERO magazine — texte gauche, image droite plein hauteur */}
-      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", minHeight: "100svh" }}>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", padding: "clamp(3rem,6vw,6rem)", background: C.bg, animation: "premFadeUp 1.4s cubic-bezier(.16,1,.3,1) both" }}>
+      <section style={{ position: "relative", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", minHeight: "100svh" }}>
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "center", padding: "clamp(3rem,6vw,6rem)", background: C.bg, animation: "premFadeUp 1.4s cubic-bezier(.16,1,.3,1) both", overflow: "hidden" }}>
+          <img src={floralCorner} alt="" aria-hidden loading="lazy"
+            style={{ position: "absolute", top: -30, left: -30, width: "min(260px, 40vw)", opacity: 0.85, pointerEvents: "none", mixBlendMode: "multiply" }} />
+          <img src={floralCorner} alt="" aria-hidden loading="lazy"
+            style={{ position: "absolute", bottom: -30, right: -30, width: "min(220px, 35vw)", opacity: 0.7, pointerEvents: "none", transform: "rotate(180deg)", mixBlendMode: "multiply" }} />
           <p style={{ fontSize: "0.65rem", letterSpacing: "0.5em", textTransform: "uppercase", color: C.accent, fontWeight: 400, marginBottom: "2.5rem" }}>
             {tr("saveTheDate", lang)} · {formatDateLong(wedding.wedding_date, lang)}
           </p>
@@ -478,7 +498,7 @@ function Mediterranean(props: TplProps) {
     bg: "#FAF7F4", blush: "#F0DDD5", ink: "#1E1E1E", primary: wedding.primary_color || "#C4866A",
     muted: "#9A8F88", card: "#FFFFFF", divider: "#EAE3DD", accent: "#8B5E52",
   };
-  const hero = heroUrl(wedding);
+  const hero = heroUrl(wedding, mediterraneanScene);
   const gallery = galleryUrls(props);
   const program = programItems(wedding);
   const rtl = isRtl(lang);

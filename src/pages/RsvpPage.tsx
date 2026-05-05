@@ -124,10 +124,15 @@ const RsvpPage = () => {
         rsvp_answers: form.answers,
       };
 
-      const { error } = existingId
-        ? await supabase.from("guests").update(payload).eq("id", existingId)
-        : await supabase.from("guests").insert({ wedding_id: wedding.id, ...payload });
-      if (error) throw error;
+      let savedId = existingId;
+      if (existingId) {
+        const { error } = await supabase.from("guests").update(payload).eq("id", existingId);
+        if (error) throw error;
+      } else {
+        const { data: inserted, error } = await supabase.from("guests").insert({ wedding_id: wedding.id, ...payload }).select("id").single();
+        if (error) throw error;
+        savedId = inserted?.id || null;
+      }
 
       // Fire confirmation email (best-effort)
       supabase.functions.invoke("send-rsvp-confirmation", {

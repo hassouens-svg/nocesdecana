@@ -1057,6 +1057,12 @@ function HeroNoir({ wedding, accent, headingFont, primary, countdown, bodyFont }
 export function PublicTemplate(props: TplProps) {
   const { wedding } = props;
   const { tpl, headingFont, bodyFont } = useFonts(wedding);
+  // Standalone premium templates render their own complete layout
+  if (tpl.standalone) {
+    // lazy import-style local require to avoid circular deps
+    const { PremiumStandalone } = require("./PremiumStandalone");
+    return <PremiumStandalone {...props} />;
+  }
   // The user's chosen primary color drives EVERYTHING (buttons, gradients, accents, dividers).
   // The template only provides the fallback when the couple hasn't picked anything custom.
   const primary = wedding.primary_color || tpl.palette.primary;

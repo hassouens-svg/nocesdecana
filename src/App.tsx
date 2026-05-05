@@ -15,6 +15,7 @@ import InvitePage from "./pages/InvitePage";
 import PhotoUpload from "./pages/PhotoUpload";
 import TeamMemberPage from "./pages/TeamMemberPage";
 import NotFound from "./pages/NotFound";
+import Unsubscribe from "./pages/Unsubscribe";
 import DashboardHome from "./pages/dashboard/Home";
 import Guests from "./pages/dashboard/Guests";
 import Tasks from "./pages/dashboard/Tasks";
@@ -74,6 +75,7 @@ const App = () => (
           <Route path="/admin/config" element={<AdminConfig />} />
           <Route path="/invite/:token" element={<InvitePage />} />
           <Route path="/equipe/:token" element={<TeamMemberPage />} />
+          <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route path="/:slug" element={<WeddingPage />} />
           <Route path="/:slug/rsvp" element={<RsvpPage />} />
           <Route path="/:slug/rsvp/confirmation" element={<RsvpConfirmation />} />

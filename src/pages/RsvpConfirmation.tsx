@@ -30,8 +30,8 @@ const RsvpConfirmation = () => {
       if (guestId) {
         const { data: g } = await supabase.from("guests").select("*").eq("id", guestId).maybeSingle();
         setGuest(g);
-        if (g?.access_token) {
-          const url = `${window.location.origin}/invite/${g.access_token}`;
+        if (g && w?.checkin_token) {
+          const url = `${window.location.origin}/checkin/${w.checkin_token}?g=${g.id}`;
           setQrImg(await generateQrDataUrl(url));
         }
       }
@@ -39,9 +39,9 @@ const RsvpConfirmation = () => {
   }, [slug, guestId]);
 
   const qrTargetUrl = useMemo(() => {
-    if (!guest?.access_token) return "";
-    return `${window.location.origin}/invite/${guest.access_token}`;
-  }, [guest]);
+    if (!guest || !wedding?.checkin_token) return "";
+    return `${window.location.origin}/checkin/${wedding.checkin_token}?g=${guest.id}`;
+  }, [guest, wedding]);
 
   const handleDownload = async () => {
     if (!wedding || !guest) return;

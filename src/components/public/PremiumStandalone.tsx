@@ -341,8 +341,12 @@ function Editorial(props: TplProps) {
       <PremiumStyles />
 
       {/* HERO magazine — texte gauche, image droite plein hauteur */}
-      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", minHeight: "100svh" }}>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", padding: "clamp(3rem,6vw,6rem)", background: C.bg, animation: "premFadeUp 1.4s cubic-bezier(.16,1,.3,1) both" }}>
+      <section style={{ position: "relative", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", minHeight: "100svh" }}>
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "center", padding: "clamp(3rem,6vw,6rem)", background: C.bg, animation: "premFadeUp 1.4s cubic-bezier(.16,1,.3,1) both", overflow: "hidden" }}>
+          <img src={floralCorner} alt="" aria-hidden loading="lazy"
+            style={{ position: "absolute", top: -30, left: -30, width: "min(260px, 40vw)", opacity: 0.85, pointerEvents: "none", mixBlendMode: "multiply" }} />
+          <img src={floralCorner} alt="" aria-hidden loading="lazy"
+            style={{ position: "absolute", bottom: -30, right: -30, width: "min(220px, 35vw)", opacity: 0.7, pointerEvents: "none", transform: "rotate(180deg)", mixBlendMode: "multiply" }} />
           <p style={{ fontSize: "0.65rem", letterSpacing: "0.5em", textTransform: "uppercase", color: C.accent, fontWeight: 400, marginBottom: "2.5rem" }}>
             {tr("saveTheDate", lang)} · {formatDateLong(wedding.wedding_date, lang)}
           </p>

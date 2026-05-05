@@ -130,7 +130,19 @@ export default function Tasks() {
       { m: 0, title: "Briefing final prestataires", pole: "Logistique & Administratif", priority: "high" },
     ];
 
-    const inserts = tpl.map(t => ({
+    // 2bis. Relink existing tasks (no pole) by category/title to the matching pole
+    const existingTitles = new Set(tasks.map((t: any) => t.title.toLowerCase()));
+    const toRelink = tasks.filter((t: any) => !t.pole_id && (poleByName[t.category] || poleByName[t.pole_name] || tpl.find(x => x.title === t.title)));
+    for (const t of toRelink) {
+      const tplItem = tpl.find(x => x.title === t.title);
+      const poleName = tplItem?.pole || t.category;
+      const pid = poleByName[poleName];
+      if (pid) await supabase.from("tasks").update({ pole_id: pid, category: poleName }).eq("id", t.id);
+    }
+
+    // 3. Insert only tasks that don't already exist (by title)
+    const newTasks = tpl.filter(t => !existingTitles.has(t.title.toLowerCase()));
+    const inserts = newTasks.map(t => ({
       wedding_id: wedding.id,
       title: t.title,
       category: t.pole,
@@ -141,8 +153,8 @@ export default function Tasks() {
       start_date: format(addMonths(d, -(t.m + 1)), "yyyy-MM-dd"),
       progress: 0,
     }));
-    await supabase.from("tasks").insert(inserts);
-    toast.success(`${newPoles.length} pôles + ${inserts.length} tâches ajoutés`);
+    if (inserts.length) await supabase.from("tasks").insert(inserts);
+    toast.success(`${newPoles.length} pôles ajoutés · ${inserts.length} nouvelles tâches · ${toRelink.length} tâches reliées`);
     load();
   };
 

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { TplProps } from "./PublicTemplates";
 import { LANGS, Lang, tr, formatDateLong, isRtl } from "@/lib/i18n";
+import floralArch from "@/assets/premium-floral-arch.jpg";
+import mediterraneanScene from "@/assets/premium-mediterranean.jpg";
+import candlelightScene from "@/assets/premium-candlelight.jpg";
+import floralCorner from "@/assets/premium-floral-corner.png";
 
 /**
  * Premium standalone templates — éditorial luxe.

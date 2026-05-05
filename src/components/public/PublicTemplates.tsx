@@ -5,6 +5,7 @@ import { Countdown } from "@/components/Countdown";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { getTemplate } from "@/lib/templates";
+import { PremiumStandalone } from "./PremiumStandalone";
 
 /**
  * One props shape, ten very different visual implementations.

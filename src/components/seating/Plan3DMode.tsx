@@ -192,8 +192,9 @@ export default function Plan3DMode({ wedding, refreshWedding }: Plan3DModeProps)
   return (
     <div className="grid lg:grid-cols-[1fr_320px] gap-4 h-[calc(100vh-14rem)]">
       {/* ----- Canvas 3D ----- */}
-      <div className="relative bg-soft-black border border-border overflow-hidden">
+      <div ref={canvasContainerRef} className="relative bg-soft-black border border-border overflow-hidden">
         <Canvas
+          gl={{ preserveDrawingBuffer: true }}
           shadows
           camera={{ position: [room.width_m * 0.7, room.height_m * 1.5, room.length_m * 0.7], fov: 50 }}
           dpr={[1, 1.5]}

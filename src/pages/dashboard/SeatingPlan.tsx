@@ -1,19 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+const Plan3DMode = lazy(() => import("@/components/seating/Plan3DMode"));
+
 /**
- * Plan de table — version "affectation".
- * - Panneau gauche : tous les invités, filtrables (répondu/pas répondu/non assignés/tous).
- * - Panneau droit  : tables numérotées avec capacité max optionnelle.
- * - Drag & drop d'un invité vers une table. Blocage si capacité atteinte.
- * - Bouton "Auto-assigner les confirmés" : remplit séquentiellement les tables.
+ * Plan de table — 2 modes : Liste (drag-drop classique) et 3D (vue immersive).
  */
 export default function SeatingPlan() {
-  const { wedding } = useWedding();
+  const { wedding, refresh: refreshWedding } = useWedding();
+  const [mode, setMode] = useState<"list" | "3d">("list");
   const [tables, setTables] = useState<any[]>([]);
   const [guests, setGuests] = useState<any[]>([]);
   const [draggedGuest, setDraggedGuest] = useState<string | null>(null);

@@ -85,7 +85,7 @@ export default function Plan3DMode({ wedding, refreshWedding }: Plan3DModeProps)
         style: ai.style,
         photos: urls.map((url, i) => ({ url, wall: walls[i] || "front" })),
       };
-      await supabase.from("weddings").update({ room_3d_config: newConfig }).eq("id", wedding.id);
+      await supabase.from("weddings").update({ room_3d_config: newConfig as any }).eq("id", wedding.id);
       refreshWedding();
       toast.success("Salle 3D générée !");
     } catch (e: any) {

@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { TextureLoader } from "three";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, Upload, Trash2, Plus, RotateCw, Move, Maximize2, Eye, X, Search, Wand2, Camera } from "lucide-react";
+import { Loader2, Upload, Trash2, Plus, RotateCw, Move, Maximize2, Eye, X, Search, Wand2, Camera, Printer } from "lucide-react";
 
 interface Plan3DModeProps {
   wedding: any;

@@ -241,7 +241,7 @@ export default function Plan3DMode({ wedding, refreshWedding }: Plan3DModeProps)
             onSeatClear={(s) => clearSeat(selectedTable.id, s)}
           />
         ) : (
-          <RoomPanel room={room} onUpdate={updateRoom} onReupload={handlePhotoUpload} analyzing={analyzing} stats={{ tables: tables.length, assigned: guests.filter(g => g.seat_number_3d).length }} />
+          <RoomPanel room={room} onUpdate={updateRoom} onRegenerate={generateRoom} analyzing={analyzing} stats={{ tables: tables.length, assigned: guests.filter(g => g.seat_number_3d).length }} />
         )}
       </aside>
 

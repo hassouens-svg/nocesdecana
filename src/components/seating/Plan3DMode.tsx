@@ -41,6 +41,37 @@ export default function Plan3DMode({ wedding, refreshWedding }: Plan3DModeProps)
   const [transformMode, setTransformMode] = useState<"translate" | "rotate">("translate");
   const [analyzing, setAnalyzing] = useState(false);
   const [seatModal, setSeatModal] = useState<{ tableId: string; seat: number } | null>(null);
+  const canvasContainerRef = useRef<HTMLDivElement>(null);
+
+  const exportPrint = () => {
+    const canvas = canvasContainerRef.current?.querySelector("canvas") as HTMLCanvasElement | null;
+    if (!canvas) { toast.error("Canvas 3D introuvable"); return; }
+    // Forcer un rendu frais avant capture
+    const dataUrl = canvas.toDataURL("image/png");
+    const w = window.open("", "_blank");
+    if (!w) { toast.error("Autorise les pop-ups pour imprimer"); return; }
+    const tablesList = tables.map(t => {
+      const occ = guests.filter(g => g.table_id === t.id);
+      return `<div style="margin-bottom:10px"><strong>${t.name}</strong> — ${occ.length}/${t.capacity || 8} sièges<br/><small>${occ.map(g => `${g.first_name} ${g.last_name || ""}`).join(", ") || "—"}</small></div>`;
+    }).join("");
+    w.document.write(`<!doctype html><html><head><title>Plan 3D — ${wedding.couple_name_1 || "Plan de table"}</title>
+      <style>
+        body{font-family:Georgia,serif;color:#1a1a1a;padding:24px;max-width:900px;margin:auto}
+        h1{font-size:22px;margin:0 0 16px;border-bottom:2px solid #C9A96E;padding-bottom:8px}
+        h2{font-size:14px;text-transform:uppercase;letter-spacing:2px;color:#888;margin:24px 0 8px}
+        img{width:100%;height:auto;border:1px solid #ddd}
+        .list{font-size:12px;line-height:1.5;column-count:2;column-gap:24px}
+        @media print{button{display:none}}
+      </style></head><body>
+      <button onclick="window.print()" style="float:right;padding:8px 16px;background:#1a1a1a;color:#fff;border:0;cursor:pointer">🖨 Imprimer / PDF</button>
+      <h1>Plan de table 3D</h1>
+      <img src="${dataUrl}" alt="Plan 3D" />
+      <h2>Tables (${tables.length})</h2>
+      <div class="list">${tablesList || "<em>Aucune table</em>"}</div>
+      <script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script>
+      </body></html>`);
+    w.document.close();
+  };
 
   const load = async () => {
     if (!wedding) return;

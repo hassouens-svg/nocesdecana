@@ -391,28 +391,23 @@ function Table3D({ table, guests, selected, onSelect, onSeatClick, onTransform, 
           {table.name}
         </div>
       </Html>
-      {/* Chaises */}
+      {/* Marqueurs de sièges (plats, discrets) */}
       {seats.map((s) => {
         const occupant = guests.find((g: any) => g.seat_number_3d === s.num);
         return (
-          <group key={s.num} position={[s.x, 0, s.z]} rotation={[0, s.angle, 0]}>
+          <group key={s.num} position={[s.x, 0, s.z]}>
+            {/* Petit disque au sol cliquable */}
             <mesh
-              position={[0, 0.45, 0]}
-              castShadow
+              position={[0, 0.02, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
               onClick={(e) => { e.stopPropagation(); onSelect(); onSeatClick(s.num); }}
             >
-              <boxGeometry args={[0.4, 0.05, 0.4]} />
-              <meshStandardMaterial color={occupant ? "#7A8B6A" : "#A89578"} />
+              <circleGeometry args={[0.18, 16]} />
+              <meshBasicMaterial color={occupant ? "#7A8B6A" : "#C9A96E"} transparent opacity={0.85} />
             </mesh>
-            {/* Dossier */}
-            <mesh position={[0, 0.7, -0.18]}>
-              <boxGeometry args={[0.4, 0.5, 0.05]} />
-              <meshStandardMaterial color={occupant ? "#7A8B6A" : "#A89578"} />
-            </mesh>
-            {/* Numéro de siège */}
-            <Html position={[0, 1.1, 0]} center distanceFactor={8} occlude={false}>
-              <div className={`px-1.5 py-0.5 text-[9px] font-bold pointer-events-none whitespace-nowrap ${occupant ? "bg-green-700 text-white" : "bg-card border border-border"}`}>
-                {s.num}{occupant && ` · ${occupant.first_name}`}
+            <Html position={[0, 0.05, 0]} center distanceFactor={9} occlude={false}>
+              <div className={`px-1 text-[9px] font-bold pointer-events-none whitespace-nowrap leading-tight ${occupant ? "text-white" : "text-soft-black"}`}>
+                {s.num}
               </div>
             </Html>
           </group>

@@ -514,7 +514,8 @@ function TablePanel({ table, guests, onUpdate, onDelete, onClose, onSeatClick, o
 /* ============================================================
    Panneau latéral : édition salle (par défaut)
    ============================================================ */
-function RoomPanel({ room, onUpdate, onReupload, analyzing, stats }: any) {
+function RoomPanel({ room, onUpdate, onRegenerate, analyzing, stats }: any) {
+  const [editPhotos, setEditPhotos] = useState(false);
   return (
     <div className="p-4 space-y-4">
       <h3 className="display text-lg">Salle de réception</h3>
@@ -542,29 +543,163 @@ function RoomPanel({ room, onUpdate, onReupload, analyzing, stats }: any) {
       {room.photos?.length > 0 && (
         <div>
           <label className="text-[10px] uppercase tracking-widest text-foreground/60">Photos sur les murs ({room.photos.length})</label>
-          <div className="grid grid-cols-3 gap-1 mt-1">
+          <div className="grid grid-cols-2 gap-2 mt-1">
             {room.photos.map((p: any, i: number) => (
               <div key={i} className="aspect-square bg-secondary/40 overflow-hidden relative">
                 <img src={p.url} alt="" className="w-full h-full object-cover" />
-                <span className="absolute bottom-0 left-0 right-0 bg-soft-black/70 text-ivory text-[8px] px-1 py-0.5 text-center uppercase">{p.wall}</span>
+                <select
+                  value={p.wall}
+                  onChange={(e) => {
+                    const next = [...room.photos];
+                    next[i] = { ...p, wall: e.target.value };
+                    onUpdate({ photos: next });
+                  }}
+                  className="absolute bottom-0 left-0 right-0 bg-soft-black/80 text-ivory text-[10px] px-1 py-0.5 border-0 outline-none"
+                >
+                  <option value="front">Avant</option>
+                  <option value="back">Arrière</option>
+                  <option value="left">Gauche</option>
+                  <option value="right">Droite</option>
+                </select>
+                <button
+                  onClick={() => onUpdate({ photos: room.photos.filter((_: any, x: number) => x !== i) })}
+                  className="absolute top-1 right-1 bg-destructive text-white p-0.5 hover:bg-destructive/80"
+                  title="Retirer">
+                  <X className="w-3 h-3" />
+                </button>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      <label className={`block text-center py-2 border border-dashed border-gold-dark text-gold-dark text-xs cursor-pointer hover:bg-gold-dark/5 ${analyzing ? "opacity-50 pointer-events-none" : ""}`}>
-        {analyzing ? <Loader2 className="w-3 h-3 animate-spin inline mr-1" /> : <Wand2 className="w-3 h-3 inline mr-1" />}
-        {analyzing ? "Analyse…" : "Re-générer depuis photos"}
-        <input type="file" accept="image/*" multiple className="hidden" onChange={e => onReupload(e.target.files)} />
-      </label>
+      <button onClick={() => setEditPhotos(true)}
+        className={`w-full py-2 border border-dashed border-gold-dark text-gold-dark text-xs hover:bg-gold-dark/5 flex items-center justify-center gap-1 ${analyzing ? "opacity-50 pointer-events-none" : ""}`}>
+        {analyzing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Camera className="w-3 h-3" />}
+        {analyzing ? "Génération…" : "Re-configurer dimensions & photos"}
+      </button>
+
+      {editPhotos && (
+        <div className="fixed inset-0 z-50 bg-soft-black/70 flex items-center justify-center p-4 overflow-y-auto" onClick={() => setEditPhotos(false)}>
+          <div className="bg-background max-w-3xl w-full max-h-[95vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <SetupForm
+              initial={room}
+              analyzing={analyzing}
+              onGenerate={async (dims, photos) => { await onRegenerate(dims, photos); setEditPhotos(false); }}
+              onSkip={() => setEditPhotos(false)}
+              isModal
+            />
+          </div>
+        </div>
+      )}
 
       <p className="text-[10px] text-foreground/50 leading-relaxed">
-        Sélectionne une table dans la 3D pour l'éditer. Utilise les outils <Move className="w-3 h-3 inline" /> et <RotateCw className="w-3 h-3 inline" /> en haut du canvas pour la déplacer ou la pivoter.
+        Sélectionne une table dans la 3D pour l'éditer. Outils <Move className="w-3 h-3 inline" /> / <RotateCw className="w-3 h-3 inline" /> en haut du canvas pour déplacer/pivoter.
       </p>
     </div>
   );
 }
+
+/* ============================================================
+   Formulaire de configuration : dimensions + photos par mur
+   ============================================================ */
+function SetupForm({ onGenerate, analyzing, onSkip, initial, isModal }: any) {
+  const [width, setWidth] = useState(initial?.width_m || 12);
+  const [length, setLength] = useState(initial?.length_m || 16);
+  const [height, setHeight] = useState(initial?.height_m || 4);
+  const [photos, setPhotos] = useState<{ wall: "front"|"back"|"left"|"right"; file?: File; url?: string; preview?: string }[]>(
+    () => {
+      const base: any[] = [
+        { wall: "front" }, { wall: "back" }, { wall: "left" }, { wall: "right" },
+      ];
+      if (initial?.photos) {
+        initial.photos.forEach((p: any) => {
+          const slot = base.find((b) => b.wall === p.wall);
+          if (slot) { slot.url = p.url; slot.preview = p.url; }
+        });
+      }
+      return base;
+    }
+  );
+
+  const setPhoto = (idx: number, file: File | null) => {
+    const next = [...photos];
+    if (!file) { next[idx] = { wall: next[idx].wall }; }
+    else { next[idx] = { wall: next[idx].wall, file, preview: URL.createObjectURL(file) }; }
+    setPhotos(next);
+  };
+
+  const wallLabels: Record<string, string> = { front: "Mur avant (entrée)", back: "Mur arrière (fond)", left: "Mur gauche", right: "Mur droit" };
+
+  const submit = () => {
+    const used = photos.filter(p => p.file || p.url);
+    onGenerate({ width_m: width, length_m: length, height_m: height }, used);
+  };
+
+  return (
+    <div className={`${isModal ? "" : "max-w-3xl mx-auto"} bg-card border border-border p-6 md:p-8 space-y-6`}>
+      <div className="text-center">
+        <Camera className="w-10 h-10 mx-auto text-gold-dark mb-3" />
+        <h3 className="display text-2xl mb-1">Configure ta salle de réception</h3>
+        <p className="text-xs text-foreground/60 max-w-lg mx-auto">
+          Saisis les <strong>dimensions exactes</strong> de ta salle, puis assigne tes photos à chaque mur. La 3D reproduit ta salle aux bonnes proportions, avec tes vraies photos collées sur les murs correspondants.
+        </p>
+      </div>
+
+      <div className="bg-gold-soft/20 border border-gold-dark/30 p-3 text-[11px] text-foreground/70 leading-relaxed">
+        <strong>À savoir :</strong> la 3D ne peut pas reproduire à l'identique ta salle (ça demanderait un scan 3D pro type Matterport). En revanche, avec les <strong>bonnes dimensions</strong> + <strong>tes photos sur chaque mur</strong>, tu obtiens un espace fidèle où placer tes tables avec un vrai sens des proportions.
+      </div>
+
+      <div>
+        <h4 className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Dimensions de la salle</h4>
+        <div className="grid grid-cols-3 gap-3">
+          <NumberInput label="Largeur (m)" value={width} step={0.5} min={3} max={50} onChange={setWidth} />
+          <NumberInput label="Longueur (m)" value={length} step={0.5} min={3} max={50} onChange={setLength} />
+          <NumberInput label="Hauteur (m)" value={height} step={0.5} min={2} max={10} onChange={setHeight} />
+        </div>
+      </div>
+
+      <div>
+        <h4 className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Photos par mur (facultatif)</h4>
+        <div className="grid grid-cols-2 gap-3">
+          {photos.map((p, i) => (
+            <div key={p.wall} className="border border-border p-2">
+              <div className="text-[10px] uppercase tracking-widest text-foreground/60 mb-1">{wallLabels[p.wall]}</div>
+              {p.preview ? (
+                <div className="relative aspect-video bg-secondary/40 overflow-hidden">
+                  <img src={p.preview} alt="" className="w-full h-full object-cover" />
+                  <button onClick={() => setPhoto(i, null)}
+                    className="absolute top-1 right-1 bg-destructive text-white p-1 hover:bg-destructive/80">
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ) : (
+                <label className="block aspect-video border border-dashed border-border bg-secondary/20 hover:bg-secondary/40 cursor-pointer flex items-center justify-center text-[10px] text-foreground/50">
+                  <Upload className="w-3 h-3 mr-1" /> Choisir
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => setPhoto(i, e.target.files?.[0] || null)} />
+                </label>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-2 pt-2">
+        <button
+          onClick={submit}
+          disabled={analyzing}
+          className="flex-1 py-3 bg-soft-black text-ivory text-sm flex items-center justify-center gap-2 disabled:opacity-50">
+          {analyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
+          {analyzing ? "Génération…" : "Générer ma salle 3D"}
+        </button>
+        <button onClick={onSkip} className="px-4 py-3 border border-border text-sm hover:bg-secondary">
+          {isModal ? "Annuler" : "Salle vide"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 
 /* ============================================================
    Modal d'affectation d'invité à un siège

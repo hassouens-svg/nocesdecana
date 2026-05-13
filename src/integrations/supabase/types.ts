@@ -409,6 +409,7 @@ export type Database = {
           rsvp_answers: Json | null
           rsvp_status: string | null
           seat_number: number | null
+          seat_number_3d: number | null
           side: string | null
           starter_choice: string | null
           table_id: string | null
@@ -436,6 +437,7 @@ export type Database = {
           rsvp_answers?: Json | null
           rsvp_status?: string | null
           seat_number?: number | null
+          seat_number_3d?: number | null
           side?: string | null
           starter_choice?: string | null
           table_id?: string | null
@@ -463,6 +465,7 @@ export type Database = {
           rsvp_answers?: Json | null
           rsvp_status?: string | null
           seat_number?: number | null
+          seat_number_3d?: number | null
           side?: string | null
           starter_choice?: string | null
           table_id?: string | null
@@ -591,36 +594,51 @@ export type Database = {
           chair_count: number | null
           created_at: string
           id: string
+          length: number
           name: string
+          position_3d: Json
           position_x: number | null
           position_y: number | null
+          radius: number
           rotation: number
+          rotation_3d: number
           shape: string
           wedding_id: string
+          width: number
         }
         Insert: {
           capacity?: number
           chair_count?: number | null
           created_at?: string
           id?: string
+          length?: number
           name: string
+          position_3d?: Json
           position_x?: number | null
           position_y?: number | null
+          radius?: number
           rotation?: number
+          rotation_3d?: number
           shape?: string
           wedding_id: string
+          width?: number
         }
         Update: {
           capacity?: number
           chair_count?: number | null
           created_at?: string
           id?: string
+          length?: number
           name?: string
+          position_3d?: Json
           position_x?: number | null
           position_y?: number | null
+          radius?: number
           rotation?: number
+          rotation_3d?: number
           shape?: string
           wedding_id?: string
+          width?: number
         }
         Relationships: []
       }
@@ -947,6 +965,7 @@ export type Database = {
           reception_image_url: string | null
           reception_location: string | null
           reception_time: string | null
+          room_3d_config: Json
           room_canvas: Json
           room_length: number | null
           room_shape: string | null
@@ -1002,6 +1021,7 @@ export type Database = {
           reception_image_url?: string | null
           reception_location?: string | null
           reception_time?: string | null
+          room_3d_config?: Json
           room_canvas?: Json
           room_length?: number | null
           room_shape?: string | null
@@ -1057,6 +1077,7 @@ export type Database = {
           reception_image_url?: string | null
           reception_location?: string | null
           reception_time?: string | null
+          room_3d_config?: Json
           room_canvas?: Json
           room_length?: number | null
           room_shape?: string | null

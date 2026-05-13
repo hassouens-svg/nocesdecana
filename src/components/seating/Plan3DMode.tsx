@@ -97,7 +97,7 @@ export default function Plan3DMode({ wedding, refreshWedding }: Plan3DModeProps)
 
   const updateRoom = async (patch: Partial<RoomConfig>) => {
     const next = { ...room, ...patch };
-    await supabase.from("weddings").update({ room_3d_config: next }).eq("id", wedding.id);
+    await supabase.from("weddings").update({ room_3d_config: next as any }).eq("id", wedding.id);
     refreshWedding();
   };
 

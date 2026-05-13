@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { TextureLoader } from "three";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, Upload, Trash2, Plus, RotateCw, Move, Maximize2, Eye, X, Search, Wand2, Camera } from "lucide-react";
+import { Loader2, Upload, Trash2, Plus, RotateCw, Move, Maximize2, Eye, X, Search, Wand2, Camera, Printer } from "lucide-react";
 
 interface Plan3DModeProps {
   wedding: any;
@@ -41,6 +41,37 @@ export default function Plan3DMode({ wedding, refreshWedding }: Plan3DModeProps)
   const [transformMode, setTransformMode] = useState<"translate" | "rotate">("translate");
   const [analyzing, setAnalyzing] = useState(false);
   const [seatModal, setSeatModal] = useState<{ tableId: string; seat: number } | null>(null);
+  const canvasContainerRef = useRef<HTMLDivElement>(null);
+
+  const exportPrint = () => {
+    const canvas = canvasContainerRef.current?.querySelector("canvas") as HTMLCanvasElement | null;
+    if (!canvas) { toast.error("Canvas 3D introuvable"); return; }
+    // Forcer un rendu frais avant capture
+    const dataUrl = canvas.toDataURL("image/png");
+    const w = window.open("", "_blank");
+    if (!w) { toast.error("Autorise les pop-ups pour imprimer"); return; }
+    const tablesList = tables.map(t => {
+      const occ = guests.filter(g => g.table_id === t.id);
+      return `<div style="margin-bottom:10px"><strong>${t.name}</strong> — ${occ.length}/${t.capacity || 8} sièges<br/><small>${occ.map(g => `${g.first_name} ${g.last_name || ""}`).join(", ") || "—"}</small></div>`;
+    }).join("");
+    w.document.write(`<!doctype html><html><head><title>Plan 3D — ${wedding.couple_name_1 || "Plan de table"}</title>
+      <style>
+        body{font-family:Georgia,serif;color:#1a1a1a;padding:24px;max-width:900px;margin:auto}
+        h1{font-size:22px;margin:0 0 16px;border-bottom:2px solid #C9A96E;padding-bottom:8px}
+        h2{font-size:14px;text-transform:uppercase;letter-spacing:2px;color:#888;margin:24px 0 8px}
+        img{width:100%;height:auto;border:1px solid #ddd}
+        .list{font-size:12px;line-height:1.5;column-count:2;column-gap:24px}
+        @media print{button{display:none}}
+      </style></head><body>
+      <button onclick="window.print()" style="float:right;padding:8px 16px;background:#1a1a1a;color:#fff;border:0;cursor:pointer">🖨 Imprimer / PDF</button>
+      <h1>Plan de table 3D</h1>
+      <img src="${dataUrl}" alt="Plan 3D" />
+      <h2>Tables (${tables.length})</h2>
+      <div class="list">${tablesList || "<em>Aucune table</em>"}</div>
+      <script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script>
+      </body></html>`);
+    w.document.close();
+  };
 
   const load = async () => {
     if (!wedding) return;
@@ -161,8 +192,9 @@ export default function Plan3DMode({ wedding, refreshWedding }: Plan3DModeProps)
   return (
     <div className="grid lg:grid-cols-[1fr_320px] gap-4 h-[calc(100vh-14rem)]">
       {/* ----- Canvas 3D ----- */}
-      <div className="relative bg-soft-black border border-border overflow-hidden">
+      <div ref={canvasContainerRef} className="relative bg-soft-black border border-border overflow-hidden">
         <Canvas
+          gl={{ preserveDrawingBuffer: true }}
           shadows
           camera={{ position: [room.width_m * 0.7, room.height_m * 1.5, room.length_m * 0.7], fov: 50 }}
           dpr={[1, 1.5]}
@@ -222,6 +254,13 @@ export default function Plan3DMode({ wedding, refreshWedding }: Plan3DModeProps)
             </div>
           )}
         </div>
+
+        {/* Bouton imprimer / PDF */}
+        <button onClick={exportPrint}
+          className="absolute top-3 right-3 bg-card/90 backdrop-blur border border-border px-3 py-2 text-xs hover:bg-secondary flex items-center gap-1.5"
+          title="Imprimer ou exporter en PDF">
+          <Printer className="w-3.5 h-3.5" /> Imprimer / PDF
+        </button>
 
         <div className="absolute bottom-3 left-3 bg-card/90 backdrop-blur border border-border px-3 py-2 text-[10px] text-foreground/70">
           Clic-gauche : orbite · Clic-droit : pan · Molette : zoom · Clic table : sélectionner
@@ -385,34 +424,30 @@ function Table3D({ table, guests, selected, onSelect, onSeatClick, onTransform, 
         <cylinderGeometry args={[0.1, 0.15, 0.75, 8]} />
         <meshStandardMaterial color="#5C4530" />
       </mesh>
-      {/* Étiquette nom de table */}
+      {/* Étiquette nom + nb chaises */}
       <Html position={[0, 1, 0]} center distanceFactor={10} occlude={false}>
-        <div className={`px-2 py-0.5 text-[10px] font-medium pointer-events-none whitespace-nowrap ${selected ? "bg-gold-dark text-ivory" : "bg-card border border-border"}`}>
-          {table.name}
+        <div className={`px-2 py-0.5 text-[10px] font-medium pointer-events-none whitespace-nowrap text-center ${selected ? "bg-gold-dark text-ivory" : "bg-card border border-border"}`}>
+          <div>{table.name}</div>
+          <div className="text-[8px] opacity-70">{cap} chaises</div>
         </div>
       </Html>
-      {/* Chaises */}
+      {/* Marqueurs de sièges (plats, discrets) */}
       {seats.map((s) => {
         const occupant = guests.find((g: any) => g.seat_number_3d === s.num);
         return (
-          <group key={s.num} position={[s.x, 0, s.z]} rotation={[0, s.angle, 0]}>
+          <group key={s.num} position={[s.x, 0, s.z]}>
+            {/* Petit disque au sol cliquable */}
             <mesh
-              position={[0, 0.45, 0]}
-              castShadow
+              position={[0, 0.02, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
               onClick={(e) => { e.stopPropagation(); onSelect(); onSeatClick(s.num); }}
             >
-              <boxGeometry args={[0.4, 0.05, 0.4]} />
-              <meshStandardMaterial color={occupant ? "#7A8B6A" : "#A89578"} />
+              <circleGeometry args={[0.18, 16]} />
+              <meshBasicMaterial color={occupant ? "#7A8B6A" : "#C9A96E"} transparent opacity={0.85} />
             </mesh>
-            {/* Dossier */}
-            <mesh position={[0, 0.7, -0.18]}>
-              <boxGeometry args={[0.4, 0.5, 0.05]} />
-              <meshStandardMaterial color={occupant ? "#7A8B6A" : "#A89578"} />
-            </mesh>
-            {/* Numéro de siège */}
-            <Html position={[0, 1.1, 0]} center distanceFactor={8} occlude={false}>
-              <div className={`px-1.5 py-0.5 text-[9px] font-bold pointer-events-none whitespace-nowrap ${occupant ? "bg-green-700 text-white" : "bg-card border border-border"}`}>
-                {s.num}{occupant && ` · ${occupant.first_name}`}
+            <Html position={[0, 0.05, 0]} center distanceFactor={9} occlude={false}>
+              <div className={`px-1 text-[9px] font-bold pointer-events-none whitespace-nowrap leading-tight ${occupant ? "text-white" : "text-soft-black"}`}>
+                {s.num}
               </div>
             </Html>
           </group>
@@ -607,32 +642,24 @@ function SetupForm({ onGenerate, analyzing, onSkip, initial, isModal }: any) {
   const [width, setWidth] = useState(initial?.width_m || 12);
   const [length, setLength] = useState(initial?.length_m || 16);
   const [height, setHeight] = useState(initial?.height_m || 4);
-  const [photos, setPhotos] = useState<{ wall: "front"|"back"|"left"|"right"; file?: File; url?: string; preview?: string }[]>(
-    () => {
-      const base: any[] = [
-        { wall: "front" }, { wall: "back" }, { wall: "left" }, { wall: "right" },
-      ];
-      if (initial?.photos) {
-        initial.photos.forEach((p: any) => {
-          const slot = base.find((b) => b.wall === p.wall);
-          if (slot) { slot.url = p.url; slot.preview = p.url; }
-        });
-      }
-      return base;
-    }
+  const [photos, setPhotos] = useState<{ file?: File; url?: string; preview?: string }[]>(
+    () => (initial?.photos || []).map((p: any) => ({ url: p.url, preview: p.url }))
   );
 
-  const setPhoto = (idx: number, file: File | null) => {
+  const addPhotos = (files: FileList | null) => {
+    if (!files) return;
     const next = [...photos];
-    if (!file) { next[idx] = { wall: next[idx].wall }; }
-    else { next[idx] = { wall: next[idx].wall, file, preview: URL.createObjectURL(file) }; }
+    Array.from(files).forEach(f => next.push({ file: f, preview: URL.createObjectURL(f) }));
     setPhotos(next);
   };
-
-  const wallLabels: Record<string, string> = { front: "Mur avant (entrée)", back: "Mur arrière (fond)", left: "Mur gauche", right: "Mur droit" };
+  const removePhoto = (i: number) => setPhotos(photos.filter((_, x) => x !== i));
 
   const submit = () => {
-    const used = photos.filter(p => p.file || p.url);
+    // Réparti auto sur les 4 murs (front, back, left, right en boucle)
+    const walls: ("front"|"back"|"left"|"right")[] = ["front", "back", "left", "right"];
+    const used = photos
+      .filter(p => p.file || p.url)
+      .map((p, i) => ({ ...p, wall: walls[i % 4] }));
     onGenerate({ width_m: width, length_m: length, height_m: height }, used);
   };
 
@@ -642,12 +669,12 @@ function SetupForm({ onGenerate, analyzing, onSkip, initial, isModal }: any) {
         <Camera className="w-10 h-10 mx-auto text-gold-dark mb-3" />
         <h3 className="display text-2xl mb-1">Configure ta salle de réception</h3>
         <p className="text-xs text-foreground/60 max-w-lg mx-auto">
-          Saisis les <strong>dimensions exactes</strong> de ta salle, puis assigne tes photos à chaque mur. La 3D reproduit ta salle aux bonnes proportions, avec tes vraies photos collées sur les murs correspondants.
+          Renseigne les <strong>dimensions</strong> de ta salle puis ajoute autant de <strong>photos</strong> que tu veux. Le système les utilise comme texture des murs pour donner l'ambiance — tu obtiens un espace 3D fidèle aux proportions et à l'atmosphère de ta vraie salle.
         </p>
       </div>
 
       <div className="bg-gold-soft/20 border border-gold-dark/30 p-3 text-[11px] text-foreground/70 leading-relaxed">
-        <strong>À savoir :</strong> la 3D ne peut pas reproduire à l'identique ta salle (ça demanderait un scan 3D pro type Matterport). En revanche, avec les <strong>bonnes dimensions</strong> + <strong>tes photos sur chaque mur</strong>, tu obtiens un espace fidèle où placer tes tables avec un vrai sens des proportions.
+        <strong>À savoir :</strong> la 3D ne reproduit pas trait-pour-trait ta salle (ça demanderait un scan 3D pro type Matterport). Mais avec les bonnes <strong>dimensions</strong> + tes <strong>photos d'ambiance</strong>, tu obtiens un espace fidèle pour placer tes tables et visualiser le rendu.
       </div>
 
       <div>
@@ -660,28 +687,26 @@ function SetupForm({ onGenerate, analyzing, onSkip, initial, isModal }: any) {
       </div>
 
       <div>
-        <h4 className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Photos par mur (facultatif)</h4>
-        <div className="grid grid-cols-2 gap-3">
+        <h4 className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Photos de la salle (facultatif)</h4>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {photos.map((p, i) => (
-            <div key={p.wall} className="border border-border p-2">
-              <div className="text-[10px] uppercase tracking-widest text-foreground/60 mb-1">{wallLabels[p.wall]}</div>
-              {p.preview ? (
-                <div className="relative aspect-video bg-secondary/40 overflow-hidden">
-                  <img src={p.preview} alt="" className="w-full h-full object-cover" />
-                  <button onClick={() => setPhoto(i, null)}
-                    className="absolute top-1 right-1 bg-destructive text-white p-1 hover:bg-destructive/80">
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              ) : (
-                <label className="block aspect-video border border-dashed border-border bg-secondary/20 hover:bg-secondary/40 cursor-pointer flex items-center justify-center text-[10px] text-foreground/50">
-                  <Upload className="w-3 h-3 mr-1" /> Choisir
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => setPhoto(i, e.target.files?.[0] || null)} />
-                </label>
-              )}
+            <div key={i} className="relative aspect-video bg-secondary/40 overflow-hidden border border-border">
+              <img src={p.preview} alt="" className="w-full h-full object-cover" />
+              <button onClick={() => removePhoto(i)}
+                className="absolute top-1 right-1 bg-destructive text-white p-1 hover:bg-destructive/80">
+                <X className="w-3 h-3" />
+              </button>
             </div>
           ))}
+          <label className="aspect-video border border-dashed border-gold-dark bg-secondary/20 hover:bg-gold-dark/5 cursor-pointer flex flex-col items-center justify-center text-[10px] text-gold-dark">
+            <Upload className="w-4 h-4 mb-1" /> Ajouter des photos
+            <input type="file" accept="image/*" multiple className="hidden"
+              onChange={(e) => addPhotos(e.target.files)} />
+          </label>
         </div>
+        <p className="text-[10px] text-foreground/50 mt-2">
+          Astuce : ajoute 1 à 4 photos prises depuis différents coins de la salle pour un rendu immersif. Les photos sont automatiquement appliquées sur les murs.
+        </p>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-2 pt-2">

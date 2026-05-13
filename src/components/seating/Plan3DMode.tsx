@@ -154,26 +154,7 @@ export default function Plan3DMode({ wedding, refreshWedding }: Plan3DModeProps)
 
   /* ============ Étape 1 : aucune salle générée ============ */
   if (!hasRoom) {
-    return (
-      <div className="bg-card border border-border p-8 text-center max-w-2xl mx-auto">
-        <Camera className="w-12 h-12 mx-auto text-gold-dark mb-4" />
-        <h3 className="display text-2xl mb-2">Génère ta salle de réception en 3D</h3>
-        <p className="text-sm text-foreground/70 mb-6">
-          Téléverse 1 à 3 photos de ta salle réelle. L'IA estime les dimensions, les couleurs et te crée un espace 3D où tu pourras placer librement tes tables.
-        </p>
-        <label className={`inline-flex items-center gap-2 px-6 py-3 bg-soft-black text-ivory cursor-pointer ${analyzing ? "opacity-50 pointer-events-none" : ""}`}>
-          {analyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-          {analyzing ? "Analyse en cours…" : "Téléverser mes photos (1-3)"}
-          <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => handlePhotoUpload(e.target.files)} />
-        </label>
-        <button
-          onClick={() => updateRoom(DEFAULT_ROOM)}
-          className="block mx-auto mt-4 text-xs text-foreground/60 hover:text-foreground underline"
-        >
-          ou démarrer avec une salle vide
-        </button>
-      </div>
-    );
+    return <SetupForm onGenerate={generateRoom} analyzing={analyzing} onSkip={() => updateRoom(DEFAULT_ROOM)} />;
   }
 
   /* ============ Étape 2 : éditeur 3D ============ */

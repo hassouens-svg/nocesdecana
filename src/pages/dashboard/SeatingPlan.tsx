@@ -1,19 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+const Plan3DMode = lazy(() => import("@/components/seating/Plan3DMode"));
+
 /**
- * Plan de table — version "affectation".
- * - Panneau gauche : tous les invités, filtrables (répondu/pas répondu/non assignés/tous).
- * - Panneau droit  : tables numérotées avec capacité max optionnelle.
- * - Drag & drop d'un invité vers une table. Blocage si capacité atteinte.
- * - Bouton "Auto-assigner les confirmés" : remplit séquentiellement les tables.
+ * Plan de table — 2 modes : Liste (drag-drop classique) et 3D (vue immersive).
  */
 export default function SeatingPlan() {
-  const { wedding } = useWedding();
+  const { wedding, refresh: refreshWedding } = useWedding();
+  const [mode, setMode] = useState<"list" | "3d">("list");
   const [tables, setTables] = useState<any[]>([]);
   const [guests, setGuests] = useState<any[]>([]);
   const [draggedGuest, setDraggedGuest] = useState<string | null>(null);
@@ -121,6 +120,31 @@ export default function SeatingPlan() {
 
   return (
     <DashboardLayout title="Plan de table">
+      {/* Onglets Mode liste / Mode 3D */}
+      <div className="flex border-b border-border mb-6">
+        <button
+          onClick={() => setMode("list")}
+          className={`px-5 py-3 text-sm flex items-center gap-2 border-b-2 -mb-px transition-colors ${
+            mode === "list" ? "border-gold-dark text-gold-dark" : "border-transparent text-foreground/60 hover:text-foreground"
+          }`}>
+          <List className="w-4 h-4" /> Mode liste
+        </button>
+        <button
+          onClick={() => setMode("3d")}
+          className={`px-5 py-3 text-sm flex items-center gap-2 border-b-2 -mb-px transition-colors ${
+            mode === "3d" ? "border-gold-dark text-gold-dark" : "border-transparent text-foreground/60 hover:text-foreground"
+          }`}>
+          <Box className="w-4 h-4" /> Mode 3D
+          <span className="text-[9px] uppercase bg-gold-dark text-ivory px-1.5 py-0.5 ml-1">Nouveau</span>
+        </button>
+      </div>
+
+      {mode === "3d" ? (
+        <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>}>
+          <Plan3DMode wedding={wedding} refreshWedding={refreshWedding} />
+        </Suspense>
+      ) : (
+        <>
       {/* Stats + actions */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <Stat label="Tables" value={tables.length} />
@@ -323,6 +347,8 @@ export default function SeatingPlan() {
           </div>
         </div>
       </div>
+        </>
+      )}
     </DashboardLayout>
   );
 }

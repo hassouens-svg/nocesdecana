@@ -255,6 +255,13 @@ export default function Plan3DMode({ wedding, refreshWedding }: Plan3DModeProps)
           )}
         </div>
 
+        {/* Bouton imprimer / PDF */}
+        <button onClick={exportPrint}
+          className="absolute top-3 right-3 bg-card/90 backdrop-blur border border-border px-3 py-2 text-xs hover:bg-secondary flex items-center gap-1.5"
+          title="Imprimer ou exporter en PDF">
+          <Printer className="w-3.5 h-3.5" /> Imprimer / PDF
+        </button>
+
         <div className="absolute bottom-3 left-3 bg-card/90 backdrop-blur border border-border px-3 py-2 text-[10px] text-foreground/70">
           Clic-gauche : orbite · Clic-droit : pan · Molette : zoom · Clic table : sélectionner
         </div>

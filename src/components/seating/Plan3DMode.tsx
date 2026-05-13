@@ -603,32 +603,24 @@ function SetupForm({ onGenerate, analyzing, onSkip, initial, isModal }: any) {
   const [width, setWidth] = useState(initial?.width_m || 12);
   const [length, setLength] = useState(initial?.length_m || 16);
   const [height, setHeight] = useState(initial?.height_m || 4);
-  const [photos, setPhotos] = useState<{ wall: "front"|"back"|"left"|"right"; file?: File; url?: string; preview?: string }[]>(
-    () => {
-      const base: any[] = [
-        { wall: "front" }, { wall: "back" }, { wall: "left" }, { wall: "right" },
-      ];
-      if (initial?.photos) {
-        initial.photos.forEach((p: any) => {
-          const slot = base.find((b) => b.wall === p.wall);
-          if (slot) { slot.url = p.url; slot.preview = p.url; }
-        });
-      }
-      return base;
-    }
+  const [photos, setPhotos] = useState<{ file?: File; url?: string; preview?: string }[]>(
+    () => (initial?.photos || []).map((p: any) => ({ url: p.url, preview: p.url }))
   );
 
-  const setPhoto = (idx: number, file: File | null) => {
+  const addPhotos = (files: FileList | null) => {
+    if (!files) return;
     const next = [...photos];
-    if (!file) { next[idx] = { wall: next[idx].wall }; }
-    else { next[idx] = { wall: next[idx].wall, file, preview: URL.createObjectURL(file) }; }
+    Array.from(files).forEach(f => next.push({ file: f, preview: URL.createObjectURL(f) }));
     setPhotos(next);
   };
-
-  const wallLabels: Record<string, string> = { front: "Mur avant (entrée)", back: "Mur arrière (fond)", left: "Mur gauche", right: "Mur droit" };
+  const removePhoto = (i: number) => setPhotos(photos.filter((_, x) => x !== i));
 
   const submit = () => {
-    const used = photos.filter(p => p.file || p.url);
+    // Réparti auto sur les 4 murs (front, back, left, right en boucle)
+    const walls: ("front"|"back"|"left"|"right")[] = ["front", "back", "left", "right"];
+    const used = photos
+      .filter(p => p.file || p.url)
+      .map((p, i) => ({ ...p, wall: walls[i % 4] }));
     onGenerate({ width_m: width, length_m: length, height_m: height }, used);
   };
 
@@ -638,12 +630,12 @@ function SetupForm({ onGenerate, analyzing, onSkip, initial, isModal }: any) {
         <Camera className="w-10 h-10 mx-auto text-gold-dark mb-3" />
         <h3 className="display text-2xl mb-1">Configure ta salle de réception</h3>
         <p className="text-xs text-foreground/60 max-w-lg mx-auto">
-          Saisis les <strong>dimensions exactes</strong> de ta salle, puis assigne tes photos à chaque mur. La 3D reproduit ta salle aux bonnes proportions, avec tes vraies photos collées sur les murs correspondants.
+          Renseigne les <strong>dimensions</strong> de ta salle puis ajoute autant de <strong>photos</strong> que tu veux. Le système les utilise comme texture des murs pour donner l'ambiance — tu obtiens un espace 3D fidèle aux proportions et à l'atmosphère de ta vraie salle.
         </p>
       </div>
 
       <div className="bg-gold-soft/20 border border-gold-dark/30 p-3 text-[11px] text-foreground/70 leading-relaxed">
-        <strong>À savoir :</strong> la 3D ne peut pas reproduire à l'identique ta salle (ça demanderait un scan 3D pro type Matterport). En revanche, avec les <strong>bonnes dimensions</strong> + <strong>tes photos sur chaque mur</strong>, tu obtiens un espace fidèle où placer tes tables avec un vrai sens des proportions.
+        <strong>À savoir :</strong> la 3D ne reproduit pas trait-pour-trait ta salle (ça demanderait un scan 3D pro type Matterport). Mais avec les bonnes <strong>dimensions</strong> + tes <strong>photos d'ambiance</strong>, tu obtiens un espace fidèle pour placer tes tables et visualiser le rendu.
       </div>
 
       <div>
@@ -656,28 +648,26 @@ function SetupForm({ onGenerate, analyzing, onSkip, initial, isModal }: any) {
       </div>
 
       <div>
-        <h4 className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Photos par mur (facultatif)</h4>
-        <div className="grid grid-cols-2 gap-3">
+        <h4 className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Photos de la salle (facultatif)</h4>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {photos.map((p, i) => (
-            <div key={p.wall} className="border border-border p-2">
-              <div className="text-[10px] uppercase tracking-widest text-foreground/60 mb-1">{wallLabels[p.wall]}</div>
-              {p.preview ? (
-                <div className="relative aspect-video bg-secondary/40 overflow-hidden">
-                  <img src={p.preview} alt="" className="w-full h-full object-cover" />
-                  <button onClick={() => setPhoto(i, null)}
-                    className="absolute top-1 right-1 bg-destructive text-white p-1 hover:bg-destructive/80">
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              ) : (
-                <label className="block aspect-video border border-dashed border-border bg-secondary/20 hover:bg-secondary/40 cursor-pointer flex items-center justify-center text-[10px] text-foreground/50">
-                  <Upload className="w-3 h-3 mr-1" /> Choisir
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => setPhoto(i, e.target.files?.[0] || null)} />
-                </label>
-              )}
+            <div key={i} className="relative aspect-video bg-secondary/40 overflow-hidden border border-border">
+              <img src={p.preview} alt="" className="w-full h-full object-cover" />
+              <button onClick={() => removePhoto(i)}
+                className="absolute top-1 right-1 bg-destructive text-white p-1 hover:bg-destructive/80">
+                <X className="w-3 h-3" />
+              </button>
             </div>
           ))}
+          <label className="aspect-video border border-dashed border-gold-dark bg-secondary/20 hover:bg-gold-dark/5 cursor-pointer flex flex-col items-center justify-center text-[10px] text-gold-dark">
+            <Upload className="w-4 h-4 mb-1" /> Ajouter des photos
+            <input type="file" accept="image/*" multiple className="hidden"
+              onChange={(e) => addPhotos(e.target.files)} />
+          </label>
         </div>
+        <p className="text-[10px] text-foreground/50 mt-2">
+          Astuce : ajoute 1 à 4 photos prises depuis différents coins de la salle pour un rendu immersif. Les photos sont automatiquement appliquées sur les murs.
+        </p>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-2 pt-2">

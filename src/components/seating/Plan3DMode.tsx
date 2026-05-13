@@ -385,10 +385,11 @@ function Table3D({ table, guests, selected, onSelect, onSeatClick, onTransform, 
         <cylinderGeometry args={[0.1, 0.15, 0.75, 8]} />
         <meshStandardMaterial color="#5C4530" />
       </mesh>
-      {/* Étiquette nom de table */}
+      {/* Étiquette nom + nb chaises */}
       <Html position={[0, 1, 0]} center distanceFactor={10} occlude={false}>
-        <div className={`px-2 py-0.5 text-[10px] font-medium pointer-events-none whitespace-nowrap ${selected ? "bg-gold-dark text-ivory" : "bg-card border border-border"}`}>
-          {table.name}
+        <div className={`px-2 py-0.5 text-[10px] font-medium pointer-events-none whitespace-nowrap text-center ${selected ? "bg-gold-dark text-ivory" : "bg-card border border-border"}`}>
+          <div>{table.name}</div>
+          <div className="text-[8px] opacity-70">{cap} chaises</div>
         </div>
       </Html>
       {/* Marqueurs de sièges (plats, discrets) */}

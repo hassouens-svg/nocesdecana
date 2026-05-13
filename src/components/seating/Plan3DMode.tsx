@@ -55,45 +55,53 @@ export default function Plan3DMode({ wedding, refreshWedding }: Plan3DModeProps)
 
   const selectedTable = tables.find((t) => t.id === selectedId);
 
-  /* ---------- Upload + analyse IA ---------- */
-  const handlePhotoUpload = async (files: FileList | null) => {
-    if (!files || !files.length) return;
-    if (files.length > 3) { toast.error("Maximum 3 photos"); return; }
+  /* ---------- Upload + génération ---------- */
+  const uploadPhoto = async (file: File, idx: number): Promise<string> => {
+    const path = `${wedding.id}/${Date.now()}_${idx}.${file.name.split(".").pop()}`;
+    const { error } = await supabase.storage.from("room-photos").upload(path, file, { upsert: true });
+    if (error) throw error;
+    return supabase.storage.from("room-photos").getPublicUrl(path).data.publicUrl;
+  };
+
+  const generateRoom = async (dims: { width_m: number; length_m: number; height_m: number }, wallPhotos: { wall: "front"|"back"|"left"|"right"; file?: File; url?: string }[]) => {
     setAnalyzing(true);
     try {
-      const urls: string[] = [];
-      for (let i = 0; i < files.length; i++) {
-        const f = files[i];
-        const path = `${wedding.id}/${Date.now()}_${i}.${f.name.split(".").pop()}`;
-        const { error } = await supabase.storage.from("room-photos").upload(path, f, { upsert: true });
-        if (error) throw error;
-        const { data } = supabase.storage.from("room-photos").getPublicUrl(path);
-        urls.push(data.publicUrl);
+      // 1. Upload des nouvelles photos
+      const photos: { url: string; wall: "front"|"back"|"left"|"right" }[] = [];
+      for (let i = 0; i < wallPhotos.length; i++) {
+        const wp = wallPhotos[i];
+        if (wp.url) photos.push({ url: wp.url, wall: wp.wall });
+        else if (wp.file) {
+          const url = await uploadPhoto(wp.file, i);
+          photos.push({ url, wall: wp.wall });
+        }
       }
-      toast.info("Analyse de la salle par l'IA…");
-      const { data: ai, error: aiErr } = await supabase.functions.invoke("analyze-room-photos", {
-        body: { photoUrls: urls },
-      });
-      if (aiErr) throw aiErr;
-      const walls: ("front"|"back"|"left"|"right")[] = ai.wall_assignments || ["front", "back", "left"];
-      const newConfig: RoomConfig = {
-        width_m: ai.width_m || 12,
-        length_m: ai.length_m || 16,
-        height_m: ai.height_m || 4,
-        wall_color: ai.wall_color || "#F5F1E8",
-        floor_color: ai.floor_color || "#8B7355",
-        style: ai.style,
-        photos: urls.map((url, i) => ({ url, wall: walls[i] || "front" })),
-      };
+
+      // 2. Couleur murs/sol via IA si on a au moins une photo (sinon défaut)
+      let wall_color = room.wall_color || "#F5F1E8";
+      let floor_color = room.floor_color || "#8B7355";
+      if (photos.length > 0) {
+        try {
+          toast.info("Analyse des couleurs par l'IA…");
+          const { data: ai } = await supabase.functions.invoke("analyze-room-photos", {
+            body: { photoUrls: photos.map(p => p.url) },
+          });
+          if (ai?.wall_color) wall_color = ai.wall_color;
+          if (ai?.floor_color) floor_color = ai.floor_color;
+        } catch { /* on garde les défauts */ }
+      }
+
+      const newConfig: RoomConfig = { ...dims, wall_color, floor_color, photos };
       await supabase.from("weddings").update({ room_3d_config: newConfig as any }).eq("id", wedding.id);
       refreshWedding();
-      toast.success("Salle 3D générée !");
+      toast.success("Salle 3D enregistrée !");
     } catch (e: any) {
-      toast.error(e.message || "Erreur lors de l'analyse");
+      toast.error(e.message || "Erreur");
     } finally {
       setAnalyzing(false);
     }
   };
+
 
   const updateRoom = async (patch: Partial<RoomConfig>) => {
     const next = { ...room, ...patch };

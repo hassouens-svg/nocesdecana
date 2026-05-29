@@ -245,7 +245,7 @@ function InlineRsvp({ guest, onChanged }: { guest: any; onChanged: () => void })
   const update = async (next: string) => {
     setVal(next);
     const { supabase } = await import("@/integrations/supabase/client");
-    const { error } = await supabase.from("guests").update({ rsvp_status: next, rsvp_responded_at: new Date().toISOString() }).eq("id", guest.id);
+    const { error } = await supabase.from("guests").update({ rsvp_status: next as any, rsvp_responded_at: new Date().toISOString() }).eq("id", guest.id);
     if (error) { toast.error(error.message); setVal(guest.rsvp_status || "no_response"); }
     else { toast.success("RSVP mis à jour"); onChanged(); }
   };

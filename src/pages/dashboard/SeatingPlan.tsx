@@ -154,7 +154,8 @@ export default function SeatingPlan() {
         <button onClick={autoAssignConfirmed} className="px-4 py-2 border border-gold-dark text-gold-dark text-sm flex items-center gap-2 hover:bg-gold-dark/5">
           <Wand2 className="w-4 h-4" /> Auto-assigner les confirmés
         </button>
-        <button onClick={() => window.print()} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 ml-auto"><Printer className="w-4 h-4" /> Imprimer</button>
+        <button onClick={() => setExportOpen(true)} className="px-4 py-2 bg-gold-dark text-ivory text-sm flex items-center gap-2 ml-auto"><FileDown className="w-4 h-4" /> Exporter le plan</button>
+        <button onClick={() => window.print()} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Printer className="w-4 h-4" /> Imprimer</button>
       </div>
 
       {/* Lien hôtesses / check-in */}

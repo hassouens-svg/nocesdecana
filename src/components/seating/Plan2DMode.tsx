@@ -102,7 +102,6 @@ export default function Plan2DMode({ wedding, refreshWedding }: Plan2DModeProps)
     const p = getSvgPoint(e);
     const defaults: Record<ShapeType, Omit<Shape, "id">> = {
       rect:    { type: "rect",    x: p.x - 60, y: p.y - 40, w: 120, h: 80,  fill: "#FAF7F0", stroke: GOLD, label: `T${shapes.filter(s=>s.type==="rect").length+1}` },
-      square:  { type: "rect",    x: p.x - 50, y: p.y - 50, w: 100, h: 100, fill: "#FAF7F0", stroke: GOLD, label: "Carré" } as any,
       circle:  { type: "circle",  x: p.x - 50, y: p.y - 50, w: 100, h: 100, fill: "#FAF7F0", stroke: GOLD, label: `T${shapes.filter(s=>s.type==="circle").length+1}` },
       ellipse: { type: "ellipse", x: p.x - 80, y: p.y - 40, w: 160, h: 80,  fill: "#FAF7F0", stroke: GOLD, label: "Buffet" },
       line:    { type: "line",    x: p.x - 80, y: p.y,      w: 160, h: 0,   stroke: "#333" },

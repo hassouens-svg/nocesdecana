@@ -123,31 +123,24 @@ export default function SeatingPlan() {
 
   return (
     <DashboardLayout title="Plan de table">
-      {/* Onglets Mode liste / Mode 3D */}
-      <div className="flex border-b border-border mb-6">
-        <button
-          onClick={() => setMode("list")}
-          className={`px-5 py-3 text-sm flex items-center gap-2 border-b-2 -mb-px transition-colors ${
-            mode === "list" ? "border-gold-dark text-gold-dark" : "border-transparent text-foreground/60 hover:text-foreground"
-          }`}>
-          <List className="w-4 h-4" /> Mode liste
-        </button>
-        <button
-          onClick={() => setMode("3d")}
-          className={`px-5 py-3 text-sm flex items-center gap-2 border-b-2 -mb-px transition-colors ${
-            mode === "3d" ? "border-gold-dark text-gold-dark" : "border-transparent text-foreground/60 hover:text-foreground"
-          }`}>
-          <Box className="w-4 h-4" /> Mode 3D
-          <span className="text-[9px] uppercase bg-gold-dark text-ivory px-1.5 py-0.5 ml-1">Nouveau</span>
-        </button>
+      {/* Onglets Mode liste / Mode 2D / Mode 3D */}
+      <div className="flex border-b border-border mb-6 overflow-x-auto">
+        <TabBtn active={mode === "list"} onClick={() => setMode("list")} icon={<List className="w-4 h-4" />} label="Mode liste" />
+        <TabBtn active={mode === "2d"} onClick={() => setMode("2d")} icon={<LayoutGrid className="w-4 h-4" />} label="Mode 2D" />
+        <TabBtn active={mode === "3d"} onClick={() => setMode("3d")} icon={<Box className="w-4 h-4" />} label="Mode 3D" badge="Nouveau" />
       </div>
 
-      {mode === "3d" ? (
+      {mode === "2d" ? (
+        <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>}>
+          <Plan2DMode wedding={wedding} refreshWedding={refreshWedding} />
+        </Suspense>
+      ) : mode === "3d" ? (
         <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>}>
           <Plan3DMode wedding={wedding} refreshWedding={refreshWedding} />
         </Suspense>
       ) : (
         <>
+
       {/* Stats + actions */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <Stat label="Tables" value={tables.length} />

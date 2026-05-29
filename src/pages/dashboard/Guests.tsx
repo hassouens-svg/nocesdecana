@@ -239,6 +239,29 @@ function RsvpBadge({ status }: { status?: string }) {
   return <span className={`text-[10px] uppercase tracking-widest px-2 py-1 ${m.cls}`}>{m.label}</span>;
 }
 
+function InlineRsvp({ guest, onChanged }: { guest: any; onChanged: () => void }) {
+  const [val, setVal] = useState(guest.rsvp_status || "no_response");
+  useEffect(() => { setVal(guest.rsvp_status || "no_response"); }, [guest.rsvp_status]);
+  const update = async (next: string) => {
+    setVal(next);
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { error } = await supabase.from("guests").update({ rsvp_status: next, rsvp_responded_at: new Date().toISOString() }).eq("id", guest.id);
+    if (error) { toast.error(error.message); setVal(guest.rsvp_status || "no_response"); }
+    else { toast.success("RSVP mis à jour"); onChanged(); }
+  };
+  const cls = val === "yes" ? "bg-green-100 text-green-800 border-green-300"
+    : val === "no" ? "bg-red-100 text-red-800 border-red-300"
+    : "bg-secondary text-foreground/60 border-border";
+  return (
+    <select value={val} onChange={(e) => update(e.target.value)}
+      className={`text-[10px] uppercase tracking-widest px-2 py-1 border cursor-pointer ${cls}`}>
+      <option value="no_response">Aucune</option>
+      <option value="yes">✓ Confirmé</option>
+      <option value="no">✗ Refusé</option>
+    </select>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  BULK ADD — Excel-like editable grid                               */
 /* ------------------------------------------------------------------ */

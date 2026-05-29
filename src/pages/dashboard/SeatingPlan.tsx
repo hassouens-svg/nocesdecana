@@ -2,22 +2,25 @@ import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2 } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, LayoutGrid, FileDown } from "lucide-react";
 import { toast } from "sonner";
 
 const Plan3DMode = lazy(() => import("@/components/seating/Plan3DMode"));
+const Plan2DMode = lazy(() => import("@/components/seating/Plan2DMode"));
 
 /**
- * Plan de table — 2 modes : Liste (drag-drop classique) et 3D (vue immersive).
+ * Plan de table — 3 modes : Liste (drag-drop), 2D (dessin Excel-like) et 3D (vue immersive).
  */
 export default function SeatingPlan() {
   const { wedding, refresh: refreshWedding } = useWedding();
-  const [mode, setMode] = useState<"list" | "3d">("list");
+  const [mode, setMode] = useState<"list" | "2d" | "3d">("list");
   const [tables, setTables] = useState<any[]>([]);
   const [guests, setGuests] = useState<any[]>([]);
   const [draggedGuest, setDraggedGuest] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "yes" | "no_response" | "unassigned">("yes");
   const [search, setSearch] = useState("");
+  const [exportOpen, setExportOpen] = useState(false);
+
 
   const load = async () => {
     if (!wedding) return;
@@ -120,31 +123,24 @@ export default function SeatingPlan() {
 
   return (
     <DashboardLayout title="Plan de table">
-      {/* Onglets Mode liste / Mode 3D */}
-      <div className="flex border-b border-border mb-6">
-        <button
-          onClick={() => setMode("list")}
-          className={`px-5 py-3 text-sm flex items-center gap-2 border-b-2 -mb-px transition-colors ${
-            mode === "list" ? "border-gold-dark text-gold-dark" : "border-transparent text-foreground/60 hover:text-foreground"
-          }`}>
-          <List className="w-4 h-4" /> Mode liste
-        </button>
-        <button
-          onClick={() => setMode("3d")}
-          className={`px-5 py-3 text-sm flex items-center gap-2 border-b-2 -mb-px transition-colors ${
-            mode === "3d" ? "border-gold-dark text-gold-dark" : "border-transparent text-foreground/60 hover:text-foreground"
-          }`}>
-          <Box className="w-4 h-4" /> Mode 3D
-          <span className="text-[9px] uppercase bg-gold-dark text-ivory px-1.5 py-0.5 ml-1">Nouveau</span>
-        </button>
+      {/* Onglets Mode liste / Mode 2D / Mode 3D */}
+      <div className="flex border-b border-border mb-6 overflow-x-auto">
+        <TabBtn active={mode === "list"} onClick={() => setMode("list")} icon={<List className="w-4 h-4" />} label="Mode liste" />
+        <TabBtn active={mode === "2d"} onClick={() => setMode("2d")} icon={<LayoutGrid className="w-4 h-4" />} label="Mode 2D" />
+        <TabBtn active={mode === "3d"} onClick={() => setMode("3d")} icon={<Box className="w-4 h-4" />} label="Mode 3D" badge="Nouveau" />
       </div>
 
-      {mode === "3d" ? (
+      {mode === "2d" ? (
+        <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>}>
+          <Plan2DMode wedding={wedding} refreshWedding={refreshWedding} />
+        </Suspense>
+      ) : mode === "3d" ? (
         <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>}>
           <Plan3DMode wedding={wedding} refreshWedding={refreshWedding} />
         </Suspense>
       ) : (
         <>
+
       {/* Stats + actions */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <Stat label="Tables" value={tables.length} />
@@ -158,7 +154,8 @@ export default function SeatingPlan() {
         <button onClick={autoAssignConfirmed} className="px-4 py-2 border border-gold-dark text-gold-dark text-sm flex items-center gap-2 hover:bg-gold-dark/5">
           <Wand2 className="w-4 h-4" /> Auto-assigner les confirmés
         </button>
-        <button onClick={() => window.print()} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 ml-auto"><Printer className="w-4 h-4" /> Imprimer</button>
+        <button onClick={() => setExportOpen(true)} className="px-4 py-2 bg-gold-dark text-ivory text-sm flex items-center gap-2 ml-auto"><FileDown className="w-4 h-4" /> Exporter le plan</button>
+        <button onClick={() => window.print()} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Printer className="w-4 h-4" /> Imprimer</button>
       </div>
 
       {/* Lien hôtesses / check-in */}
@@ -349,9 +346,141 @@ export default function SeatingPlan() {
       </div>
         </>
       )}
+
+      {exportOpen && (
+        <ExportPlanDialog
+          wedding={wedding}
+          tables={tables}
+          guests={guests}
+          onClose={() => setExportOpen(false)}
+          onPickMode={(m) => { setExportOpen(false); setMode(m); }}
+        />
+      )}
     </DashboardLayout>
   );
 }
+
+function TabBtn({ active, onClick, icon, label, badge }: any) {
+  return (
+    <button onClick={onClick}
+      className={`px-5 py-3 text-sm flex items-center gap-2 border-b-2 -mb-px transition-colors whitespace-nowrap ${
+        active ? "border-gold-dark text-gold-dark" : "border-transparent text-foreground/60 hover:text-foreground"
+      }`}>
+      {icon} {label}
+      {badge && <span className="text-[9px] uppercase bg-gold-dark text-ivory px-1.5 py-0.5 ml-1">{badge}</span>}
+    </button>
+  );
+}
+
+function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode }: any) {
+  const [choice, setChoice] = useState<"2d" | "3d">("2d");
+
+  const exportNow = () => {
+    if (choice === "3d") {
+      onPickMode("3d");
+      toast.info("Dans l'onglet 3D, clique sur le bouton imprimer 🖨️ pour générer le PDF.");
+      return;
+    }
+    // 2D export: build a print window using saved shapes
+    const shapes = (wedding?.room_canvas?.shapes || []) as any[];
+    if (!shapes.length) {
+      toast.error("Aucun plan 2D — dessine-le d'abord dans l'onglet Mode 2D.");
+      onPickMode("2d");
+      return;
+    }
+
+    const W = 1200, H = 800;
+    const svgShapes = shapes.map((s) => {
+      const stroke = s.stroke || "#333";
+      const fill = s.fill || "#FAF7F0";
+      const rot = s.rotation ? ` transform="rotate(${s.rotation} ${s.x + s.w / 2} ${s.y + s.h / 2})"` : "";
+      if (s.type === "rect") {
+        return `<g${rot}><rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>${s.label ? `<text x="${s.x + s.w / 2}" y="${s.y + s.h / 2}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-family="Georgia, serif" fill="#333">${escapeXml(s.label)}</text>` : ""}</g>`;
+      }
+      if (s.type === "circle" || s.type === "ellipse") {
+        return `<g${rot}><ellipse cx="${s.x + s.w / 2}" cy="${s.y + s.h / 2}" rx="${s.w / 2}" ry="${s.h / 2}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>${s.label ? `<text x="${s.x + s.w / 2}" y="${s.y + s.h / 2}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-family="Georgia, serif" fill="#333">${escapeXml(s.label)}</text>` : ""}</g>`;
+      }
+      if (s.type === "line") return `<line x1="${s.x}" y1="${s.y}" x2="${s.x + s.w}" y2="${s.y + s.h}" stroke="${stroke}" stroke-width="2"/>`;
+      if (s.type === "text") return `<text x="${s.x}" y="${s.y + (s.fontSize || 18)}" font-size="${s.fontSize || 18}" font-family="Georgia, serif" fill="#333">${escapeXml(s.label || "")}</text>`;
+      return "";
+    }).join("");
+
+    const guestsByTable: Record<string, any[]> = {};
+    guests.forEach((g: any) => { if (g.table_id) (guestsByTable[g.table_id] = guestsByTable[g.table_id] || []).push(g); });
+
+    const tablesHtml = tables.map((t: any) => {
+      const list = (guestsByTable[t.id] || []).map((g) =>
+        `<li>${escapeXml(g.first_name)} ${escapeXml(g.last_name || "")} ${g.rsvp_status === "yes" ? "" : `<em style="color:#b97a00">(${g.rsvp_status === "no" ? "refusé" : "sans réponse"})</em>`}</li>`
+      ).join("");
+      return `<div class="table-block"><h3>${escapeXml(t.name)} <span class="cap">${(guestsByTable[t.id] || []).length}/${t.capacity === 999 ? "∞" : t.capacity}</span></h3><ol>${list || '<li class="empty">—</li>'}</ol></div>`;
+    }).join("");
+
+    const title = `Plan de table — ${wedding.partner1_name || ""} & ${wedding.partner2_name || ""}`;
+    const w = window.open("", "_blank");
+    if (!w) { toast.error("Bloqué par le navigateur."); return; }
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeXml(title)}</title>
+<style>
+@page { size: A4; margin: 12mm; }
+body { font-family: Georgia, serif; color: #1a1a1a; margin: 0; }
+header { text-align: center; margin-bottom: 16px; }
+header h1 { font-size: 22pt; margin: 0 0 4px; font-weight: 400; letter-spacing: 2px; }
+header .sub { font-size: 10pt; color: #888; letter-spacing: 3px; text-transform: uppercase; }
+.plan-wrap { border: 1px solid #C9A96E; padding: 8px; background: #FAF7F0; page-break-after: always; }
+svg { width: 100%; height: auto; display: block; }
+.tables-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
+.table-block { break-inside: avoid; border-bottom: 1px solid #ddd; padding-bottom: 8px; }
+.table-block h3 { font-size: 13pt; margin: 0 0 4px; letter-spacing: 1px; }
+.table-block .cap { font-size: 9pt; color: #888; float: right; font-weight: normal; }
+.table-block ol { margin: 0; padding-left: 20px; font-size: 10pt; line-height: 1.6; }
+.table-block .empty { list-style: none; color: #bbb; }
+h2 { text-align: center; font-weight: 400; letter-spacing: 3px; text-transform: uppercase; font-size: 11pt; color: #888; margin: 0 0 16px; }
+</style></head><body>
+<header><h1>${escapeXml(title)}</h1><div class="sub">Plan de table</div></header>
+<div class="plan-wrap">
+  <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svgShapes}</svg>
+</div>
+<h2>Tables &amp; invités</h2>
+<div class="tables-grid">${tablesHtml || '<p>Aucune table</p>'}</div>
+<script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>
+</body></html>`);
+    w.document.close();
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-card border border-border max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+        <h3 className="display text-xl mb-1">Exporter le plan</h3>
+        <p className="text-xs text-foreground/60 mb-5">Choisis le format du plan à inclure dans le PDF. Les tables et invités sont listés à la suite.</p>
+        <div className="space-y-2 mb-6">
+          {[
+            { v: "2d", label: "Plan 2D dessiné", desc: "Utilise le plan que tu as dessiné dans l'onglet Mode 2D." },
+            { v: "3d", label: "Vue 3D de la salle", desc: "Bascule sur l'onglet 3D pour capturer la vue actuelle." },
+          ].map((o) => (
+            <label key={o.v} className={`block border p-3 cursor-pointer ${choice === o.v ? "border-gold-dark bg-gold-dark/5" : "border-border"}`}>
+              <div className="flex items-start gap-2">
+                <input type="radio" checked={choice === o.v} onChange={() => setChoice(o.v as any)} className="mt-1" />
+                <div>
+                  <div className="font-medium text-sm">{o.label}</div>
+                  <div className="text-xs text-foreground/60 mt-0.5">{o.desc}</div>
+                </div>
+              </div>
+            </label>
+          ))}
+        </div>
+        <div className="flex gap-2 justify-end">
+          <button onClick={onClose} className="px-4 py-2 border border-border text-sm">Annuler</button>
+          <button onClick={exportNow} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><FileDown className="w-4 h-4" /> Générer le PDF</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function escapeXml(s: string) {
+  return String(s).replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]!));
+}
+
 
 function Stat({ label, value, color = "" }: any) {
   return (

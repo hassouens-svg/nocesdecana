@@ -204,7 +204,7 @@ export default function Guests() {
                     ? <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-gold-dark/15 text-gold-dark">✓ Envoyée</span>
                     : <span className="text-[10px] uppercase tracking-widest text-foreground/40">—</span>}
                 </td>
-                <td className="p-3"><RsvpBadge status={g.rsvp_status} /></td>
+                <td className="p-3" onClick={e => e.stopPropagation()}><InlineRsvp guest={g} onChanged={load} /></td>
                 <td className="p-3 text-xs">{(g.dietary || []).join(", ")}</td>
                 <td className="p-3"><button onClick={(e) => { e.stopPropagation(); deleteGuest(g.id, `${g.first_name} ${g.last_name || ""}`.trim()); }} title="Supprimer cet invité" className="text-foreground/40 hover:text-destructive"><Trash2 className="w-4 h-4" /></button></td>
               </tr>

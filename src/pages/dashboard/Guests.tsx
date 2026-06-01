@@ -308,13 +308,13 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
   const removeRow = (i: number) => setRows(rows.filter((_, x) => x !== i));
 
   const save = async () => {
-    const valid = rows.filter(r => r.first_name?.trim() && r.last_name?.trim());
-    if (!valid.length) { toast.error("Aucune ligne valide. Prénom et nom sont obligatoires."); return; }
+    const valid = rows.filter(r => (r.first_name?.trim() || r.last_name?.trim() || r.email?.trim() || r.phone?.trim()));
+    if (!valid.length) { toast.error("Ajoutez au moins une info (prénom, nom, email ou téléphone)"); return; }
     setSaving(true);
     const inserts = valid.map(r => ({
       wedding_id: weddingId,
-      first_name: r.first_name.trim(),
-      last_name: r.last_name.trim(),
+      first_name: r.first_name?.trim() || r.last_name?.trim() || r.email?.trim() || "Invité",
+      last_name: r.last_name?.trim() || null,
       email: r.email?.trim() || null,
       phone: r.phone?.trim() || null,
       group_type: r.group_type?.trim() || null,

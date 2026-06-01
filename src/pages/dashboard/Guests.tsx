@@ -333,7 +333,7 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
         <div className="flex items-center justify-between p-6 border-b border-border">
           <div>
             <h2 className="display text-2xl">Ajout en masse d'invités</h2>
-            <p className="text-xs text-foreground/60 mt-1">Saisis ou colle ta liste depuis Excel — Prénom et Nom sont obligatoires.</p>
+            <p className="text-xs text-foreground/60 mt-1">Saisis ou colle ta liste depuis Excel — aucun champ obligatoire.</p>
           </div>
           <button onClick={onClose}><X /></button>
         </div>

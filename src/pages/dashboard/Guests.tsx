@@ -372,7 +372,7 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
                 <thead className="bg-secondary sticky top-0">
                   <tr>
                     <th className="w-10 p-2 text-foreground/40">#</th>
-                    {["Prénom *", "Nom *", "Email", "Téléphone", "Groupe (famille, amis…)"].map(h => <th key={h} className="text-left p-2 text-xs uppercase tracking-wider">{h}</th>)}
+                    {["Prénom", "Nom", "Email", "Téléphone", "Groupe (famille, amis…)"].map(h => <th key={h} className="text-left p-2 text-xs uppercase tracking-wider">{h}</th>)}
                     <th className="w-10"></th>
                   </tr>
                 </thead>

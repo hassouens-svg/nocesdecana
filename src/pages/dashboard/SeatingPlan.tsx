@@ -2,18 +2,17 @@ import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, LayoutGrid, FileDown } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, FileDown } from "lucide-react";
 import { toast } from "sonner";
 
 const Plan3DMode = lazy(() => import("@/components/seating/Plan3DMode"));
-const Plan2DMode = lazy(() => import("@/components/seating/Plan2DMode"));
 
 /**
- * Plan de table — 3 modes : Liste (drag-drop), 2D (dessin Excel-like) et 3D (vue immersive).
+ * Plan de table — 2 modes : Liste (drag-drop) et 3D (vue immersive).
  */
 export default function SeatingPlan() {
   const { wedding, refresh: refreshWedding } = useWedding();
-  const [mode, setMode] = useState<"list" | "2d" | "3d">("list");
+  const [mode, setMode] = useState<"list" | "3d">("list");
   const [tables, setTables] = useState<any[]>([]);
   const [guests, setGuests] = useState<any[]>([]);
   const [draggedGuest, setDraggedGuest] = useState<string | null>(null);

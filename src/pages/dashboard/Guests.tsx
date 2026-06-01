@@ -451,7 +451,7 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
           <button onClick={onClose}><X /></button>
         </div>
         <div className="p-6 space-y-4">
-          <Field label="Prénom *"><input value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} className="input" /></Field>
+          <Field label="Prénom"><input value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} className="input" /></Field>
           <Field label="Nom"><input value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} className="input" /></Field>
           <Field label="Email"><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="input" /></Field>
           <Field label="Téléphone"><input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className="input" /></Field>

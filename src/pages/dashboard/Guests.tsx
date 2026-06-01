@@ -404,7 +404,7 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
               <div className="flex gap-2">
                 <button onClick={onClose} className="px-4 py-2 border border-border text-sm">Annuler</button>
                 <button onClick={save} disabled={saving} className="px-6 py-2 bg-soft-black text-ivory text-sm uppercase tracking-widest disabled:opacity-50">
-                  {saving ? "Enregistrement…" : `Enregistrer ${rows.filter(r => r.first_name && r.last_name).length} invités`}
+                  {saving ? "Enregistrement…" : `Enregistrer ${rows.filter(r => r.first_name?.trim() || r.last_name?.trim() || r.email?.trim() || r.phone?.trim()).length} invités`}
                 </button>
               </div>
             </div>

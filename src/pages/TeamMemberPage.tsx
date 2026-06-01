@@ -20,22 +20,29 @@ export default function TeamMemberPage() {
 
   const load = async () => {
     if (!token) return;
-    const { data: m } = await supabase.from("team_members").select("*").eq("share_token", token).maybeSingle();
+    const { data: mRows } = await supabase.rpc("get_team_member_by_token", { _token: token });
+    const m = Array.isArray(mRows) ? mRows[0] : mRows;
     if (!m) { setLoading(false); return; }
     setMember(m);
-    const [{ data: w }, { data: p }, { data: t }] = await Promise.all([
-      supabase.from("weddings").select("partner1_name,partner2_name,wedding_date,slug,primary_color").eq("id", m.wedding_id).maybeSingle(),
-      m.pole_id ? supabase.from("team_poles").select("*").eq("id", m.pole_id).maybeSingle() : Promise.resolve({ data: null }),
-      supabase.from("tasks").select("*").eq("member_id", m.id).order("due_date", { nullsFirst: false }),
+    const [{ data: wRows }, { data: pRows }, { data: tRows }] = await Promise.all([
+      supabase.rpc("get_wedding_by_member_token", { _token: token }),
+      m.pole_id ? supabase.rpc("get_pole_by_member_token", { _token: token }) : Promise.resolve({ data: null }),
+      supabase.rpc("get_tasks_by_member_token", { _token: token }),
     ]);
-    setWedding(w); setPole(p); setTasks(t || []);
+    setWedding(Array.isArray(wRows) ? wRows[0] : wRows);
+    setPole(Array.isArray(pRows) ? pRows[0] : pRows);
+    const tasksList = (tRows || []).slice().sort((a: any, b: any) => {
+      if (!a.due_date) return 1;
+      if (!b.due_date) return -1;
+      return a.due_date.localeCompare(b.due_date);
+    });
+    setTasks(tasksList);
     setLoading(false);
   };
   useEffect(() => { load(); }, [token]);
 
   const updateProgress = async (taskId: string, progress: number) => {
-    const status = progress >= 100 ? "done" : progress > 0 ? "in_progress" : "todo";
-    const { error } = await supabase.from("tasks").update({ progress, status }).eq("id", taskId);
+    const { error } = await supabase.rpc("update_task_progress_by_token", { _token: token, _task_id: taskId, _progress: progress });
     if (error) toast.error("Erreur"); else { toast.success("Mis à jour"); load(); }
   };
 

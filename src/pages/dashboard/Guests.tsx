@@ -308,13 +308,13 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
   const removeRow = (i: number) => setRows(rows.filter((_, x) => x !== i));
 
   const save = async () => {
-    const valid = rows.filter(r => r.first_name?.trim() && r.last_name?.trim());
-    if (!valid.length) { toast.error("Aucune ligne valide. Prénom et nom sont obligatoires."); return; }
+    const valid = rows.filter(r => (r.first_name?.trim() || r.last_name?.trim() || r.email?.trim() || r.phone?.trim()));
+    if (!valid.length) { toast.error("Ajoutez au moins une info (prénom, nom, email ou téléphone)"); return; }
     setSaving(true);
     const inserts = valid.map(r => ({
       wedding_id: weddingId,
-      first_name: r.first_name.trim(),
-      last_name: r.last_name.trim(),
+      first_name: r.first_name?.trim() || r.last_name?.trim() || r.email?.trim() || "Invité",
+      last_name: r.last_name?.trim() || null,
       email: r.email?.trim() || null,
       phone: r.phone?.trim() || null,
       group_type: r.group_type?.trim() || null,
@@ -333,7 +333,7 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
         <div className="flex items-center justify-between p-6 border-b border-border">
           <div>
             <h2 className="display text-2xl">Ajout en masse d'invités</h2>
-            <p className="text-xs text-foreground/60 mt-1">Saisis ou colle ta liste depuis Excel — Prénom et Nom sont obligatoires.</p>
+            <p className="text-xs text-foreground/60 mt-1">Saisis ou colle ta liste depuis Excel — aucun champ obligatoire.</p>
           </div>
           <button onClick={onClose}><X /></button>
         </div>
@@ -372,7 +372,7 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
                 <thead className="bg-secondary sticky top-0">
                   <tr>
                     <th className="w-10 p-2 text-foreground/40">#</th>
-                    {["Prénom *", "Nom *", "Email", "Téléphone", "Groupe (famille, amis…)"].map(h => <th key={h} className="text-left p-2 text-xs uppercase tracking-wider">{h}</th>)}
+                    {["Prénom", "Nom", "Email", "Téléphone", "Groupe (famille, amis…)"].map(h => <th key={h} className="text-left p-2 text-xs uppercase tracking-wider">{h}</th>)}
                     <th className="w-10"></th>
                   </tr>
                 </thead>
@@ -404,7 +404,7 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
               <div className="flex gap-2">
                 <button onClick={onClose} className="px-4 py-2 border border-border text-sm">Annuler</button>
                 <button onClick={save} disabled={saving} className="px-6 py-2 bg-soft-black text-ivory text-sm uppercase tracking-widest disabled:opacity-50">
-                  {saving ? "Enregistrement…" : `Enregistrer ${rows.filter(r => r.first_name && r.last_name).length} invités`}
+                  {saving ? "Enregistrement…" : `Enregistrer ${rows.filter(r => r.first_name?.trim() || r.last_name?.trim() || r.email?.trim() || r.phone?.trim()).length} invités`}
                 </button>
               </div>
             </div>
@@ -431,7 +431,10 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
     rsvp_status: guest?.rsvp_status || "no_response",
   });
   const save = async () => {
-    if (!form.first_name) { toast.error("Prénom requis"); return; }
+    const hasAny = form.first_name?.trim() || form.last_name?.trim() || form.email?.trim() || form.phone?.trim();
+    if (!hasAny) { toast.error("Renseignez au moins un champ (prénom, nom, email ou téléphone)"); return; }
+    const normalized = { ...form, first_name: (form.first_name?.trim() || form.last_name?.trim() || form.email?.trim() || "Invité") };
+    form.first_name = normalized.first_name;
     const payload = { ...form, wedding_id: weddingId };
     const res = guest?.id
       ? await supabase.from("guests").update(form).eq("id", guest.id)
@@ -448,7 +451,7 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
           <button onClick={onClose}><X /></button>
         </div>
         <div className="p-6 space-y-4">
-          <Field label="Prénom *"><input value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} className="input" /></Field>
+          <Field label="Prénom"><input value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} className="input" /></Field>
           <Field label="Nom"><input value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} className="input" /></Field>
           <Field label="Email"><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="input" /></Field>
           <Field label="Téléphone"><input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className="input" /></Field>

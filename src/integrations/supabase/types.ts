@@ -407,6 +407,7 @@ export type Database = {
           message: string | null
           phone: string | null
           rsvp_answers: Json | null
+          rsvp_responded_at: string | null
           rsvp_status: string | null
           seat_number: number | null
           seat_number_3d: number | null
@@ -435,6 +436,7 @@ export type Database = {
           message?: string | null
           phone?: string | null
           rsvp_answers?: Json | null
+          rsvp_responded_at?: string | null
           rsvp_status?: string | null
           seat_number?: number | null
           seat_number_3d?: number | null
@@ -463,6 +465,7 @@ export type Database = {
           message?: string | null
           phone?: string | null
           rsvp_answers?: Json | null
+          rsvp_responded_at?: string | null
           rsvp_status?: string | null
           seat_number?: number | null
           seat_number_3d?: number | null
@@ -870,52 +873,76 @@ export type Database = {
       }
       vendors: {
         Row: {
+          company_name: string | null
           contact_email: string | null
           contact_phone: string | null
           contract_amount: number | null
           contract_url: string | null
           created_at: string
           deposit_paid: number | null
+          description: string | null
+          first_name: string | null
           id: string
+          last_name: string | null
           name: string
           notes: string | null
           payment_due_date: string | null
           payment_status: string | null
+          photos: string[] | null
           satisfaction: number | null
           service_type: string | null
+          videos: string[] | null
+          website: string | null
           wedding_id: string
+          youtube_url: string | null
         }
         Insert: {
+          company_name?: string | null
           contact_email?: string | null
           contact_phone?: string | null
           contract_amount?: number | null
           contract_url?: string | null
           created_at?: string
           deposit_paid?: number | null
+          description?: string | null
+          first_name?: string | null
           id?: string
+          last_name?: string | null
           name: string
           notes?: string | null
           payment_due_date?: string | null
           payment_status?: string | null
+          photos?: string[] | null
           satisfaction?: number | null
           service_type?: string | null
+          videos?: string[] | null
+          website?: string | null
           wedding_id: string
+          youtube_url?: string | null
         }
         Update: {
+          company_name?: string | null
           contact_email?: string | null
           contact_phone?: string | null
           contract_amount?: number | null
           contract_url?: string | null
           created_at?: string
           deposit_paid?: number | null
+          description?: string | null
+          first_name?: string | null
           id?: string
+          last_name?: string | null
           name?: string
           notes?: string | null
           payment_due_date?: string | null
           payment_status?: string | null
+          photos?: string[] | null
           satisfaction?: number | null
           service_type?: string | null
+          videos?: string[] | null
+          website?: string | null
           wedding_id?: string
+          youtube_url?: string | null
         }
         Relationships: [
           {

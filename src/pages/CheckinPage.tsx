@@ -40,9 +40,7 @@ export default function CheckinPage() {
   useEffect(() => { load(); }, [token]);
 
   const checkin = async (guest: any, value: boolean) => {
-    const { error } = await supabase.from("guests")
-      .update({ checked_in: value, checked_in_at: value ? new Date().toISOString() : null })
-      .eq("id", guest.id);
+    const { error } = await supabase.rpc("checkin_guest", { _token: token, _guest_id: guest.id, _value: value });
     if (error) { toast.error(error.message); return; }
     toast.success(value ? `${guest.first_name} : bienvenue ✓` : "Annulé");
     setGuests(prev => prev.map(g => g.id === guest.id ? { ...g, checked_in: value, checked_in_at: value ? new Date().toISOString() : null } : g));

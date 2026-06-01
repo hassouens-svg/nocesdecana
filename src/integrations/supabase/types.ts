@@ -1130,6 +1130,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      checkin_guest: {
+        Args: { _guest_id: string; _token: string; _value: boolean }
+        Returns: undefined
+      }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
@@ -1137,6 +1141,213 @@ export type Database = {
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
+      }
+      get_guests_for_checkin: {
+        Args: { _token: string }
+        Returns: {
+          access_token: string
+          checked_in: boolean
+          checked_in_at: string | null
+          confirmation_sent_at: string | null
+          created_at: string
+          dessert_choice: string | null
+          dietary: string[] | null
+          email: string | null
+          first_name: string
+          group_type: string | null
+          guest_count: number | null
+          id: string
+          invitation_sent: boolean
+          invitation_sent_at: string | null
+          last_name: string | null
+          main_choice: string | null
+          message: string | null
+          phone: string | null
+          rsvp_answers: Json | null
+          rsvp_responded_at: string | null
+          rsvp_status: string | null
+          seat_number: number | null
+          seat_number_3d: number | null
+          side: string | null
+          starter_choice: string | null
+          table_id: string | null
+          wedding_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "guests"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      get_plan_tables_for_checkin: {
+        Args: { _token: string }
+        Returns: {
+          capacity: number
+          chair_count: number | null
+          created_at: string
+          id: string
+          length: number
+          name: string
+          position_3d: Json
+          position_x: number | null
+          position_y: number | null
+          radius: number
+          rotation: number
+          rotation_3d: number
+          shape: string
+          wedding_id: string
+          width: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "plan_tables"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      get_pole_by_member_token: {
+        Args: { _token: string }
+        Returns: {
+          color: string
+          created_at: string
+          icon: string | null
+          id: string
+          name: string
+          position: number
+          wedding_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "team_poles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      get_tasks_by_member_token: {
+        Args: { _token: string }
+        Returns: {
+          assigned_to: string | null
+          budget_item_id: string | null
+          category: string | null
+          created_at: string
+          deposit_paid: number | null
+          description: string | null
+          due_date: string | null
+          estimated_cost: number | null
+          id: string
+          member_id: string | null
+          pole_id: string | null
+          priority: string | null
+          progress: number
+          start_date: string | null
+          status: string | null
+          title: string
+          wedding_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      get_team_member_by_token: {
+        Args: { _token: string }
+        Returns: {
+          created_at: string
+          email: string | null
+          first_name: string
+          id: string
+          last_name: string | null
+          phone: string | null
+          pole_id: string | null
+          role_label: string | null
+          share_token: string
+          wedding_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "team_members"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      get_wedding_by_member_token: {
+        Args: { _token: string }
+        Returns: {
+          id: string
+          partner1_name: string
+          partner2_name: string
+          primary_color: string
+          slug: string
+          wedding_date: string
+        }[]
+      }
+      get_wedding_for_checkin: {
+        Args: { _token: string }
+        Returns: {
+          accommodations: Json | null
+          ceremony_address: string | null
+          ceremony_image_url: string | null
+          ceremony_location: string | null
+          ceremony_time: string | null
+          checkin_token: string | null
+          closing_image_url: string | null
+          color_palette_text: string | null
+          couple_photo_url: string | null
+          created_at: string
+          donation_button_label: string | null
+          donation_text: string | null
+          donation_url: string | null
+          dress_code: string | null
+          email: string
+          envelope_intro_enabled: boolean
+          font_pair: string | null
+          hero_image_url: string | null
+          id: string
+          is_suspended: boolean
+          notify_photo: boolean
+          notify_rsvp: boolean
+          notify_tasks: boolean
+          page_password: string | null
+          palette_colors: Json
+          partner1_name: string
+          partner2_name: string
+          photo_shape: string
+          plan: string
+          primary_color: string | null
+          program_items: Json | null
+          program_style: string
+          reception_address: string | null
+          reception_image_url: string | null
+          reception_location: string | null
+          reception_time: string | null
+          room_3d_config: Json
+          room_canvas: Json
+          room_length: number | null
+          room_shape: string | null
+          room_width: number | null
+          rsvp_deadline: string | null
+          rsvp_questions: Json | null
+          secondary_color: string | null
+          section_images: Json
+          sections_enabled: Json | null
+          slug: string
+          story_image_url: string | null
+          story_text: string | null
+          template_id: string | null
+          user_id: string
+          wedding_date: string | null
+          welcome_message: string | null
+          welcome_notes: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "weddings"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       move_to_dlq: {
@@ -1155,6 +1366,10 @@ export type Database = {
           msg_id: number
           read_ct: number
         }[]
+      }
+      update_task_progress_by_token: {
+        Args: { _progress: number; _task_id: string; _token: string }
+        Returns: undefined
       }
     }
     Enums: {

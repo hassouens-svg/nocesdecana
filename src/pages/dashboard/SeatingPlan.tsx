@@ -2,18 +2,17 @@ import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, LayoutGrid, FileDown } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, FileDown } from "lucide-react";
 import { toast } from "sonner";
 
 const Plan3DMode = lazy(() => import("@/components/seating/Plan3DMode"));
-const Plan2DMode = lazy(() => import("@/components/seating/Plan2DMode"));
 
 /**
- * Plan de table — 3 modes : Liste (drag-drop), 2D (dessin Excel-like) et 3D (vue immersive).
+ * Plan de table — 2 modes : Liste (drag-drop) et 3D (vue immersive).
  */
 export default function SeatingPlan() {
   const { wedding, refresh: refreshWedding } = useWedding();
-  const [mode, setMode] = useState<"list" | "2d" | "3d">("list");
+  const [mode, setMode] = useState<"list" | "3d">("list");
   const [tables, setTables] = useState<any[]>([]);
   const [guests, setGuests] = useState<any[]>([]);
   const [draggedGuest, setDraggedGuest] = useState<string | null>(null);
@@ -123,18 +122,13 @@ export default function SeatingPlan() {
 
   return (
     <DashboardLayout title="Plan de table">
-      {/* Onglets Mode liste / Mode 2D / Mode 3D */}
+      {/* Onglets Mode liste / Mode 3D */}
       <div className="flex border-b border-border mb-6 overflow-x-auto">
         <TabBtn active={mode === "list"} onClick={() => setMode("list")} icon={<List className="w-4 h-4" />} label="Mode liste" />
-        <TabBtn active={mode === "2d"} onClick={() => setMode("2d")} icon={<LayoutGrid className="w-4 h-4" />} label="Mode 2D" />
         <TabBtn active={mode === "3d"} onClick={() => setMode("3d")} icon={<Box className="w-4 h-4" />} label="Mode 3D" badge="Nouveau" />
       </div>
 
-      {mode === "2d" ? (
-        <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>}>
-          <Plan2DMode wedding={wedding} refreshWedding={refreshWedding} />
-        </Suspense>
-      ) : mode === "3d" ? (
+      {mode === "3d" ? (
         <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>}>
           <Plan3DMode wedding={wedding} refreshWedding={refreshWedding} />
         </Suspense>
@@ -373,7 +367,7 @@ function TabBtn({ active, onClick, icon, label, badge }: any) {
 }
 
 function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode }: any) {
-  const [choice, setChoice] = useState<"2d" | "3d">("2d");
+  const [choice, setChoice] = useState<"list" | "3d">("list");
 
   const exportNow = () => {
     if (choice === "3d") {
@@ -381,66 +375,86 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode }: any)
       toast.info("Dans l'onglet 3D, clique sur le bouton imprimer 🖨️ pour générer le PDF.");
       return;
     }
-    // 2D export: build a print window using saved shapes
-    const shapes = (wedding?.room_canvas?.shapes || []) as any[];
-    if (!shapes.length) {
-      toast.error("Aucun plan 2D — dessine-le d'abord dans l'onglet Mode 2D.");
-      onPickMode("2d");
-      return;
-    }
 
-    const W = 1200, H = 800;
-    const svgShapes = shapes.map((s) => {
-      const stroke = s.stroke || "#333";
-      const fill = s.fill || "#FAF7F0";
-      const rot = s.rotation ? ` transform="rotate(${s.rotation} ${s.x + s.w / 2} ${s.y + s.h / 2})"` : "";
-      if (s.type === "rect") {
-        return `<g${rot}><rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>${s.label ? `<text x="${s.x + s.w / 2}" y="${s.y + s.h / 2}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-family="Georgia, serif" fill="#333">${escapeXml(s.label)}</text>` : ""}</g>`;
-      }
-      if (s.type === "circle" || s.type === "ellipse") {
-        return `<g${rot}><ellipse cx="${s.x + s.w / 2}" cy="${s.y + s.h / 2}" rx="${s.w / 2}" ry="${s.h / 2}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>${s.label ? `<text x="${s.x + s.w / 2}" y="${s.y + s.h / 2}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-family="Georgia, serif" fill="#333">${escapeXml(s.label)}</text>` : ""}</g>`;
-      }
-      if (s.type === "line") return `<line x1="${s.x}" y1="${s.y}" x2="${s.x + s.w}" y2="${s.y + s.h}" stroke="${stroke}" stroke-width="2"/>`;
-      if (s.type === "text") return `<text x="${s.x}" y="${s.y + (s.fontSize || 18)}" font-size="${s.fontSize || 18}" font-family="Georgia, serif" fill="#333">${escapeXml(s.label || "")}</text>`;
-      return "";
-    }).join("");
-
+    // Liste export: élégant PDF avec récap par table
     const guestsByTable: Record<string, any[]> = {};
-    guests.forEach((g: any) => { if (g.table_id) (guestsByTable[g.table_id] = guestsByTable[g.table_id] || []).push(g); });
+    const unassigned: any[] = [];
+    guests.forEach((g: any) => {
+      if (g.table_id) (guestsByTable[g.table_id] = guestsByTable[g.table_id] || []).push(g);
+      else unassigned.push(g);
+    });
 
-    const tablesHtml = tables.map((t: any) => {
-      const list = (guestsByTable[t.id] || []).map((g) =>
-        `<li>${escapeXml(g.first_name)} ${escapeXml(g.last_name || "")} ${g.rsvp_status === "yes" ? "" : `<em style="color:#b97a00">(${g.rsvp_status === "no" ? "refusé" : "sans réponse"})</em>`}</li>`
+    const totalConfirmed = guests.filter((g: any) => g.rsvp_status === "yes").length;
+    const totalSeated = guests.filter((g: any) => g.table_id).length;
+
+    const tablesHtml = tables.map((t: any, idx: number) => {
+      const list = (guestsByTable[t.id] || []).map((g, i) =>
+        `<li><span class="num">${i + 1}.</span> ${escapeXml(g.first_name)} ${escapeXml(g.last_name || "")} ${g.rsvp_status === "yes" ? "" : `<em>(${g.rsvp_status === "no" ? "refusé" : "sans réponse"})</em>`}</li>`
       ).join("");
-      return `<div class="table-block"><h3>${escapeXml(t.name)} <span class="cap">${(guestsByTable[t.id] || []).length}/${t.capacity === 999 ? "∞" : t.capacity}</span></h3><ol>${list || '<li class="empty">—</li>'}</ol></div>`;
+      const count = (guestsByTable[t.id] || []).length;
+      const cap = t.capacity === 999 ? "∞" : t.capacity;
+      return `<div class="table-block">
+        <div class="table-head"><span class="idx">${String(idx + 1).padStart(2, "0")}</span><h3>${escapeXml(t.name)}</h3><span class="cap">${count} / ${cap}</span></div>
+        <ol>${list || '<li class="empty">— Aucun invité assigné —</li>'}</ol>
+      </div>`;
     }).join("");
 
-    const title = `Plan de table — ${wedding.partner1_name || ""} & ${wedding.partner2_name || ""}`;
+    const unassignedHtml = unassigned.length
+      ? `<div class="unassigned"><h3>Non assignés (${unassigned.length})</h3><ul>${unassigned.map((g) => `<li>${escapeXml(g.first_name)} ${escapeXml(g.last_name || "")}</li>`).join("")}</ul></div>`
+      : "";
+
+    const title = `${wedding.partner1_name || ""} & ${wedding.partner2_name || ""}`;
+    const dateStr = wedding.wedding_date ? new Date(wedding.wedding_date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
+
     const w = window.open("", "_blank");
     if (!w) { toast.error("Bloqué par le navigateur."); return; }
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeXml(title)}</title>
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Plan de table — ${escapeXml(title)}</title>
 <style>
-@page { size: A4; margin: 12mm; }
-body { font-family: Georgia, serif; color: #1a1a1a; margin: 0; }
-header { text-align: center; margin-bottom: 16px; }
-header h1 { font-size: 22pt; margin: 0 0 4px; font-weight: 400; letter-spacing: 2px; }
-header .sub { font-size: 10pt; color: #888; letter-spacing: 3px; text-transform: uppercase; }
-.plan-wrap { border: 1px solid #C9A96E; padding: 8px; background: #FAF7F0; page-break-after: always; }
-svg { width: 100%; height: auto; display: block; }
-.tables-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
-.table-block { break-inside: avoid; border-bottom: 1px solid #ddd; padding-bottom: 8px; }
-.table-block h3 { font-size: 13pt; margin: 0 0 4px; letter-spacing: 1px; }
-.table-block .cap { font-size: 9pt; color: #888; float: right; font-weight: normal; }
-.table-block ol { margin: 0; padding-left: 20px; font-size: 10pt; line-height: 1.6; }
-.table-block .empty { list-style: none; color: #bbb; }
-h2 { text-align: center; font-weight: 400; letter-spacing: 3px; text-transform: uppercase; font-size: 11pt; color: #888; margin: 0 0 16px; }
+@page { size: A4; margin: 14mm; }
+* { box-sizing: border-box; }
+body { font-family: Georgia, 'Times New Roman', serif; color: #1a1a1a; margin: 0; }
+.cover { text-align: center; padding: 40mm 0 20mm; page-break-after: always; }
+.cover .mono { font-size: 9pt; letter-spacing: 6px; text-transform: uppercase; color: #C9A96E; margin-bottom: 24px; }
+.cover h1 { font-size: 36pt; margin: 0 0 8px; font-weight: 400; letter-spacing: 4px; }
+.cover .date { font-size: 11pt; color: #888; letter-spacing: 4px; text-transform: uppercase; margin-top: 16px; }
+.cover .ornament { width: 60px; height: 1px; background: #C9A96E; margin: 24px auto; }
+.cover .stats { display: flex; justify-content: center; gap: 40px; margin-top: 60px; }
+.cover .stat { text-align: center; }
+.cover .stat .v { font-size: 28pt; color: #C9A96E; font-weight: 400; }
+.cover .stat .l { font-size: 8pt; letter-spacing: 3px; text-transform: uppercase; color: #888; margin-top: 4px; }
+h2 { text-align: center; font-weight: 400; letter-spacing: 4px; text-transform: uppercase; font-size: 10pt; color: #888; margin: 0 0 20px; }
+h2::before, h2::after { content: "—"; margin: 0 12px; color: #C9A96E; }
+.tables-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; }
+.table-block { break-inside: avoid; border: 1px solid #E8DCC2; padding: 10px 12px; background: #FBF8F0; }
+.table-head { display: flex; align-items: baseline; gap: 8px; border-bottom: 1px solid #E8DCC2; padding-bottom: 6px; margin-bottom: 6px; }
+.table-head .idx { font-size: 8pt; color: #C9A96E; letter-spacing: 2px; }
+.table-head h3 { font-size: 12pt; margin: 0; letter-spacing: 1px; flex: 1; }
+.table-head .cap { font-size: 8pt; color: #999; }
+.table-block ol { margin: 0; padding-left: 20px; font-size: 9.5pt; line-height: 1.7; }
+.table-block .num { display: inline-block; width: 18px; color: #C9A96E; font-size: 8pt; }
+.table-block li { list-style: none; margin-left: -16px; }
+.table-block em { color: #b97a00; font-style: italic; font-size: 8pt; }
+.table-block .empty { color: #bbb; text-align: center; font-style: italic; }
+.unassigned { margin-top: 24px; padding: 12px; background: #fef6e7; border-left: 3px solid #d4a017; break-inside: avoid; }
+.unassigned h3 { margin: 0 0 6px; font-size: 11pt; color: #8a6608; }
+.unassigned ul { margin: 0; padding-left: 20px; font-size: 9.5pt; columns: 2; }
+footer { position: fixed; bottom: 6mm; left: 0; right: 0; text-align: center; font-size: 7pt; color: #bbb; letter-spacing: 2px; text-transform: uppercase; }
 </style></head><body>
-<header><h1>${escapeXml(title)}</h1><div class="sub">Plan de table</div></header>
-<div class="plan-wrap">
-  <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svgShapes}</svg>
+<div class="cover">
+  <div class="mono">Plan de table</div>
+  <h1>${escapeXml(title)}</h1>
+  <div class="ornament"></div>
+  <div class="date">${escapeXml(dateStr)}</div>
+  <div class="stats">
+    <div class="stat"><div class="v">${tables.length}</div><div class="l">Tables</div></div>
+    <div class="stat"><div class="v">${totalSeated}</div><div class="l">Placés</div></div>
+    <div class="stat"><div class="v">${totalConfirmed}</div><div class="l">Confirmés</div></div>
+  </div>
 </div>
 <h2>Tables &amp; invités</h2>
 <div class="tables-grid">${tablesHtml || '<p>Aucune table</p>'}</div>
+${unassignedHtml}
+<footer>${escapeXml(title)} · ${escapeXml(dateStr)}</footer>
 <script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>
 </body></html>`);
     w.document.close();
@@ -451,10 +465,10 @@ h2 { text-align: center; font-weight: 400; letter-spacing: 3px; text-transform: 
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-card border border-border max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
         <h3 className="display text-xl mb-1">Exporter le plan</h3>
-        <p className="text-xs text-foreground/60 mb-5">Choisis le format du plan à inclure dans le PDF. Les tables et invités sont listés à la suite.</p>
+        <p className="text-xs text-foreground/60 mb-5">Choisis le format à inclure dans le PDF.</p>
         <div className="space-y-2 mb-6">
           {[
-            { v: "2d", label: "Plan 2D dessiné", desc: "Utilise le plan que tu as dessiné dans l'onglet Mode 2D." },
+            { v: "list", label: "Mode liste (élégant)", desc: "PDF avec page de garde, tables et invités numérotés." },
             { v: "3d", label: "Vue 3D de la salle", desc: "Bascule sur l'onglet 3D pour capturer la vue actuelle." },
           ].map((o) => (
             <label key={o.v} className={`block border p-3 cursor-pointer ${choice === o.v ? "border-gold-dark bg-gold-dark/5" : "border-border"}`}>

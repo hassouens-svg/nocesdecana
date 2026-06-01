@@ -431,7 +431,10 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
     rsvp_status: guest?.rsvp_status || "no_response",
   });
   const save = async () => {
-    if (!form.first_name) { toast.error("Prénom requis"); return; }
+    const hasAny = form.first_name?.trim() || form.last_name?.trim() || form.email?.trim() || form.phone?.trim();
+    if (!hasAny) { toast.error("Renseignez au moins un champ (prénom, nom, email ou téléphone)"); return; }
+    const normalized = { ...form, first_name: (form.first_name?.trim() || form.last_name?.trim() || form.email?.trim() || "Invité") };
+    form.first_name = normalized.first_name;
     const payload = { ...form, wedding_id: weddingId };
     const res = guest?.id
       ? await supabase.from("guests").update(form).eq("id", guest.id)

@@ -19,19 +19,21 @@ export default function CheckinPage() {
 
   const load = async () => {
     if (!token) { setLoading(false); return; }
-    const { data: w } = await supabase.from("weddings").select("*").eq("checkin_token", token).maybeSingle();
+    const { data: wRows } = await supabase.rpc("get_wedding_for_checkin", { _token: token });
+    const w = Array.isArray(wRows) ? wRows[0] : wRows;
     if (!w) { setLoading(false); return; }
     setWedding(w);
     const [{ data: g }, { data: t }] = await Promise.all([
-      supabase.from("guests").select("*").eq("wedding_id", w.id).order("first_name"),
-      supabase.from("plan_tables").select("*").eq("wedding_id", w.id),
+      supabase.rpc("get_guests_for_checkin", { _token: token }),
+      supabase.rpc("get_plan_tables_for_checkin", { _token: token }),
     ]);
-    setGuests(g || []);
+    const guestsList = (g || []).slice().sort((a: any, b: any) => (a.first_name || "").localeCompare(b.first_name || ""));
+    setGuests(guestsList);
     setTables(t || []);
     setLoading(false);
 
     if (focusGuestId) {
-      const found = (g || []).find((x: any) => x.id === focusGuestId);
+      const found = guestsList.find((x: any) => x.id === focusGuestId);
       if (found) setFocused(found);
     }
   };

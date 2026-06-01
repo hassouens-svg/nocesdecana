@@ -893,7 +893,7 @@ export type Database = {
           service_type: string | null
           videos: string[] | null
           website: string | null
-          wedding_id: string
+          wedding_id: string | null
           youtube_url: string | null
         }
         Insert: {
@@ -917,7 +917,7 @@ export type Database = {
           service_type?: string | null
           videos?: string[] | null
           website?: string | null
-          wedding_id: string
+          wedding_id?: string | null
           youtube_url?: string | null
         }
         Update: {
@@ -941,7 +941,7 @@ export type Database = {
           service_type?: string | null
           videos?: string[] | null
           website?: string | null
-          wedding_id?: string
+          wedding_id?: string | null
           youtube_url?: string | null
         }
         Relationships: [

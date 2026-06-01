@@ -38,6 +38,7 @@ import AdminWeddings from "./pages/admin/AdminWeddings";
 import AdminWeddingDetail from "./pages/admin/AdminWeddingDetail";
 import AdminAccounts from "./pages/admin/AdminAccounts";
 import AdminConfig from "./pages/admin/AdminConfig";
+import AdminVendors from "./pages/admin/AdminVendors";
 
 const queryClient = new QueryClient();
 
@@ -74,6 +75,7 @@ const App = () => (
           <Route path="/admin/mariages/:id" element={<AdminWeddingDetail />} />
           <Route path="/admin/comptes" element={<AdminAccounts />} />
           <Route path="/admin/config" element={<AdminConfig />} />
+          <Route path="/admin/prestataires" element={<AdminVendors />} />
           <Route path="/invite/:token" element={<InvitePage />} />
           <Route path="/equipe/:token" element={<TeamMemberPage />} />
           <Route path="/unsubscribe" element={<Unsubscribe />} />

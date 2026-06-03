@@ -181,6 +181,15 @@ export default function Guests() {
           <button onClick={() => markInvitationSent(false)} className="px-3 py-1.5 border border-border text-xs uppercase tracking-widest">
             Annuler envoi
           </button>
+          <button onClick={() => markRsvpStatus("yes")} className="px-3 py-1.5 bg-green-600 text-white text-xs uppercase tracking-widest">
+            Tous ont confirmé (Oui)
+          </button>
+          <button onClick={() => markRsvpStatus("no")} className="px-3 py-1.5 border border-destructive text-destructive text-xs uppercase tracking-widest">
+            Tous refusés
+          </button>
+          <button onClick={() => markRsvpStatus("no_response")} className="px-3 py-1.5 border border-border text-xs uppercase tracking-widest">
+            Réinitialiser RSVP
+          </button>
           <button onClick={deleteSelected} className="px-3 py-1.5 border border-destructive text-destructive text-xs uppercase tracking-widest flex items-center gap-2 hover:bg-destructive hover:text-white">
             <Trash2 className="w-3 h-3" /> Supprimer la sélection
           </button>

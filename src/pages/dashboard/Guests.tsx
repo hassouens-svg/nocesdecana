@@ -123,6 +123,18 @@ export default function Guests() {
       load();
     }
   };
+  const markRsvpStatus = async (status: "yes" | "no" | "no_response") => {
+    if (selected.size === 0) { toast.error("Sélectionnez au moins un invité"); return; }
+    const ids = Array.from(selected);
+    const { error } = await supabase.from("guests").update({ rsvp_status: status }).in("id", ids);
+    if (error) toast.error(error.message);
+    else {
+      const label = status === "yes" ? "confirmé(s)" : status === "no" ? "refusé(s)" : "remis sans réponse";
+      toast.success(`${ids.length} invité(s) ${label}`);
+      setSelected(new Set());
+      load();
+    }
+  };
 
   return (
     <DashboardLayout title="Gestion des invités">

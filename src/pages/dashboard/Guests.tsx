@@ -123,6 +123,18 @@ export default function Guests() {
       load();
     }
   };
+  const markRsvpStatus = async (status: "yes" | "no" | "no_response") => {
+    if (selected.size === 0) { toast.error("Sélectionnez au moins un invité"); return; }
+    const ids = Array.from(selected);
+    const { error } = await supabase.from("guests").update({ rsvp_status: status }).in("id", ids);
+    if (error) toast.error(error.message);
+    else {
+      const label = status === "yes" ? "confirmé(s)" : status === "no" ? "refusé(s)" : "remis sans réponse";
+      toast.success(`${ids.length} invité(s) ${label}`);
+      setSelected(new Set());
+      load();
+    }
+  };
 
   return (
     <DashboardLayout title="Gestion des invités">
@@ -168,6 +180,15 @@ export default function Guests() {
           </button>
           <button onClick={() => markInvitationSent(false)} className="px-3 py-1.5 border border-border text-xs uppercase tracking-widest">
             Annuler envoi
+          </button>
+          <button onClick={() => markRsvpStatus("yes")} className="px-3 py-1.5 bg-green-600 text-white text-xs uppercase tracking-widest">
+            Tous ont confirmé (Oui)
+          </button>
+          <button onClick={() => markRsvpStatus("no")} className="px-3 py-1.5 border border-destructive text-destructive text-xs uppercase tracking-widest">
+            Tous refusés
+          </button>
+          <button onClick={() => markRsvpStatus("no_response")} className="px-3 py-1.5 border border-border text-xs uppercase tracking-widest">
+            Réinitialiser RSVP
           </button>
           <button onClick={deleteSelected} className="px-3 py-1.5 border border-destructive text-destructive text-xs uppercase tracking-widest flex items-center gap-2 hover:bg-destructive hover:text-white">
             <Trash2 className="w-3 h-3" /> Supprimer la sélection

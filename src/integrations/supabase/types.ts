@@ -966,6 +966,7 @@ export type Database = {
           color_palette_text: string | null
           couple_photo_url: string | null
           created_at: string
+          demo_expires_at: string | null
           donation_button_label: string | null
           donation_text: string | null
           donation_url: string | null
@@ -975,6 +976,7 @@ export type Database = {
           font_pair: string | null
           hero_image_url: string | null
           id: string
+          is_demo: boolean
           is_suspended: boolean
           notify_photo: boolean
           notify_rsvp: boolean
@@ -1006,6 +1008,7 @@ export type Database = {
           story_image_url: string | null
           story_text: string | null
           template_id: string | null
+          tour_completed: boolean
           user_id: string
           wedding_date: string | null
           welcome_message: string | null
@@ -1022,6 +1025,7 @@ export type Database = {
           color_palette_text?: string | null
           couple_photo_url?: string | null
           created_at?: string
+          demo_expires_at?: string | null
           donation_button_label?: string | null
           donation_text?: string | null
           donation_url?: string | null
@@ -1031,6 +1035,7 @@ export type Database = {
           font_pair?: string | null
           hero_image_url?: string | null
           id?: string
+          is_demo?: boolean
           is_suspended?: boolean
           notify_photo?: boolean
           notify_rsvp?: boolean
@@ -1062,6 +1067,7 @@ export type Database = {
           story_image_url?: string | null
           story_text?: string | null
           template_id?: string | null
+          tour_completed?: boolean
           user_id: string
           wedding_date?: string | null
           welcome_message?: string | null
@@ -1078,6 +1084,7 @@ export type Database = {
           color_palette_text?: string | null
           couple_photo_url?: string | null
           created_at?: string
+          demo_expires_at?: string | null
           donation_button_label?: string | null
           donation_text?: string | null
           donation_url?: string | null
@@ -1087,6 +1094,7 @@ export type Database = {
           font_pair?: string | null
           hero_image_url?: string | null
           id?: string
+          is_demo?: boolean
           is_suspended?: boolean
           notify_photo?: boolean
           notify_rsvp?: boolean
@@ -1118,6 +1126,7 @@ export type Database = {
           story_image_url?: string | null
           story_text?: string | null
           template_id?: string | null
+          tour_completed?: boolean
           user_id?: string
           wedding_date?: string | null
           welcome_message?: string | null
@@ -1297,6 +1306,7 @@ export type Database = {
           color_palette_text: string | null
           couple_photo_url: string | null
           created_at: string
+          demo_expires_at: string | null
           donation_button_label: string | null
           donation_text: string | null
           donation_url: string | null
@@ -1306,6 +1316,7 @@ export type Database = {
           font_pair: string | null
           hero_image_url: string | null
           id: string
+          is_demo: boolean
           is_suspended: boolean
           notify_photo: boolean
           notify_rsvp: boolean
@@ -1337,6 +1348,7 @@ export type Database = {
           story_image_url: string | null
           story_text: string | null
           template_id: string | null
+          tour_completed: boolean
           user_id: string
           wedding_date: string | null
           welcome_message: string | null

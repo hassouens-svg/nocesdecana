@@ -36,19 +36,28 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
   const { theme, toggle } = useTheme();
   const nav = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
+  const tour = useTour();
 
   useEffect(() => {
     if (!wedding) return;
+    tour.setOnComplete(async () => {
+      if (!wedding.tour_completed) {
+        await supabase.from("weddings").update({ tour_completed: true }).eq("id", wedding.id);
+        refresh();
+      }
+    });
     const force = sessionStorage.getItem("force_tour") === "1";
-    if (force || wedding.is_demo || !wedding.tour_completed) {
-      setTourOpen(true);
+    const shouldAutoStart = force || (wedding.is_demo && !tour.isOpen && !sessionStorage.getItem("tour_started")) || (!wedding.tour_completed && !sessionStorage.getItem("tour_started"));
+    if (shouldAutoStart) {
+      sessionStorage.setItem("tour_started", "1");
       sessionStorage.removeItem("force_tour");
+      tour.start();
     }
-    const onReplay = () => setTourOpen(true);
+    const onReplay = () => tour.start();
     window.addEventListener("ndc:replay-tour", onReplay);
     return () => window.removeEventListener("ndc:replay-tour", onReplay);
-  }, [wedding]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wedding?.id]);
 
   if (loading || !wedding) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>;

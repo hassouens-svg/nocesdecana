@@ -4,6 +4,7 @@ import { WelcomePopup } from "@/components/marketing/WelcomePopup";
 import { Footer } from "@/components/marketing/Footer";
 import { Countdown } from "@/components/Countdown";
 import { TEMPLATES } from "@/lib/templates";
+import { DemoButton } from "@/components/demo/DemoButton";
 import heroImg from "@/assets/hero-wedding.jpg";
 import {
   Globe, Users, Wallet, MapPin, Camera, Mail,

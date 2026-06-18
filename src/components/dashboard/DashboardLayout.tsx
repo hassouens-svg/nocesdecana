@@ -32,10 +32,23 @@ const NAV = [
 ];
 
 export function DashboardLayout({ children, title }: { children: ReactNode; title?: string }) {
-  const { wedding, loading } = useWedding();
+  const { wedding, loading, refresh } = useWedding();
   const { theme, toggle } = useTheme();
   const nav = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  useEffect(() => {
+    if (!wedding) return;
+    const force = sessionStorage.getItem("force_tour") === "1";
+    if (force || wedding.is_demo || !wedding.tour_completed) {
+      setTourOpen(true);
+      sessionStorage.removeItem("force_tour");
+    }
+    const onReplay = () => setTourOpen(true);
+    window.addEventListener("ndc:replay-tour", onReplay);
+    return () => window.removeEventListener("ndc:replay-tour", onReplay);
+  }, [wedding]);
 
   if (loading || !wedding) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>;

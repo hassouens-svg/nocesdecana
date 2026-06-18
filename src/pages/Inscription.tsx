@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { DemoButton } from "@/components/demo/DemoButton";
 import { toast } from "sonner";
 import { Check, X, Loader2 } from "lucide-react";
 

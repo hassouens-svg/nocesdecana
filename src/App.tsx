@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { TourProvider } from "@/components/tour/TourContext";
 import Landing from "./pages/Landing";
 import Inscription from "./pages/Inscription";
 import Connexion from "./pages/Connexion";

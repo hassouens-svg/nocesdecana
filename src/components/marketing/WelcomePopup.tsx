@@ -28,11 +28,11 @@ export const WelcomePopup = () => {
           <X className="w-5 h-5" />
         </button>
 
-        <div className="px-8 pt-10 pb-8 text-center">
+        <div className="px-6 sm:px-8 pt-8 sm:pt-10 pb-8 text-center">
           <img
             src={logo}
             alt="Noces de Cana"
-            className="w-48 md:w-56 mx-auto mb-6"
+            className="w-40 sm:w-48 md:w-56 mx-auto mb-6 mix-blend-multiply"
           />
 
           <div className="gold-divider !my-4" />

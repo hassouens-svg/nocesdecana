@@ -9,7 +9,7 @@ export const Navbar = () => {
     <header className="fixed top-0 inset-x-0 z-50 bg-ivory/80 backdrop-blur-md border-b border-border/40">
       <div className="container-editorial flex items-center justify-between h-20">
         <Link to="/" className="flex items-center" aria-label="Noces de Cana — Accueil">
-          <img src={logoText} alt="Noces de Cana" className="h-10 md:h-12 w-auto object-contain" />
+          <img src={logoText} alt="Noces de Cana" className="h-9 sm:h-10 md:h-12 w-auto object-contain mix-blend-multiply" />
         </Link>
         <nav className="hidden md:flex items-center gap-10 text-sm">
           <a href="#templates" className="text-foreground/80 hover:text-gold-dark transition-colors">Templates</a>

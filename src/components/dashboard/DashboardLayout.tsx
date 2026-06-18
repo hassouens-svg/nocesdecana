@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useWedding } from "@/hooks/useWedding";
 import { useTheme } from "@/hooks/useTheme";
@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
+import { DemoBanner } from "@/components/demo/DemoBanner";
+import { GuidedTour } from "@/components/tour/GuidedTour";
 
 const NAV = [
   { to: "/dashboard", icon: Home, label: "Accueil", end: true },

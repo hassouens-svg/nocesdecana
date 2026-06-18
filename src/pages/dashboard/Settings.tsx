@@ -30,7 +30,16 @@ export default function Settings() {
         <Field label="Date limite RSVP"><input type="date" value={f.rsvp_deadline || ""} onChange={e => setF({ ...f, rsvp_deadline: e.target.value })} className="input" /></Field>
         <Field label="Email de contact"><input type="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} className="input" /></Field>
         <Field label="URL publique"><div className="text-sm text-foreground/60">nocesdecana.app/{wedding.slug}</div></Field>
-        <button onClick={save} className="px-6 py-3 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <button onClick={save} className="px-6 py-3 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("ndc:replay-tour"))}
+            className="px-6 py-3 border border-border text-sm uppercase tracking-widest hover:border-gold-dark hover:text-gold-dark transition-all"
+          >
+            Relancer la visite guidée
+          </button>
+        </div>
       </div>
       <style>{`.input { width: 100%; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); padding: 0.5rem 0.75rem; }`}</style>
     </DashboardLayout>

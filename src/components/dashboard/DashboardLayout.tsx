@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useWedding } from "@/hooks/useWedding";
 import { useTheme } from "@/hooks/useTheme";
@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
+import { DemoBanner } from "@/components/demo/DemoBanner";
+import { GuidedTour } from "@/components/tour/GuidedTour";
 
 const NAV = [
   { to: "/dashboard", icon: Home, label: "Accueil", end: true },
@@ -30,10 +32,23 @@ const NAV = [
 ];
 
 export function DashboardLayout({ children, title }: { children: ReactNode; title?: string }) {
-  const { wedding, loading } = useWedding();
+  const { wedding, loading, refresh } = useWedding();
   const { theme, toggle } = useTheme();
   const nav = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  useEffect(() => {
+    if (!wedding) return;
+    const force = sessionStorage.getItem("force_tour") === "1";
+    if (force || wedding.is_demo || !wedding.tour_completed) {
+      setTourOpen(true);
+      sessionStorage.removeItem("force_tour");
+    }
+    const onReplay = () => setTourOpen(true);
+    window.addEventListener("ndc:replay-tour", onReplay);
+    return () => window.removeEventListener("ndc:replay-tour", onReplay);
+  }, [wedding]);
 
   if (loading || !wedding) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>;
@@ -128,6 +143,17 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
           {children}
         </main>
       </div>
+      {wedding.is_demo && wedding.demo_expires_at && <DemoBanner expiresAt={wedding.demo_expires_at} />}
+      <GuidedTour
+        open={tourOpen}
+        onClose={() => setTourOpen(false)}
+        onComplete={async () => {
+          if (!wedding.tour_completed) {
+            await supabase.from("weddings").update({ tour_completed: true }).eq("id", wedding.id);
+            refresh();
+          }
+        }}
+      />
     </div>
   );
 }

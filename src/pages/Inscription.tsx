@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { DemoButton } from "@/components/demo/DemoButton";
 import { toast } from "sonner";
 import { Check, X, Loader2 } from "lucide-react";
 
@@ -121,6 +122,11 @@ const Inscription = () => {
           {loading && <Loader2 className="w-4 h-4 animate-spin" />}
           Créer notre mariage
         </button>
+        <div className="relative my-2">
+          <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>
+          <div className="relative flex justify-center"><span className="bg-card px-3 text-[10px] uppercase tracking-widest text-foreground/50">ou tester sans s'inscrire</span></div>
+        </div>
+        <DemoButton className="w-full" />
       </form>
     </AuthShell>
   );

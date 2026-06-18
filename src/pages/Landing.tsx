@@ -63,13 +63,16 @@ const Landing = () => {
               Créez une page publique époustouflante, gérez vos invités, votre budget et vos tâches —
               tout en un seul endroit.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-6">
               <Link to="/inscription" className="px-8 py-4 bg-soft-black text-ivory text-sm tracking-widest uppercase hover:bg-gradient-gold hover:text-soft-black transition-all duration-500 shadow-elegant">
                 Créer mon mariage
               </Link>
               <a href="#templates" className="px-8 py-4 border border-soft-black/20 text-soft-black text-sm tracking-widest uppercase hover:border-gold-dark hover:text-gold-dark transition-all">
                 Voir les templates
               </a>
+            </div>
+            <div className="flex justify-center mb-16">
+              <DemoButton />
             </div>
             <div className="bg-ivory/70 backdrop-blur-sm py-8 px-6 rounded inline-block shadow-soft">
               <div className="eyebrow mb-4">Plus que…</div>

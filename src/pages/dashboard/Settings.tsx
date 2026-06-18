@@ -45,10 +45,6 @@ export default function Settings() {
     </DashboardLayout>
   );
 }
-      <style>{`.input { width: 100%; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); padding: 0.5rem 0.75rem; }`}</style>
-    </DashboardLayout>
-  );
-}
 
 function Field({ label, children }: any) {
   return <div><label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">{label}</label>{children}</div>;

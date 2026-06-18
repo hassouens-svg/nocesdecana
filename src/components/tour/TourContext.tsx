@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useState } from "react";
+import { createContext, ReactNode, useCallback, useContext, useLayoutEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, ArrowRight, ArrowLeft, Sparkles } from "lucide-react";
 
@@ -53,12 +53,6 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
   const current = STEPS[step];
 
-  // Navigate to required route when step changes
-  useEffect(() => {
-    if (!open || !current?.route) return;
-    if (loc.pathname !== current.route) nav(current.route);
-  }, [open, step, current, loc.pathname, nav]);
-
   // Locate highlighted element (optional)
   useLayoutEffect(() => {
     if (!open) return;
@@ -73,7 +67,13 @@ export function TourProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(id);
   }, [open, step, current, loc.pathname]);
 
-  const start = useCallback(() => { setStep(0); setOpen(true); }, []);
+  const goToStep = useCallback((nextStep: number) => {
+    const nextRoute = STEPS[nextStep]?.route;
+    setStep(nextStep);
+    if (nextRoute && window.location.pathname !== nextRoute) nav(nextRoute);
+  }, [nav]);
+
+  const start = useCallback(() => { setOpen(true); goToStep(0); }, [goToStep]);
   const close = useCallback(() => { setOpen(false); }, []);
   const complete = useCallback(() => {
     setOpen(false);
@@ -81,8 +81,8 @@ export function TourProvider({ children }: { children: ReactNode }) {
   }, [onCompleteCb]);
   const setOnComplete = useCallback((cb?: () => void) => { setOnCompleteCb(() => cb); }, []);
 
-  const next = () => { if (step < STEPS.length - 1) setStep(step + 1); else complete(); };
-  const prev = () => { if (step > 0) setStep(step - 1); };
+  const next = () => { if (step < STEPS.length - 1) goToStep(step + 1); else complete(); };
+  const prev = () => { if (step > 0) goToStep(step - 1); };
 
   return (
     <TourCtx.Provider value={{ start, close, complete, isOpen: open, setOnComplete, onComplete: onCompleteCb }}>

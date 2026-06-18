@@ -48,6 +48,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <TourProvider>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/inscription" element={<Inscription />} />
@@ -86,6 +87,7 @@ const App = () => (
           <Route path="/:slug/photos" element={<PhotoUpload />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </TourProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

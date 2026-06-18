@@ -45,6 +45,11 @@ const Connexion = () => {
           {loading && <Loader2 className="w-4 h-4 animate-spin" />}
           Se connecter
         </button>
+        <div className="relative my-2">
+          <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>
+          <div className="relative flex justify-center"><span className="bg-card px-3 text-[10px] uppercase tracking-widest text-foreground/50">ou</span></div>
+        </div>
+        <DemoButton className="w-full" />
       </form>
     </AuthShell>
   );

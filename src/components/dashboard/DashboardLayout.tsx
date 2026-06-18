@@ -153,16 +153,6 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
         </main>
       </div>
       {wedding.is_demo && wedding.demo_expires_at && <DemoBanner expiresAt={wedding.demo_expires_at} />}
-      <GuidedTour
-        open={tourOpen}
-        onClose={() => setTourOpen(false)}
-        onComplete={async () => {
-          if (!wedding.tour_completed) {
-            await supabase.from("weddings").update({ tour_completed: true }).eq("id", wedding.id);
-            refresh();
-          }
-        }}
-      />
     </div>
   );
 }

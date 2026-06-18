@@ -1,60 +1,48 @@
+# Mode démo + visite guidée
 
-## Précision honnête sur la "Reconstruction IA photoréaliste"
+## 1. Bouton « Utiliser en démo »
+- Ajouter un bouton bien visible sur la page d'accueil (`Landing`) et sur les pages `Connexion` / `Inscription`.
+- Au clic → appelle une nouvelle edge function `demo-create-session`.
 
-Aucun modèle accessible (Gemini, GPT) ne génère de **vraie géométrie 3D** (mesh, GLTF) à partir de photos. Les outils qui font ça (NeRF, Gaussian Splatting, Luma AI, Polycam) demandent 50-200 photos + serveurs GPU dédiés + plusieurs minutes de calcul. Impossible à intégrer fiablement dans Lovable.
+## 2. Edge function `demo-create-session`
+- Crée à la volée un utilisateur temporaire via `auth.admin.createUser` (email aléatoire `demo+<uuid>@nocesdecana.demo`, mot de passe random, email confirmé).
+- Crée un mariage complet "Démo" rattaché à cet user, puis remplit en masse :
+  - 200 invités (noms générés, RSVP variés, tables assignées)
+  - Plans de table (~25 tables de 8) générés automatiquement
+  - Menu complet (entrée / plat / dessert / boissons)
+  - Tâches, budget, prestataires (lecture depuis l'admin), cagnotte, livre d'or, galerie (quelques photos), moodboard, journal
+  - Page web publique configurée (slug `demo-<id>`, couleurs, textes)
+- Marque le mariage `is_demo = true` et stocke `demo_expires_at = now() + 5 min`.
+- Retourne `{ email, password, expires_at }`.
 
-**Ce que je peux faire de réaliste avec tes 3 photos** (et qui rend très bien) :
-1. L'IA (Gemini Vision) **analyse les 3 photos** pour estimer : dimensions approx de la salle, couleur des murs, du sol, position des fenêtres/portes, style général.
-2. Je construis une **vraie salle 3D paramétrique** (murs, sol, plafond, fenêtres) aux dimensions estimées.
-3. Tes **3 photos sont projetées comme textures sur les murs** correspondants → tu reconnais immédiatement ta salle quand tu navigues dedans.
-4. Tu peux ajuster manuellement dimensions, couleurs, position des murs après l'auto-génération.
+## 3. Connexion auto + compte à rebours
+- Côté client, après réception : `supabase.auth.signInWithPassword(...)` puis redirection vers `/dashboard`.
+- Bandeau flottant permanent « Mode démo — expire dans 04:59 » avec compte à rebours et bouton « Créer un vrai compte ».
+- À expiration → `signOut` + redirection landing + toast.
 
-C'est le meilleur compromis "je reconnais ma salle" + "ça marche vraiment". Si tu veux du vrai photoréaliste pur, il faudra passer par Matterport ou Polycam à part.
+## 4. Nettoyage des démos expirées
+- Cron `pg_cron` toutes les minutes appelant une edge function `demo-cleanup` qui supprime les mariages `is_demo` expirés (cascade) + l'utilisateur auth associé.
 
-## Plan technique
+## 5. Visite guidée (pop-ups flottants)
+- Nouveau composant `GuidedTour` (driver.js-like, fait maison léger : overlay + tooltip ancré à un sélecteur).
+- Étapes : Accueil dashboard → Invités → Plan de table → Menu → Budget → Prestataires → Ma page → Paramètres.
+- Déclenchée automatiquement :
+  - 1ère connexion d'un vrai utilisateur (flag `tour_completed` sur `weddings`, faux par défaut).
+  - Toujours en mode démo (déclenché systématiquement).
+- Bouton « Relancer la visite » dans Paramètres.
+- Marquage `tour_completed = true` à la fin.
 
-### 1. Stack 3D
-Installer `@react-three/fiber@^8.18`, `@react-three/drei@^9.122`, `three@^0.160`. WebGPU non requis, WebGL classique suffit (compatible mobile + desktop).
+## Détails techniques
+- Migration : ajouter `is_demo boolean`, `demo_expires_at timestamptz`, `tour_completed boolean` sur `weddings`.
+- Edge functions avec `SUPABASE_SERVICE_ROLE_KEY` (déjà dispo).
+- Génération des 200 invités via tableau de prénoms/noms FR.
+- Composant `DemoBanner` monté dans `DashboardLayout`.
+- Composant `GuidedTour` monté dans `DashboardLayout`, lit `wedding.tour_completed` / `is_demo`.
 
-### 2. Base de données
-Nouvelle migration :
-- Ajouter à `weddings` : `room_3d_config jsonb` (dimensions salle, photos murs, couleurs, fenêtres).
-- Ajouter à `plan_tables` : `position_3d jsonb` (x, y, z), `rotation_3d numeric`, `width numeric`, `length numeric`, `radius numeric`, `seats jsonb` (positions chaises + numéros).
-- Ajouter à `guests` : `seat_id text` (référence "table_id:seat_number").
-- Bucket Storage `room-photos` pour les 3 photos.
-
-### 3. Edge function `analyze-room-photos`
-Appelle Gemini 2.5 Pro (vision) avec les 3 photos → renvoie JSON structuré : `{ width_m, length_m, height_m, wall_color, floor_color, wall_assignments: { north, south, east, west } }`.
-
-### 4. Composant `Plan3DMode.tsx`
-- Onglet "Mode 2D" / "Mode 3D" en haut de la page Plan de table (le mode 2D existant reste intact).
-- **Étape 1** : upload 3 photos (vue d'entrée, vue depuis le fond, vue d'angle) → bouton "Analyser et générer la salle 3D".
-- **Étape 2** : éditeur 3D plein écran avec :
-  - Canvas R3F + `OrbitControls` (orbite, zoom, pan).
-  - `<Room />` : murs paramétriques avec textures des photos en `meshBasicMaterial map=...`.
-  - `<Table3D />` : forme ronde / rectangulaire / carrée, dimensions ajustables, chaises auto autour numérotées.
-  - `TransformControls` de drei → drag & rotation directs en 3D sur la table sélectionnée.
-  - Panneau latéral : forme, dimensions (largeur, longueur, diamètre), nombre de chaises, capacité.
-  - Clic sur une chaise → popover pour assigner un invité (recherche dans la liste des confirmés non assignés).
-- **Étape 3** : sauvegarde temps réel dans Supabase (`plan_tables.position_3d`, `guests.seat_id`).
-
-### 5. Vue check-in mise à jour
-Le check-in (`/checkin/:token`) affiche le numéro de siège en plus du nom de table.
-
-### 6. Performance / mobile
-- Limiter à 60fps, désactiver `antialias` sur mobile.
-- Modèles de chaises = simples cylindres (pas de GLTF lourd).
-- Lazy-load le mode 3D (import dynamique R3F) pour ne pas alourdir le bundle 2D.
-
-## Ce qui reste identique
-- Mode 2D actuel (liste invités + tables avec drag & drop) → **inchangé**, accessible via l'onglet "Mode liste".
-- Lien check-in hôtesses, auto-assignation des confirmés, etc.
-
-## Coût IA
-~1 appel Gemini Vision par génération de salle (≈ 0,01-0,03 $). L'édition 3D ensuite est 100% locale, gratuite.
-
-## Limites assumées
-- La salle 3D ne sera pas "photoréaliste pure" — c'est une boîte 3D avec tes photos sur les murs. Reconnaissable et utilisable, pas un jumeau numérique.
-- Pas d'objets décoratifs auto-détectés (estrade, piste de danse, bar) → tu peux les ajouter manuellement en Phase 2 si besoin.
-
-OK pour partir là-dessus ?
+## Fichiers principaux
+- `supabase/functions/demo-create-session/index.ts` (nouveau)
+- `supabase/functions/demo-cleanup/index.ts` (nouveau)
+- `supabase/migrations/...sql` (colonnes + cron)
+- `src/components/demo/DemoButton.tsx`, `DemoBanner.tsx`
+- `src/components/tour/GuidedTour.tsx`
+- Modifs : `Landing.tsx`, `Connexion.tsx`, `Inscription.tsx`, `DashboardLayout.tsx`, `Settings.tsx`

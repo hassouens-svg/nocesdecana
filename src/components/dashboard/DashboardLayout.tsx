@@ -11,7 +11,7 @@ import {
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { DemoBanner } from "@/components/demo/DemoBanner";
-import { GuidedTour } from "@/components/tour/GuidedTour";
+import { useTour } from "@/components/tour/TourContext";
 
 const NAV = [
   { to: "/dashboard", icon: Home, label: "Accueil", end: true },

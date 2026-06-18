@@ -53,11 +53,12 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
   const current = STEPS[step];
 
-  // Navigate to required route when step changes
+  // Navigate only when the tour step changes. Do not depend on location here,
+  // otherwise normal menu clicks during the tour get forced back to the tour route.
   useEffect(() => {
     if (!open || !current?.route) return;
-    if (loc.pathname !== current.route) nav(current.route);
-  }, [open, step, current, loc.pathname, nav]);
+    if (window.location.pathname !== current.route) nav(current.route);
+  }, [open, step, current, nav]);
 
   // Locate highlighted element (optional)
   useLayoutEffect(() => {

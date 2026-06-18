@@ -32,7 +32,7 @@ export const WelcomePopup = () => {
           <img
             src={logo}
             alt="Noces de Cana"
-            className="w-40 sm:w-48 md:w-56 mx-auto mb-6 mix-blend-multiply"
+            className="w-40 sm:w-48 md:w-56 mx-auto mb-6"
           />
 
           <div className="gold-divider !my-4" />

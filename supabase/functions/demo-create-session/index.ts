@@ -40,6 +40,8 @@ Deno.serve(async (req) => {
       welcome_message: "Bienvenue dans notre démo — explorez toutes les fonctionnalités pendant 5 minutes.",
       story_text: "Notre histoire a commencé par un café un matin de printemps...",
       template_id: "ivoire-sauge",
+      couple_photo_url: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80",
+      hero_image_url: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1600&q=80",
       is_demo: true,
       demo_expires_at: expires.toISOString(),
       tour_completed: false,

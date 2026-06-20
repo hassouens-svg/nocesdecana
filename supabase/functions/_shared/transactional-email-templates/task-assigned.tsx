@@ -1,5 +1,7 @@
 import * as React from 'npm:react@18.3.1'
-import { Body, Button, Container, Head, Heading, Html, Preview, Section, Text, Hr } from 'npm:@react-email/components@0.0.22'
+import { Body, Button, Container, Head, Heading, Html, Img, Preview, Section, Text, Hr } from 'npm:@react-email/components@0.0.22'
+
+const LOGO_URL = 'https://tvjeeorrjrngrleypzyn.supabase.co/storage/v1/object/public/gallery/brand%2Flogo-noces-de-cana-email.png'
 import type { TemplateEntry } from './registry.ts'
 
 interface Props {
@@ -37,7 +39,7 @@ export const TaskAssignedEmail = ({
       <Body style={{ backgroundColor: '#ffffff', fontFamily: 'Georgia, serif', margin: 0, padding: 0 }}>
         <Container style={{ maxWidth: '560px', margin: '0 auto', backgroundColor: ivory, padding: '32px' }}>
           <Section style={{ textAlign: 'center' as const, marginBottom: '20px' }}>
-            <Text style={{ color: gold, fontSize: '11px', letterSpacing: '4px', textTransform: 'uppercase' as const, margin: '0 0 8px' }}>Noces de Cana</Text>
+            <Img src={LOGO_URL} alt="Noces de Cana" width="140" height="140" style={{ margin: '0 auto 12px', display: 'block' }} />
             <Heading style={{ fontSize: '26px', color: soft, margin: 0, fontWeight: 400, fontStyle: 'italic' as const }}>{couple}</Heading>
             <div style={{ width: '50px', height: '1px', backgroundColor: gold, margin: '16px auto' }} />
             <Text style={{ color: soft, fontSize: '13px', letterSpacing: '3px', textTransform: 'uppercase' as const, margin: 0 }}>Nouvelle tâche attribuée</Text>

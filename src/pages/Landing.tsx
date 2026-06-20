@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { Navbar } from "@/components/marketing/Navbar";
 import { WelcomePopup } from "@/components/marketing/WelcomePopup";
 import { Footer } from "@/components/marketing/Footer";
@@ -41,6 +42,19 @@ const Landing = () => {
 
   // Duplicate templates for infinite carousel
   const carouselItems = [...TEMPLATES, ...TEMPLATES];
+
+  // PWA standalone redirect: when installed and opened from home screen,
+  // skip the marketing landing and go straight to login.
+  const [isStandalone, setIsStandalone] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const standalone =
+      window.matchMedia?.("(display-mode: standalone)").matches ||
+      // @ts-ignore – iOS Safari
+      window.navigator.standalone === true;
+    setIsStandalone(!!standalone);
+  }, []);
+  if (isStandalone) return <Navigate to="/connexion" replace />;
 
   return (
     <div className="min-h-screen bg-ivory">

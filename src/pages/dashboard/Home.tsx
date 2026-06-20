@@ -9,7 +9,9 @@ import { fr } from "date-fns/locale";
 import { toast } from "sonner";
 
 export default function DashboardHome() {
-  const { wedding } = useWedding();
+  const { wedding, refresh } = useWedding();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
   const [stats, setStats] = useState({ guests: { total: 0, yes: 0, no: 0, pending: 0 }, budget: { total: 0, spent: 0 }, tasks: { total: 0, todo: 0, late: 0 } });
   const [activities, setActivities] = useState<any[]>([]);
 

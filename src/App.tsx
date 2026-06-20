@@ -61,6 +61,7 @@ const App = () => (
           <Route path="/dashboard/invites" element={<Guests />} />
           <Route path="/dashboard/plan-de-table" element={<SeatingPlan />} />
           <Route path="/dashboard/taches" element={<Tasks />} />
+          <Route path="/dashboard/derouler" element={<Timelines />} />
           <Route path="/dashboard/budget" element={<Budget />} />
           <Route path="/dashboard/menus" element={<Menus />} />
           <Route path="/dashboard/prestataires" element={<Vendors />} />

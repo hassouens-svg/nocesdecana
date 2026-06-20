@@ -33,6 +33,7 @@ import Gifts from "./pages/dashboard/Gifts";
 import SeatingPlan from "./pages/dashboard/SeatingPlan";
 import Settings from "./pages/dashboard/Settings";
 import Guestbook from "./pages/dashboard/Guestbook";
+import Timelines from "./pages/dashboard/Timelines";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminWeddings from "./pages/admin/AdminWeddings";

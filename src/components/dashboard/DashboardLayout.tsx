@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Home, Users, ListChecks, Wallet, UtensilsCrossed, Briefcase,
   LayoutDashboard, Image as ImageIcon, Mail, Gift, Palette, BookOpen,
-  Settings, ExternalLink, Moon, Sun, LogOut, Loader2, Grid3x3, Menu, X
+  Settings, ExternalLink, Moon, Sun, LogOut, Loader2, Grid3x3, Menu, X, Clock
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -20,6 +20,7 @@ const NAV = [
   { to: "/dashboard/invites", icon: Users, label: "Invités" },
   { to: "/dashboard/plan-de-table", icon: Grid3x3, label: "Plan de table" },
   { to: "/dashboard/taches", icon: ListChecks, label: "Tâches" },
+  { to: "/dashboard/derouler", icon: Clock, label: "Déroulé Jour J" },
   { to: "/dashboard/budget", icon: Wallet, label: "Budget" },
   { to: "/dashboard/menus", icon: UtensilsCrossed, label: "Menus" },
   { to: "/dashboard/prestataires", icon: Briefcase, label: "Prestataires" },

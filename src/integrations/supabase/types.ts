@@ -931,6 +931,59 @@ export type Database = {
         }
         Relationships: []
       }
+      timeline_slots: {
+        Row: {
+          color: string | null
+          comment: string | null
+          created_at: string
+          description: string
+          end_time: string | null
+          id: string
+          in_charge: string | null
+          location: string | null
+          position: number
+          start_time: string | null
+          timeline_id: string
+          updated_at: string
+        }
+        Insert: {
+          color?: string | null
+          comment?: string | null
+          created_at?: string
+          description?: string
+          end_time?: string | null
+          id?: string
+          in_charge?: string | null
+          location?: string | null
+          position?: number
+          start_time?: string | null
+          timeline_id: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string | null
+          comment?: string | null
+          created_at?: string
+          description?: string
+          end_time?: string | null
+          id?: string
+          in_charge?: string | null
+          location?: string | null
+          position?: number
+          start_time?: string | null
+          timeline_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timeline_slots_timeline_id_fkey"
+            columns: ["timeline_id"]
+            isOneToOne: false
+            referencedRelation: "wedding_timelines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendors: {
         Row: {
           company_name: string | null
@@ -1007,6 +1060,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "vendors_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wedding_timelines: {
+        Row: {
+          color: string | null
+          created_at: string
+          event_date: string | null
+          id: string
+          name: string
+          position: number
+          updated_at: string
+          wedding_id: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          event_date?: string | null
+          id?: string
+          name: string
+          position?: number
+          updated_at?: string
+          wedding_id: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          event_date?: string | null
+          id?: string
+          name?: string
+          position?: number
+          updated_at?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wedding_timelines_wedding_id_fkey"
             columns: ["wedding_id"]
             isOneToOne: false
             referencedRelation: "weddings"

@@ -3,6 +3,7 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { NotificationSettings } from "@/components/settings/NotificationSettings";
 
 export default function Settings() {
   const { wedding, refresh } = useWedding();
@@ -40,6 +41,9 @@ export default function Settings() {
             Relancer la visite guidée
           </button>
         </div>
+      </div>
+      <div className="mt-6">
+        <NotificationSettings />
       </div>
       <style>{`.input { width: 100%; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); padding: 0.5rem 0.75rem; }`}</style>
     </DashboardLayout>

@@ -134,6 +134,43 @@ const RsvpPage = () => {
         savedId = inserted?.id || null;
       }
 
+      // Generate personal code + send confirmation email when guest confirms presence
+      if (savedId && status === "yes" && form.email) {
+        let personalCode: string | null = null;
+        const { data: gRow } = await supabase.from("guests").select("personal_code, table_id").eq("id", savedId).maybeSingle();
+        personalCode = (gRow as any)?.personal_code || null;
+        if (!personalCode) {
+          personalCode = "NDC-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+          await supabase.from("guests").update({ personal_code: personalCode } as any).eq("id", savedId);
+        }
+        let tableLabel = "";
+        if ((gRow as any)?.table_id) {
+          const { data: t } = await supabase.from("plan_tables").select("name").eq("id", (gRow as any).table_id).maybeSingle();
+          if (t?.name) tableLabel = t.name;
+        }
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(personalCode)}`;
+        const coverPhotoUrl = (wedding as any).cover_photo_url || (wedding as any).hero_image_url || ogPhoto || undefined;
+        supabase.functions.invoke("send-transactional-email", {
+          body: {
+            templateName: "rsvp-noces-confirmation",
+            recipientEmail: form.email,
+            idempotencyKey: `rsvp-${savedId}-${Date.now()}`,
+            templateData: {
+              guestName: `${form.first_name} ${form.last_name}`.trim(),
+              partner1: wedding.partner1_name,
+              partner2: wedding.partner2_name,
+              weddingDate: wedding.wedding_date,
+              venueName: (wedding as any).venue_name,
+              venueAddress: (wedding as any).venue_address,
+              tableLabel,
+              personalCode,
+              qrUrl,
+              coverPhotoUrl,
+            },
+          },
+        }).catch(() => {});
+      }
+
       const params = new URLSearchParams({ name: form.first_name });
       if (savedId && status === "yes") params.set("guest", savedId);
       nav(`/${slug}/rsvp/confirmation?${params.toString()}`);

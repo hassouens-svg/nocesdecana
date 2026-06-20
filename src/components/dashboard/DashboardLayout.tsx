@@ -12,6 +12,8 @@ import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { DemoBanner } from "@/components/demo/DemoBanner";
 import { useTour } from "@/components/tour/TourContext";
+import { PostLoginInstallPrompt } from "@/components/install/PostLoginInstallPrompt";
+import { useAuth } from "@/hooks/useAuth";
 
 const NAV = [
   { to: "/dashboard", icon: Home, label: "Accueil", end: true },
@@ -37,6 +39,7 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
   const nav = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const tour = useTour();
+  const { user } = useAuth();
 
   useEffect(() => {
     if (!wedding) return;
@@ -153,6 +156,7 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
         </main>
       </div>
       {wedding.is_demo && wedding.demo_expires_at && <DemoBanner expiresAt={wedding.demo_expires_at} />}
+      {!wedding.is_demo && <PostLoginInstallPrompt userId={user?.id} />}
     </div>
   );
 }

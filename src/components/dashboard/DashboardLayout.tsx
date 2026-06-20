@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Home, Users, ListChecks, Wallet, UtensilsCrossed, Briefcase,
   LayoutDashboard, Image as ImageIcon, Mail, Gift, Palette, BookOpen,
-  Settings, ExternalLink, Moon, Sun, LogOut, Loader2, Grid3x3, Menu, X
+  Settings, ExternalLink, Moon, Sun, LogOut, Loader2, Grid3x3, Menu, X, Clock
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";

@@ -31,7 +31,7 @@ export function NotificationSettings() {
   const update = async (key: string, value: boolean) => {
     setPrefs({ ...prefs, [key]: value });
     if (!user) return;
-    await supabase.from("notification_preferences").upsert({ user_id: user.id, [key]: value });
+    await supabase.from("notification_preferences").upsert({ user_id: user.id, [key]: value } as any, { onConflict: "user_id" });
   };
 
   const activate = async () => {

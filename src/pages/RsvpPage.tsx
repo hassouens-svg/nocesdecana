@@ -149,7 +149,7 @@ const RsvpPage = () => {
           if (t?.name) tableLabel = t.name;
         }
         const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(personalCode)}`;
-        const coverPhotoUrl = (wedding as any).cover_photo_url || (wedding as any).hero_image_url || ogPhoto || undefined;
+        const coverPhotoUrl = (wedding as any).couple_photo_url || (wedding as any).hero_image_url || (wedding as any).cover_photo_url || ogPhoto || undefined;
         supabase.functions.invoke("send-transactional-email", {
           body: {
             templateName: "rsvp-noces-confirmation",

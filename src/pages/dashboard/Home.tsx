@@ -1,14 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { Countdown } from "@/components/Countdown";
-import { Users, Wallet, ListChecks, AlertCircle, Activity } from "lucide-react";
+import { Users, Wallet, ListChecks, AlertCircle, Activity, Camera, Loader2 } from "lucide-react";
 import { parseISO, differenceInDays, format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { toast } from "sonner";
 
 export default function DashboardHome() {
-  const { wedding } = useWedding();
+  const { wedding, refresh } = useWedding();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
   const [stats, setStats] = useState({ guests: { total: 0, yes: 0, no: 0, pending: 0 }, budget: { total: 0, spent: 0 }, tasks: { total: 0, todo: 0, late: 0 } });
   const [activities, setActivities] = useState<any[]>([]);
 
@@ -50,11 +53,61 @@ export default function DashboardHome() {
   const daysLeft = weddingDate ? differenceInDays(weddingDate, new Date()) : null;
   const budgetPct = stats.budget.total > 0 ? Math.min(100, (stats.budget.spent / stats.budget.total) * 100) : 0;
   const rsvpPct = stats.guests.total > 0 ? Math.round(((stats.guests.yes + stats.guests.no) / stats.guests.total) * 100) : 0;
+  const coverPhoto = wedding.couple_photo_url || wedding.hero_image_url || null;
+
+  const uploadCover = async (file: File) => {
+    if (!file || !wedding) return;
+    if (file.size > 15 * 1024 * 1024) { toast.error("Image trop lourde (max 15 Mo)"); return; }
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `wedding-${wedding.id}/cover-${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from("gallery").upload(path, file, { upsert: true, contentType: file.type });
+      if (error) throw error;
+      const { data } = supabase.storage.from("gallery").getPublicUrl(path);
+      const { error: e2 } = await supabase.from("weddings").update({ couple_photo_url: data.publicUrl }).eq("id", wedding.id);
+      if (e2) throw e2;
+      toast.success("Photo principale mise à jour");
+      await refresh();
+    } catch (e: any) { toast.error(e.message || "Erreur"); }
+    finally { setUploading(false); }
+  };
 
   return (
     <DashboardLayout title={`Bonjour ${wedding.partner1_name} & ${wedding.partner2_name}`}>
+      {/* Hero couple photo */}
+      <div className="relative mb-6 sm:mb-8 overflow-hidden bg-secondary/40 border border-border h-48 sm:h-64 md:h-80">
+        {coverPhoto ? (
+          <img src={coverPhoto} alt={`${wedding.partner1_name} & ${wedding.partner2_name}`} className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center text-foreground/40 px-4 text-center">
+            <Camera className="w-8 h-8 mb-2" />
+            <div className="text-xs uppercase tracking-widest">Ajoutez votre photo principale</div>
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+        <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 text-ivory">
+          <div className="display text-2xl sm:text-3xl md:text-4xl italic">{wedding.partner1_name} &amp; {wedding.partner2_name}</div>
+          {weddingDate && (
+            <div className="text-xs sm:text-sm tracking-widest uppercase mt-1 opacity-90">
+              {format(weddingDate, "d MMMM yyyy", { locale: fr })}{daysLeft !== null && daysLeft >= 0 ? ` · J-${daysLeft}` : ""}
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          className="absolute top-3 right-3 px-3 py-2 bg-white/90 hover:bg-white text-soft-black text-[10px] sm:text-xs uppercase tracking-widest flex items-center gap-1.5 disabled:opacity-60"
+        >
+          {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+          {coverPhoto ? "Changer" : "Importer"}
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && uploadCover(e.target.files[0])} />
+      </div>
+
       {daysLeft !== null && daysLeft <= 30 && daysLeft >= 0 && (
-        <div className="mb-6 p-5 bg-gradient-gold/20 border border-gold flex items-start gap-3">
+        <div className="mb-6 p-4 sm:p-5 bg-gradient-gold/20 border border-gold flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-gold-dark shrink-0 mt-0.5" />
           <div>
             <div className="font-medium">J-{daysLeft} avant le grand jour</div>
@@ -63,7 +116,7 @@ export default function DashboardHome() {
         </div>
       )}
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
         <Card icon={Users} label="Invités" value={`${stats.guests.yes} ✓`}>
           <div className="text-xs text-foreground/60 mt-1">{stats.guests.no} refus · {stats.guests.pending} en attente</div>
           <div className="mt-3 h-1 bg-secondary rounded overflow-hidden"><div className="h-full bg-gradient-gold" style={{ width: `${rsvpPct}%` }} /></div>

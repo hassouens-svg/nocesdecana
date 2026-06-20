@@ -9,7 +9,11 @@ export interface TemplateEntry {
 }
 
 import { template as rsvpConfirmation } from './rsvp-confirmation.tsx'
+import { template as rsvpNocesConfirmation } from './rsvp-noces-confirmation.tsx'
+import { template as taskAssigned } from './task-assigned.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'rsvp-confirmation': rsvpConfirmation,
+  'rsvp-noces-confirmation': rsvpNocesConfirmation,
+  'task-assigned': taskAssigned,
 }

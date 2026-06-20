@@ -618,6 +618,7 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
     };
     if (payload.status === "done" && !payload.progress) payload.progress = 100;
 
+    const previousMemberId = task?.member_id || null;
     let taskId = task?.id;
     if (taskId) {
       const r = await supabase.from("tasks").update(payload).eq("id", taskId);
@@ -626,6 +627,47 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
       const r = await supabase.from("tasks").insert({ ...payload, wedding_id: weddingId }).select().maybeSingle();
       if (r.error) { toast.error(r.error.message); return; }
       taskId = r.data?.id;
+    }
+
+    // Notify newly-assigned member (email + push)
+    if (payload.member_id && payload.member_id !== previousMemberId) {
+      const member = members.find((m: any) => m.id === payload.member_id);
+      if (member) {
+        const pole = poles.find((p: any) => p.id === payload.pole_id);
+        const taskUrl = member.share_token ? `${window.location.origin}/equipe/${member.share_token}` : `${window.location.origin}/dashboard/taches`;
+        const { data: w } = await supabase.from("weddings").select("partner1_name, partner2_name").eq("id", weddingId).maybeSingle();
+        if (member.email) {
+          supabase.functions.invoke("send-transactional-email", {
+            body: {
+              templateName: "task-assigned",
+              recipientEmail: member.email,
+              idempotencyKey: `task-assigned-${taskId}-${payload.member_id}`,
+              templateData: {
+                memberName: `${member.first_name || ""} ${member.last_name || ""}`.trim(),
+                partner1: w?.partner1_name, partner2: w?.partner2_name,
+                taskTitle: payload.title,
+                taskDescription: payload.description,
+                dueDate: payload.due_date,
+                priority: payload.priority,
+                poleName: pole?.name,
+                taskUrl,
+              },
+            },
+          }).catch(() => {});
+        }
+        if (member.user_id) {
+          supabase.functions.invoke("push-send", {
+            body: {
+              user_ids: [member.user_id],
+              pref_key: "task_assigned",
+              title: "Nouvelle tâche attribuée",
+              body: payload.title,
+              url: "/dashboard/taches",
+              tag: `task-${taskId}`,
+            },
+          }).catch(() => {});
+        }
+      }
     }
 
     // Lien budget auto

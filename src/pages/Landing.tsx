@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { Navbar } from "@/components/marketing/Navbar";
 import { WelcomePopup } from "@/components/marketing/WelcomePopup";
 import { Footer } from "@/components/marketing/Footer";

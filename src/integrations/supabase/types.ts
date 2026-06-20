@@ -405,6 +405,7 @@ export type Database = {
           last_name: string | null
           main_choice: string | null
           message: string | null
+          personal_code: string | null
           phone: string | null
           rsvp_answers: Json | null
           rsvp_responded_at: string | null
@@ -434,6 +435,7 @@ export type Database = {
           last_name?: string | null
           main_choice?: string | null
           message?: string | null
+          personal_code?: string | null
           phone?: string | null
           rsvp_answers?: Json | null
           rsvp_responded_at?: string | null
@@ -463,6 +465,7 @@ export type Database = {
           last_name?: string | null
           main_choice?: string | null
           message?: string | null
+          personal_code?: string | null
           phone?: string | null
           rsvp_answers?: Json | null
           rsvp_responded_at?: string | null
@@ -591,6 +594,33 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_preferences: {
+        Row: {
+          reminders: boolean
+          rsvp_received: boolean
+          task_assigned: boolean
+          task_updated: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          reminders?: boolean
+          rsvp_received?: boolean
+          task_assigned?: boolean
+          task_updated?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          reminders?: boolean
+          rsvp_received?: boolean
+          task_assigned?: boolean
+          task_updated?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       plan_tables: {
         Row: {
           capacity: number
@@ -678,6 +708,36 @@ export type Database = {
           signups_enabled?: boolean | null
           support_email?: string | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -1171,6 +1231,7 @@ export type Database = {
           last_name: string | null
           main_choice: string | null
           message: string | null
+          personal_code: string | null
           phone: string | null
           rsvp_answers: Json | null
           rsvp_responded_at: string | null

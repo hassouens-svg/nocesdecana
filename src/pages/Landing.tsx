@@ -10,7 +10,7 @@ import { InstallAppButton } from "@/components/install/InstallAppButton";
 import heroImg from "@/assets/hero-wedding.jpg";
 import {
   Globe, Users, Wallet, MapPin, Camera, Mail,
-  Sparkles, Palette, Salad, Image as ImageIcon, Gift, Star
+  Sparkles, Palette, Salad, Image as ImageIcon, Gift, Star, Clock
 } from "lucide-react";
 
 const FEATURES = [
@@ -19,6 +19,7 @@ const FEATURES = [
   { icon: Users, title: "Gestion des invités", desc: "Organisez les invités des deux côtés en un clin d'œil." },
   { icon: Wallet, title: "Budget & dépenses", desc: "Suivez chaque euro avec clarté et sérénité." },
   { icon: MapPin, title: "Plan de table interactif", desc: "Glissez-déposez vos invités. Aucune erreur possible." },
+  { icon: Clock, title: "Déroulé du Jour J", desc: "Plusieurs plannings minutés, export PDF élégant et envoi automatique à toutes vos équipes." },
   { icon: Camera, title: "Galerie collaborative", desc: "QR code pour vos invités, tri intelligent par IA." },
 ];
 

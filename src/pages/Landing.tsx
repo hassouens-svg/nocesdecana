@@ -5,6 +5,7 @@ import { Footer } from "@/components/marketing/Footer";
 import { Countdown } from "@/components/Countdown";
 import { TEMPLATES } from "@/lib/templates";
 import { DemoButton } from "@/components/demo/DemoButton";
+import { InstallAppButton } from "@/components/install/InstallAppButton";
 import heroImg from "@/assets/hero-wedding.jpg";
 import {
   Globe, Users, Wallet, MapPin, Camera, Mail,
@@ -71,8 +72,9 @@ const Landing = () => {
                 Voir les templates
               </a>
             </div>
-            <div className="flex justify-center mb-16">
+            <div className="flex flex-col sm:flex-row gap-3 justify-center items-center mb-16">
               <DemoButton />
+              <InstallAppButton />
             </div>
             <div className="bg-ivory/70 backdrop-blur-sm py-8 px-6 rounded inline-block shadow-soft">
               <div className="eyebrow mb-4">Plus que…</div>

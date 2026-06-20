@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { Countdown } from "@/components/Countdown";
-import { Users, Wallet, ListChecks, AlertCircle, Activity } from "lucide-react";
+import { Users, Wallet, ListChecks, AlertCircle, Activity, Camera, Loader2 } from "lucide-react";
 import { parseISO, differenceInDays, format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { toast } from "sonner";
 
 export default function DashboardHome() {
   const { wedding } = useWedding();

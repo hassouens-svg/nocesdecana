@@ -116,7 +116,7 @@ export default function DashboardHome() {
         </div>
       )}
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
         <Card icon={Users} label="Invités" value={`${stats.guests.yes} ✓`}>
           <div className="text-xs text-foreground/60 mt-1">{stats.guests.no} refus · {stats.guests.pending} en attente</div>
           <div className="mt-3 h-1 bg-secondary rounded overflow-hidden"><div className="h-full bg-gradient-gold" style={{ width: `${rsvpPct}%` }} /></div>

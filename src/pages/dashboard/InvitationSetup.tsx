@@ -463,8 +463,8 @@ export default function InvitationSetup() {
         <div className="w-10 h-px mx-auto my-2" style={{ backgroundColor: state.accent_color }} />
         <div className="text-xs opacity-80">{wedding.wedding_date && format(parseISO(wedding.wedding_date), "EEEE d MMMM yyyy", { locale: fr })}</div>
       </div>
-      <a href={`/${wedding.slug}`} target="_blank" rel="noreferrer"
-        className="block mt-3 text-center text-xs uppercase tracking-widest text-gold-dark hover:underline">Ouvrir la vraie page →</a>
+      <a href={`/invitation/${wedding.slug}`} target="_blank" rel="noreferrer"
+        className="block mt-3 text-center text-xs uppercase tracking-widest text-gold-dark hover:underline">Ouvrir la nouvelle page →</a>
     </div>
   );
 

@@ -93,7 +93,31 @@ export default function InvitationSetup() {
     setStepIdx(Math.min(wedding.customization_step || 0, STEPS.length - 1));
   }, [wedding?.id]);
 
-  if (!wedding || !state) return <DashboardLayout title="Personnaliser l'invitation">{null}</DashboardLayout>;
+  if (!wedding || !state) {
+    return (
+      <DashboardLayout title="Personnaliser l'invitation">
+        <div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>
+      </DashboardLayout>
+    );
+  }
+
+  const PublishedBanner = (
+    <div className="mb-6 p-4 border border-gold-dark/30 bg-gold-dark/5 rounded flex items-center justify-between gap-3 flex-wrap">
+      <div className="flex items-center gap-3 min-w-0">
+        <Sparkles className="w-5 h-5 text-gold-dark shrink-0" />
+        <div className="min-w-0">
+          <div className="font-medium text-sm">Votre nouvelle page d'invitation premium</div>
+          <div className="text-xs text-foreground/60 truncate">
+            Publiée à <span className="font-mono">/invitation/{wedding.slug}</span>
+          </div>
+        </div>
+      </div>
+      <a href={`/invitation/${wedding.slug}`} target="_blank" rel="noreferrer"
+        className="px-4 py-2 bg-soft-black text-ivory text-xs uppercase tracking-widest shrink-0">
+        Ouvrir la page publiée
+      </a>
+    </div>
+  );
 
   const set = (patch: any) => setState((s: any) => ({ ...s, ...patch }));
 
@@ -439,8 +463,8 @@ export default function InvitationSetup() {
         <div className="w-10 h-px mx-auto my-2" style={{ backgroundColor: state.accent_color }} />
         <div className="text-xs opacity-80">{wedding.wedding_date && format(parseISO(wedding.wedding_date), "EEEE d MMMM yyyy", { locale: fr })}</div>
       </div>
-      <a href={`/${wedding.slug}`} target="_blank" rel="noreferrer"
-        className="block mt-3 text-center text-xs uppercase tracking-widest text-gold-dark hover:underline">Ouvrir la vraie page →</a>
+      <a href={`/invitation/${wedding.slug}`} target="_blank" rel="noreferrer"
+        className="block mt-3 text-center text-xs uppercase tracking-widest text-gold-dark hover:underline">Ouvrir la nouvelle page →</a>
     </div>
   );
 
@@ -449,6 +473,7 @@ export default function InvitationSetup() {
     const Icon = STEPS[stepIdx].icon;
     return (
       <DashboardLayout title="Personnaliser l'invitation">
+        {PublishedBanner}
         <div className="grid lg:grid-cols-[1fr_360px] gap-6 lg:gap-10">
           <div>
             {/* Progress */}
@@ -489,6 +514,7 @@ export default function InvitationSetup() {
   /* ---------------- Panel mode (free editing) ---------------- */
   return (
     <DashboardLayout title="Personnaliser l'invitation">
+      {PublishedBanner}
       <div className="grid lg:grid-cols-[1fr_340px] gap-6 lg:gap-10">
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">

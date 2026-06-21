@@ -1720,6 +1720,29 @@ export type Database = {
           read_ct: number
         }[]
       }
+      rsvp_upsert_guest: {
+        Args: {
+          _dessert_choice: string
+          _dietary: string[]
+          _email: string
+          _existing_id: string
+          _first_name: string
+          _guest_count: number
+          _last_name: string
+          _main_choice: string
+          _message: string
+          _phone: string
+          _rsvp_answers: Json
+          _rsvp_status: string
+          _starter_choice: string
+          _wedding_id: string
+        }
+        Returns: {
+          id: string
+          personal_code: string
+          table_id: string
+        }[]
+      }
       update_task_progress_by_token: {
         Args: { _progress: number; _task_id: string; _token: string }
         Returns: undefined

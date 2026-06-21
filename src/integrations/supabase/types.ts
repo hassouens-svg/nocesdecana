@@ -1164,28 +1164,56 @@ export type Database = {
       }
       weddings: {
         Row: {
+          accent_color: string | null
           accommodations: Json | null
+          background_color: string | null
           ceremony_address: string | null
+          ceremony_gps: string | null
           ceremony_image_url: string | null
           ceremony_location: string | null
+          ceremony_message: string | null
+          ceremony_parking: string | null
           ceremony_time: string | null
           checkin_token: string | null
           closing_image_url: string | null
           color_palette_text: string | null
           couple_photo_url: string | null
           created_at: string
+          customization_completed: boolean
+          customization_completed_at: string | null
+          customization_step: number
           demo_expires_at: string | null
           donation_button_label: string | null
           donation_text: string | null
           donation_url: string | null
           dress_code: string | null
           email: string
+          envelope_flap_color: string | null
+          envelope_font: string | null
           envelope_intro_enabled: boolean
+          envelope_message: string | null
+          envelope_monogram: string | null
+          envelope_paper_color: string | null
+          envelope_seal_color: string | null
+          envelope_style: string | null
           font_pair: string | null
           hero_image_url: string | null
           id: string
           is_demo: boolean
           is_suspended: boolean
+          mairie_address: string | null
+          mairie_date: string | null
+          mairie_gps: string | null
+          mairie_image_url: string | null
+          mairie_location: string | null
+          mairie_message: string | null
+          mairie_time: string | null
+          music_artist: string | null
+          music_autoplay: boolean
+          music_enabled: boolean
+          music_loop: boolean
+          music_title: string | null
+          music_url: string | null
           notify_photo: boolean
           notify_rsvp: boolean
           notify_tasks: boolean
@@ -1199,8 +1227,11 @@ export type Database = {
           program_items: Json | null
           program_style: string
           reception_address: string | null
+          reception_gps: string | null
           reception_image_url: string | null
           reception_location: string | null
+          reception_message: string | null
+          reception_parking: string | null
           reception_time: string | null
           room_3d_config: Json
           room_canvas: Json
@@ -1213,9 +1244,11 @@ export type Database = {
           section_images: Json
           sections_enabled: Json | null
           slug: string
+          story_chapters: Json
           story_image_url: string | null
           story_text: string | null
           template_id: string | null
+          text_color: string | null
           tour_completed: boolean
           user_id: string
           wedding_date: string | null
@@ -1223,28 +1256,56 @@ export type Database = {
           welcome_notes: string | null
         }
         Insert: {
+          accent_color?: string | null
           accommodations?: Json | null
+          background_color?: string | null
           ceremony_address?: string | null
+          ceremony_gps?: string | null
           ceremony_image_url?: string | null
           ceremony_location?: string | null
+          ceremony_message?: string | null
+          ceremony_parking?: string | null
           ceremony_time?: string | null
           checkin_token?: string | null
           closing_image_url?: string | null
           color_palette_text?: string | null
           couple_photo_url?: string | null
           created_at?: string
+          customization_completed?: boolean
+          customization_completed_at?: string | null
+          customization_step?: number
           demo_expires_at?: string | null
           donation_button_label?: string | null
           donation_text?: string | null
           donation_url?: string | null
           dress_code?: string | null
           email: string
+          envelope_flap_color?: string | null
+          envelope_font?: string | null
           envelope_intro_enabled?: boolean
+          envelope_message?: string | null
+          envelope_monogram?: string | null
+          envelope_paper_color?: string | null
+          envelope_seal_color?: string | null
+          envelope_style?: string | null
           font_pair?: string | null
           hero_image_url?: string | null
           id?: string
           is_demo?: boolean
           is_suspended?: boolean
+          mairie_address?: string | null
+          mairie_date?: string | null
+          mairie_gps?: string | null
+          mairie_image_url?: string | null
+          mairie_location?: string | null
+          mairie_message?: string | null
+          mairie_time?: string | null
+          music_artist?: string | null
+          music_autoplay?: boolean
+          music_enabled?: boolean
+          music_loop?: boolean
+          music_title?: string | null
+          music_url?: string | null
           notify_photo?: boolean
           notify_rsvp?: boolean
           notify_tasks?: boolean
@@ -1258,8 +1319,11 @@ export type Database = {
           program_items?: Json | null
           program_style?: string
           reception_address?: string | null
+          reception_gps?: string | null
           reception_image_url?: string | null
           reception_location?: string | null
+          reception_message?: string | null
+          reception_parking?: string | null
           reception_time?: string | null
           room_3d_config?: Json
           room_canvas?: Json
@@ -1272,9 +1336,11 @@ export type Database = {
           section_images?: Json
           sections_enabled?: Json | null
           slug: string
+          story_chapters?: Json
           story_image_url?: string | null
           story_text?: string | null
           template_id?: string | null
+          text_color?: string | null
           tour_completed?: boolean
           user_id: string
           wedding_date?: string | null
@@ -1282,28 +1348,56 @@ export type Database = {
           welcome_notes?: string | null
         }
         Update: {
+          accent_color?: string | null
           accommodations?: Json | null
+          background_color?: string | null
           ceremony_address?: string | null
+          ceremony_gps?: string | null
           ceremony_image_url?: string | null
           ceremony_location?: string | null
+          ceremony_message?: string | null
+          ceremony_parking?: string | null
           ceremony_time?: string | null
           checkin_token?: string | null
           closing_image_url?: string | null
           color_palette_text?: string | null
           couple_photo_url?: string | null
           created_at?: string
+          customization_completed?: boolean
+          customization_completed_at?: string | null
+          customization_step?: number
           demo_expires_at?: string | null
           donation_button_label?: string | null
           donation_text?: string | null
           donation_url?: string | null
           dress_code?: string | null
           email?: string
+          envelope_flap_color?: string | null
+          envelope_font?: string | null
           envelope_intro_enabled?: boolean
+          envelope_message?: string | null
+          envelope_monogram?: string | null
+          envelope_paper_color?: string | null
+          envelope_seal_color?: string | null
+          envelope_style?: string | null
           font_pair?: string | null
           hero_image_url?: string | null
           id?: string
           is_demo?: boolean
           is_suspended?: boolean
+          mairie_address?: string | null
+          mairie_date?: string | null
+          mairie_gps?: string | null
+          mairie_image_url?: string | null
+          mairie_location?: string | null
+          mairie_message?: string | null
+          mairie_time?: string | null
+          music_artist?: string | null
+          music_autoplay?: boolean
+          music_enabled?: boolean
+          music_loop?: boolean
+          music_title?: string | null
+          music_url?: string | null
           notify_photo?: boolean
           notify_rsvp?: boolean
           notify_tasks?: boolean
@@ -1317,8 +1411,11 @@ export type Database = {
           program_items?: Json | null
           program_style?: string
           reception_address?: string | null
+          reception_gps?: string | null
           reception_image_url?: string | null
           reception_location?: string | null
+          reception_message?: string | null
+          reception_parking?: string | null
           reception_time?: string | null
           room_3d_config?: Json
           room_canvas?: Json
@@ -1331,9 +1428,11 @@ export type Database = {
           section_images?: Json
           sections_enabled?: Json | null
           slug?: string
+          story_chapters?: Json
           story_image_url?: string | null
           story_text?: string | null
           template_id?: string | null
+          text_color?: string | null
           tour_completed?: boolean
           user_id?: string
           wedding_date?: string | null
@@ -1505,28 +1604,56 @@ export type Database = {
       get_wedding_for_checkin: {
         Args: { _token: string }
         Returns: {
+          accent_color: string | null
           accommodations: Json | null
+          background_color: string | null
           ceremony_address: string | null
+          ceremony_gps: string | null
           ceremony_image_url: string | null
           ceremony_location: string | null
+          ceremony_message: string | null
+          ceremony_parking: string | null
           ceremony_time: string | null
           checkin_token: string | null
           closing_image_url: string | null
           color_palette_text: string | null
           couple_photo_url: string | null
           created_at: string
+          customization_completed: boolean
+          customization_completed_at: string | null
+          customization_step: number
           demo_expires_at: string | null
           donation_button_label: string | null
           donation_text: string | null
           donation_url: string | null
           dress_code: string | null
           email: string
+          envelope_flap_color: string | null
+          envelope_font: string | null
           envelope_intro_enabled: boolean
+          envelope_message: string | null
+          envelope_monogram: string | null
+          envelope_paper_color: string | null
+          envelope_seal_color: string | null
+          envelope_style: string | null
           font_pair: string | null
           hero_image_url: string | null
           id: string
           is_demo: boolean
           is_suspended: boolean
+          mairie_address: string | null
+          mairie_date: string | null
+          mairie_gps: string | null
+          mairie_image_url: string | null
+          mairie_location: string | null
+          mairie_message: string | null
+          mairie_time: string | null
+          music_artist: string | null
+          music_autoplay: boolean
+          music_enabled: boolean
+          music_loop: boolean
+          music_title: string | null
+          music_url: string | null
           notify_photo: boolean
           notify_rsvp: boolean
           notify_tasks: boolean
@@ -1540,8 +1667,11 @@ export type Database = {
           program_items: Json | null
           program_style: string
           reception_address: string | null
+          reception_gps: string | null
           reception_image_url: string | null
           reception_location: string | null
+          reception_message: string | null
+          reception_parking: string | null
           reception_time: string | null
           room_3d_config: Json
           room_canvas: Json
@@ -1554,9 +1684,11 @@ export type Database = {
           section_images: Json
           sections_enabled: Json | null
           slug: string
+          story_chapters: Json
           story_image_url: string | null
           story_text: string | null
           template_id: string | null
+          text_color: string | null
           tour_completed: boolean
           user_id: string
           wedding_date: string | null

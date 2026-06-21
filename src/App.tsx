@@ -90,6 +90,7 @@ const App = () => (
           <Route path="/equipe/:token" element={<TeamMemberPage />} />
           <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route path="/checkin/:token" element={<CheckinPage />} />
+          <Route path="/invitation/:slug" element={<InvitationV2Page />} />
           <Route path="/:slug" element={<WeddingPage />} />
           <Route path="/:slug/rsvp" element={<RsvpPage />} />
           <Route path="/:slug/rsvp/confirmation" element={<RsvpConfirmation />} />

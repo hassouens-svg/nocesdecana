@@ -109,9 +109,16 @@ export default function WeddingPage() {
 
   // Envelope intro
   if (showEnvelope && envelope) {
-    const s = ENVELOPE_STYLES[envelope.style] || ENVELOPE_STYLES["ivory-gold"];
-    const i1 = (wedding.partner1_name || "?")[0].toUpperCase();
-    const i2 = (wedding.partner2_name || "?")[0].toUpperCase();
+    const baseStyle = ENVELOPE_STYLES[envelope.style] || ENVELOPE_STYLES["ivory-gold"];
+    const s = {
+      bg: wedding.envelope_flap_color || baseStyle.bg,
+      flap: wedding.envelope_flap_color || baseStyle.flap,
+      accent: wedding.envelope_seal_color || baseStyle.accent,
+      paper: wedding.envelope_paper_color || "#FFFDF8",
+    };
+    const customMessage = wedding.envelope_message || envelope.message;
+    const i1 = (wedding.envelope_monogram?.[0] || wedding.partner1_name || "?")[0].toUpperCase();
+    const i2 = (wedding.envelope_monogram?.split("&")[1]?.trim()[0] || wedding.partner2_name || "?")[0].toUpperCase();
     return (
       <div className="min-h-screen flex items-center justify-center p-4 md:p-6"
         style={{ background: `radial-gradient(ellipse at center, ${s.bg} 0%, ${s.flap} 100%)` }}>

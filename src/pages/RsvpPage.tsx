@@ -109,30 +109,30 @@ const RsvpPage = () => {
         if (data?.id) existingId = data.id;
       }
 
-      const payload = {
-        first_name: form.first_name,
-        last_name: form.last_name,
-        email: form.email,
-        phone: form.phone || null,
-        rsvp_status: status,
-        guest_count: form.count,
-        starter_choice: form.starter || null,
-        main_choice: form.main || null,
-        dessert_choice: form.dessert || null,
-        dietary,
-        message: form.message || null,
-        rsvp_answers: form.answers,
-      };
-
-      let savedId = existingId;
-      if (existingId) {
-        const { error } = await supabase.from("guests").update(payload).eq("id", existingId);
-        if (error) throw error;
-      } else {
-        const { data: inserted, error } = await supabase.from("guests").insert({ wedding_id: wedding.id, ...payload }).select("id").single();
-        if (error) throw error;
-        savedId = inserted?.id || null;
-      }
+      // Route all writes through the secured SECURITY DEFINER RPC.
+      // It validates inputs, restricts writable columns, and prevents cross-guest tampering.
+      const rpcStatus = status === "no_response" ? "pending" : status;
+      const { data: saved, error } = await (supabase as any).rpc("rsvp_upsert_guest", {
+        _wedding_id: wedding.id,
+        _existing_id: existingId,
+        _first_name: form.first_name,
+        _last_name: form.last_name,
+        _email: form.email || null,
+        _phone: form.phone || null,
+        _rsvp_status: rpcStatus,
+        _guest_count: form.count,
+        _starter_choice: form.starter || null,
+        _main_choice: form.main || null,
+        _dessert_choice: form.dessert || null,
+        _dietary: dietary,
+        _message: form.message || null,
+        _rsvp_answers: form.answers,
+      });
+      if (error) throw error;
+      const row = Array.isArray(saved) ? saved[0] : saved;
+      const savedId = row?.id || existingId;
+      const personalCodeFromRpc: string | null = row?.personal_code || null;
+      const tableIdFromRpc: string | null = row?.table_id || null;
 
       // Generate personal code + send confirmation email when guest confirms presence
       if (savedId && status === "yes" && form.email) {

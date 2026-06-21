@@ -28,7 +28,6 @@ const NAV = [
   { to: "/dashboard/ma-page", icon: LayoutDashboard, label: "Ma Page" },
   { to: "/dashboard/galerie", icon: ImageIcon, label: "Galerie" },
   { to: "/dashboard/invitation", icon: Sparkles, label: "Personnaliser invitation" },
-  { to: "/dashboard/enveloppe", icon: Mail, label: "Enveloppe" },
   { to: "/dashboard/cadeaux", icon: Gift, label: "Cadeaux & Dons" },
   { to: "/dashboard/moodboard", icon: Palette, label: "Moodboard" },
   { to: "/dashboard/journal", icon: BookOpen, label: "Journal" },

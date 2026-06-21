@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
@@ -410,7 +410,7 @@ export default function InvitationSetup() {
     </div>
   );
 
-  const stepContent = useMemo(() => {
+  const stepContent = (() => {
     switch (STEPS[stepIdx].id) {
       case "envelope": return StepEnvelope;
       case "colors":   return StepColors;
@@ -419,7 +419,7 @@ export default function InvitationSetup() {
       case "mairie":   return StepMairie;
       case "venues":   return StepVenues;
     }
-  }, [stepIdx, state, audioPlaying]);
+  })();
 
   /* ---------------- Live preview ---------------- */
   const monogram = state.envelope_monogram || `${(wedding.partner1_name||"?")[0]}&${(wedding.partner2_name||"?")[0]}`;

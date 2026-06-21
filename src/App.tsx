@@ -27,6 +27,7 @@ import Vendors from "./pages/dashboard/Vendors";
 import MyPage from "./pages/dashboard/MyPage";
 import Gallery from "./pages/dashboard/Gallery";
 import Envelope from "./pages/dashboard/Envelope";
+import InvitationSetup from "./pages/dashboard/InvitationSetup";
 import Moodboard from "./pages/dashboard/Moodboard";
 import Journal from "./pages/dashboard/Journal";
 import Gifts from "./pages/dashboard/Gifts";
@@ -70,6 +71,8 @@ const App = () => (
           <Route path="/dashboard/ma-page" element={<MyPage />} />
           <Route path="/dashboard/galerie" element={<Gallery />} />
           <Route path="/dashboard/enveloppe" element={<Envelope />} />
+          <Route path="/dashboard/invitation" element={<InvitationSetup />} />
+          <Route path="/dashboard/invitation/setup" element={<InvitationSetup />} />
           <Route path="/dashboard/cadeaux" element={<Gifts />} />
           <Route path="/dashboard/moodboard" element={<Moodboard />} />
           <Route path="/dashboard/journal" element={<Journal />} />

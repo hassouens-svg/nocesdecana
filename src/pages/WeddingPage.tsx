@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Lock } from "lucide-react";
+import { Loader2, Lock, Volume2, VolumeX } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { PublicTemplate } from "@/components/public/PublicTemplates";
@@ -109,9 +109,16 @@ export default function WeddingPage() {
 
   // Envelope intro
   if (showEnvelope && envelope) {
-    const s = ENVELOPE_STYLES[envelope.style] || ENVELOPE_STYLES["ivory-gold"];
-    const i1 = (wedding.partner1_name || "?")[0].toUpperCase();
-    const i2 = (wedding.partner2_name || "?")[0].toUpperCase();
+    const baseStyle = ENVELOPE_STYLES[envelope.style] || ENVELOPE_STYLES["ivory-gold"];
+    const s = {
+      bg: wedding.envelope_flap_color || baseStyle.bg,
+      flap: wedding.envelope_flap_color || baseStyle.flap,
+      accent: wedding.envelope_seal_color || baseStyle.accent,
+      paper: wedding.envelope_paper_color || "#FFFDF8",
+    };
+    const customMessage = wedding.envelope_message || envelope.message;
+    const i1 = (wedding.envelope_monogram?.[0] || wedding.partner1_name || "?")[0].toUpperCase();
+    const i2 = (wedding.envelope_monogram?.split("&")[1]?.trim()[0] || wedding.partner2_name || "?")[0].toUpperCase();
     return (
       <div className="min-h-screen flex items-center justify-center p-4 md:p-6"
         style={{ background: `radial-gradient(ellipse at center, ${s.bg} 0%, ${s.flap} 100%)` }}>
@@ -137,7 +144,7 @@ export default function WeddingPage() {
                 <div className="relative text-[10px] md:text-xs tracking-[0.3em] uppercase capitalize" style={{ color: s.accent }}>
                   {wedding.wedding_date && format(parseISO(wedding.wedding_date), "EEEE d MMMM yyyy", { locale: fr })}
                 </div>
-                {envelope.message && <p className="relative text-[10px] md:text-xs mt-3 md:mt-4 italic leading-relaxed max-w-xs opacity-80" style={{ color: s.accent }}>"{envelope.message}"</p>}
+                {customMessage && <p className="relative text-[10px] md:text-xs mt-3 md:mt-4 italic leading-relaxed max-w-xs opacity-80" style={{ color: s.accent }}>"{customMessage}"</p>}
               </div>
             </div>
             {/* Flap */}
@@ -192,15 +199,44 @@ export default function WeddingPage() {
   };
 
   return (
-    <PublicTemplate
-      wedding={wedding}
-      photos={photos}
-      guestbook={guestbook}
-      countdown={{ label: countdownLabel, target: countdownTarget }}
-      onGuestbookSubmit={submitGuestbook}
-      gbName={gbName} setGbName={setGbName}
-      gbMsg={gbMsg}   setGbMsg={setGbMsg}
-      storageBase={(p: string) => supabase.storage.from("gallery").getPublicUrl(p).data.publicUrl}
-    />
+    <>
+      {wedding.music_enabled && wedding.music_url && (
+        <MusicPlayer url={wedding.music_url} autoplay={wedding.music_autoplay ?? true} loop={wedding.music_loop ?? true} title={wedding.music_title} />
+      )}
+      <PublicTemplate
+        wedding={wedding}
+        photos={photos}
+        guestbook={guestbook}
+        countdown={{ label: countdownLabel, target: countdownTarget }}
+        onGuestbookSubmit={submitGuestbook}
+        gbName={gbName} setGbName={setGbName}
+        gbMsg={gbMsg}   setGbMsg={setGbMsg}
+        storageBase={(p: string) => supabase.storage.from("gallery").getPublicUrl(p).data.publicUrl}
+      />
+    </>
+  );
+}
+
+function MusicPlayer({ url, autoplay, loop, title }: { url: string; autoplay: boolean; loop: boolean; title?: string }) {
+  const ref = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!autoplay || !ref.current) return;
+    ref.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+  }, [autoplay, url]);
+  const toggle = () => {
+    if (!ref.current) return;
+    if (playing) { ref.current.pause(); setPlaying(false); }
+    else { ref.current.play().then(() => setPlaying(true)).catch(() => {}); }
+  };
+  return (
+    <>
+      <audio ref={ref} src={url} loop={loop} />
+      <button onClick={toggle}
+        title={title || "Musique"}
+        className="fixed bottom-4 right-4 z-50 w-12 h-12 rounded-full bg-soft-black/80 text-ivory flex items-center justify-center shadow-lg backdrop-blur hover:scale-105 transition">
+        {playing ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+      </button>
+    </>
   );
 }

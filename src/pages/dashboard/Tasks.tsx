@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { buildOrgChartData, buildOrgChartPdf } from "@/lib/orgChartPdf";
+import { generateTasksPdf } from "@/lib/tasksPdf";
 import { format as fmtDate } from "date-fns";
 import {
   addMonths, format, parseISO, differenceInDays,
@@ -181,8 +182,30 @@ export default function Tasks() {
             </button>
           ))}
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <button onClick={loadTemplate} className="px-3 py-2 border border-border bg-card text-xs md:text-sm flex items-center gap-2"><Sparkles className="w-4 h-4 text-gold-dark" /> Checklist type</button>
+          <button onClick={async () => {
+            if (!tasks.length) { toast.error("Aucune tâche à exporter"); return; }
+            try {
+              const polesById: Record<string, any> = Object.fromEntries(poles.map(p => [p.id, p]));
+              const membersById: Record<string, any> = Object.fromEntries(members.map(m => [m.id, m]));
+              const blob = await generateTasksPdf({
+                weddingTitle: `${wedding.partner1_name} & ${wedding.partner2_name}`,
+                weddingDate: wedding.wedding_date,
+                tasks: tasks.map(t => ({
+                  title: t.title, description: t.description, status: t.status, priority: t.priority,
+                  due_date: t.due_date, progress: t.progress,
+                  pole_name: t.pole_id ? polesById[t.pole_id]?.name : null,
+                  assignee_name: t.assignee_id ? [membersById[t.assignee_id]?.first_name, membersById[t.assignee_id]?.last_name].filter(Boolean).join(" ") : (t.assignee_name || null),
+                })),
+              });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a"); a.href = url;
+              a.download = `taches-${wedding.partner1_name}-${wedding.partner2_name}.pdf`.toLowerCase().replace(/\s+/g, "-");
+              a.click(); URL.revokeObjectURL(url);
+              toast.success("PDF exporté");
+            } catch (e: any) { toast.error(e?.message || "Erreur export PDF"); }
+          }} className="px-3 py-2 border border-border bg-card text-xs md:text-sm flex items-center gap-2"><Download className="w-4 h-4 text-gold-dark" /> Exporter PDF</button>
           <button onClick={() => { setEditingTask(null); setTaskOpen(true); }} className="px-3 py-2 bg-soft-black text-ivory text-xs md:text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Tâche</button>
         </div>
       </div>

@@ -473,6 +473,7 @@ export default function InvitationSetup() {
     const Icon = STEPS[stepIdx].icon;
     return (
       <DashboardLayout title="Personnaliser l'invitation">
+        {PublishedBanner}
         <div className="grid lg:grid-cols-[1fr_360px] gap-6 lg:gap-10">
           <div>
             {/* Progress */}

@@ -21,6 +21,7 @@ export default function WeddingPage() {
   const { slug } = useParams();
   const [search] = useSearchParams();
   const introOverride = search.get("intro"); // "1" force, "0" skip
+  const templateOverride = search.get("template"); // preview a template without saving
   const [wedding, setWedding] = useState<any>(null);
   const [envelope, setEnvelope] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -38,6 +39,14 @@ export default function WeddingPage() {
     if (!slug) return;
     (async () => {
       const { data: w } = await supabase.from("weddings").select("*").eq("slug", slug).maybeSingle();
+      // Apply template override (preview mode) — does not persist
+      if (w && templateOverride) {
+        const tpl = getTemplate(templateOverride);
+        w.template_id = templateOverride;
+        w.primary_color = tpl.palette.primary;
+        w.secondary_color = tpl.palette.secondary;
+        w.font_pair = tpl.fontPair;
+      }
       setWedding(w);
       if (w) {
         // page_password is no longer returned to anon SELECT. Ask the server if a password is required.
@@ -54,7 +63,7 @@ export default function WeddingPage() {
       }
       setLoading(false);
     })();
-  }, [slug, introOverride]);
+  }, [slug, introOverride, templateOverride]);
 
   useEffect(() => {
     if (!wedding || !unlocked) return;

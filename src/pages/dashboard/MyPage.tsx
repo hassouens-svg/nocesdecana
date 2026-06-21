@@ -147,6 +147,7 @@ export default function MyPage() {
           {tab === "design" && (
             <div className="space-y-5">
               <Section title="Templates standards (inclus)">
+                <p className="text-xs text-foreground/60 mb-3">Cliquez « Aperçu » pour voir le rendu complet sans rien sauvegarder.</p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {TEMPLATES.filter(t => t.tier !== 'premium').map(t => (
                     <TemplateCard
@@ -154,6 +155,7 @@ export default function MyPage() {
                       template={t}
                       selected={f.template_id === t.id}
                       onSelect={() => setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary, font_pair: t.fontPair })}
+                      onPreview={() => window.open(`/${wedding.slug}?template=${t.id}&intro=0`, '_blank')}
                     />
                   ))}
                 </div>
@@ -162,16 +164,13 @@ export default function MyPage() {
               <Section title="✨ Templates Premium (haute couture, photo plein écran)">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {TEMPLATES.filter(t => t.tier === 'premium').map(t => (
-                    <div key={t.id} className="relative">
-                      <div className="absolute top-1 left-1 z-10 bg-gradient-to-r from-yellow-600 to-yellow-400 text-white text-[8px] uppercase tracking-widest px-2 py-0.5 font-medium shadow">
-                        Premium
-                      </div>
-                      <TemplateCard
-                        template={t}
-                        selected={f.template_id === t.id}
-                        onSelect={() => setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary, font_pair: t.fontPair })}
-                      />
-                    </div>
+                    <TemplateCard
+                      key={t.id}
+                      template={t}
+                      selected={f.template_id === t.id}
+                      onSelect={() => setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary, font_pair: t.fontPair })}
+                      onPreview={() => window.open(`/${wedding.slug}?template=${t.id}&intro=0`, '_blank')}
+                    />
                   ))}
                 </div>
                 <p className="text-xs text-foreground/50 mt-3">Designs haut de gamme inspirés des plus belles invitations de mariage : photo plein écran, typographie soignée, animations cinématographiques.</p>

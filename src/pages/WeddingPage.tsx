@@ -40,7 +40,9 @@ export default function WeddingPage() {
       const { data: w } = await supabase.from("weddings").select("*").eq("slug", slug).maybeSingle();
       setWedding(w);
       if (w) {
-        if (!w.page_password) setUnlocked(true);
+        // page_password is no longer returned to anon SELECT. Ask the server if a password is required.
+        const { data: requiresPwd } = await (supabase as any).rpc("wedding_requires_password", { _slug: slug });
+        if (!requiresPwd) setUnlocked(true);
         // L'enveloppe élégante s'affiche par défaut pour les invités, sauf si explicitement désactivée (?intro=0)
         const wantsEnvelope = introOverride !== "0" && (introOverride === "1" || w.envelope_intro_enabled !== false);
         if (wantsEnvelope) {

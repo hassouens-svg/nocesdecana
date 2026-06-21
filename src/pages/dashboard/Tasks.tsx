@@ -462,6 +462,7 @@ function PolesAndTeam({ wedding, poles, members, onChange }: any) {
       {poleModal !== null && <PoleModal pole={poleModal} weddingId={wedding.id} polesCount={poles.length} onClose={() => setPoleModal(null)} onSaved={() => { setPoleModal(null); onChange(); }} />}
       {memberModal !== null && <MemberModal member={memberModal} weddingId={wedding.id} poles={poles} onClose={() => setMemberModal(null)} onSaved={() => { setMemberModal(null); onChange(); }} />}
     </div>
+    </div>
   );
 }
 

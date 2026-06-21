@@ -514,6 +514,7 @@ export default function InvitationSetup() {
   /* ---------------- Panel mode (free editing) ---------------- */
   return (
     <DashboardLayout title="Personnaliser l'invitation">
+      {PublishedBanner}
       <div className="grid lg:grid-cols-[1fr_340px] gap-6 lg:gap-10">
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">

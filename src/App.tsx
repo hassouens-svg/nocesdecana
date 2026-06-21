@@ -34,6 +34,7 @@ import SeatingPlan from "./pages/dashboard/SeatingPlan";
 import Settings from "./pages/dashboard/Settings";
 import Guestbook from "./pages/dashboard/Guestbook";
 import Timelines from "./pages/dashboard/Timelines";
+import MeetingMinutes from "./pages/dashboard/MeetingMinutes";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminWeddings from "./pages/admin/AdminWeddings";
@@ -62,6 +63,7 @@ const App = () => (
           <Route path="/dashboard/plan-de-table" element={<SeatingPlan />} />
           <Route path="/dashboard/taches" element={<Tasks />} />
           <Route path="/dashboard/derouler" element={<Timelines />} />
+          <Route path="/dashboard/comptes-rendus" element={<MeetingMinutes />} />
           <Route path="/dashboard/budget" element={<Budget />} />
           <Route path="/dashboard/menus" element={<Menus />} />
           <Route path="/dashboard/prestataires" element={<Vendors />} />

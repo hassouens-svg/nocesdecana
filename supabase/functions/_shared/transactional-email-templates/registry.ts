@@ -12,10 +12,14 @@ import { template as rsvpConfirmation } from './rsvp-confirmation.tsx'
 import { template as rsvpNocesConfirmation } from './rsvp-noces-confirmation.tsx'
 import { template as taskAssigned } from './task-assigned.tsx'
 import { template as timelineExport } from './timeline-export.tsx'
+import { template as orgChart } from './org-chart.tsx'
+import { template as meetingMinutes } from './meeting-minutes.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'rsvp-confirmation': rsvpConfirmation,
   'rsvp-noces-confirmation': rsvpNocesConfirmation,
   'task-assigned': taskAssigned,
   'timeline-export': timelineExport,
+  'org-chart': orgChart,
+  'meeting-minutes': meetingMinutes,
 }

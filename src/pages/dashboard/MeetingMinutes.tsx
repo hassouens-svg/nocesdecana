@@ -1,0 +1,376 @@
+import { useEffect, useRef, useState } from "react";
+import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
+import { useWedding } from "@/hooks/useWedding";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  Plus, Trash2, ChevronLeft, Bold, Italic, Underline, List, ListOrdered,
+  Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X
+} from "lucide-react";
+import { toast } from "sonner";
+import { format, parseISO } from "date-fns";
+import { fr } from "date-fns/locale";
+
+export default function MeetingMinutes() {
+  const { wedding } = useWedding();
+  const [list, setList] = useState<any[]>([]);
+  const [active, setActive] = useState<any>(null);
+  const [poles, setPoles] = useState<any[]>([]);
+  const [members, setMembers] = useState<any[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [taskModal, setTaskModal] = useState(false);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const savedRangeRef = useRef<Range | null>(null);
+
+  const load = async () => {
+    if (!wedding) return;
+    const [m, p, t] = await Promise.all([
+      supabase.from("meeting_minutes").select("*").eq("wedding_id", wedding.id).order("meeting_date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }),
+      supabase.from("team_poles").select("*").eq("wedding_id", wedding.id).order("position"),
+      supabase.from("team_members").select("*").eq("wedding_id", wedding.id).order("first_name"),
+    ]);
+    setList(m.data || []);
+    setPoles(p.data || []);
+    setMembers(t.data || []);
+  };
+  useEffect(() => { load(); }, [wedding]);
+
+  const createCR = async () => {
+    if (!wedding) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const { data, error } = await supabase.from("meeting_minutes").insert({
+      wedding_id: wedding.id, title: "Nouvelle réunion", meeting_date: today, content_html: "",
+    }).select().single();
+    if (error) { toast.error("Erreur création"); return; }
+    setList((l) => [data, ...l]);
+    setActive(data);
+  };
+
+  const removeCR = async (id: string) => {
+    if (!confirm("Supprimer ce compte rendu ?")) return;
+    await supabase.from("meeting_minutes").delete().eq("id", id);
+    setList((l) => l.filter((x) => x.id !== id));
+    if (active?.id === id) setActive(null);
+  };
+
+  // ----- Editor commands -----
+  const focusEditor = () => editorRef.current?.focus();
+  const saveRange = () => {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && editorRef.current?.contains(sel.anchorNode)) {
+      savedRangeRef.current = sel.getRangeAt(0).cloneRange();
+    }
+  };
+  const restoreRange = () => {
+    const r = savedRangeRef.current;
+    if (!r) { focusEditor(); return; }
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(r);
+  };
+  const exec = (cmd: string, val?: string) => {
+    restoreRange();
+    document.execCommand(cmd, false, val);
+    saveRange();
+    setActive((a: any) => ({ ...a, content_html: editorRef.current?.innerHTML || "" }));
+  };
+
+  // ----- Save CR -----
+  const saveCR = async () => {
+    if (!active) return;
+    setSaving(true);
+    const html = editorRef.current?.innerHTML || "";
+    const { error } = await supabase.from("meeting_minutes").update({
+      title: active.title, meeting_date: active.meeting_date, pole_id: active.pole_id || null,
+      attendees: active.attendees || null, content_html: html, inserted_task_ids: active.inserted_task_ids || [],
+    }).eq("id", active.id);
+    setSaving(false);
+    if (error) { toast.error(error.message); return null; }
+    toast.success("Compte rendu enregistré");
+    setActive((a: any) => ({ ...a, content_html: html }));
+    setList((l) => l.map((x) => x.id === active.id ? { ...x, ...active, content_html: html } : x));
+    return html;
+  };
+
+  const saveAndSend = async () => {
+    if (!active) return;
+    const html = await saveCR();
+    if (html === null) return;
+    setSending(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("send-meeting-minutes", {
+        body: {
+          weddingId: wedding!.id,
+          minutesId: active.id,
+          title: active.title,
+          meetingDate: active.meeting_date ? format(parseISO(active.meeting_date), "d MMMM yyyy", { locale: fr }) : "",
+          poleId: active.pole_id || null,
+          contentHtml: html,
+        },
+      });
+      if (error) throw error;
+      const sent = (data as any)?.sent ?? 0;
+      if (sent === 0) toast.warning("Aucun destinataire avec email trouvé");
+      else toast.success(`Envoyé à ${sent} personne(s)`);
+    } catch (e: any) { toast.error("Envoi : " + (e?.message || "")); }
+    finally { setSending(false); }
+  };
+
+  const insertTaskBlock = (task: any) => {
+    const assignee = task.assigned_to ? ` · ${task.assigned_to}` : "";
+    const due = task.due_date ? ` · échéance ${format(parseISO(task.due_date), "d MMM yyyy", { locale: fr })}` : "";
+    const html = `<div contenteditable="false" data-task-id="${task.id}" style="border-left:3px solid #C9A961;background:#FAF7F2;padding:10px 14px;margin:10px 0;font-style:normal;">
+<strong>✓ Tâche créée :</strong> ${escapeHtml(task.title)}<span style="color:#666;font-size:13px;">${escapeHtml(assignee + due)}</span>
+</div><p><br/></p>`;
+    restoreRange();
+    document.execCommand("insertHTML", false, html);
+    saveRange();
+    setActive((a: any) => ({
+      ...a,
+      content_html: editorRef.current?.innerHTML || "",
+      inserted_task_ids: [...(a.inserted_task_ids || []), task.id],
+    }));
+  };
+
+  // ====== Render ======
+  if (active) {
+    const pole = poles.find((p) => p.id === active.pole_id);
+    return (
+      <DashboardLayout title="Compte rendu">
+        <div className="space-y-5">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <button onClick={() => setActive(null)} className="flex items-center gap-2 text-sm text-foreground/70 hover:text-foreground">
+              <ChevronLeft className="w-4 h-4" /> Tous les comptes rendus
+            </button>
+            <div className="flex gap-2">
+              <button onClick={saveCR} disabled={saving} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Enregistrer
+              </button>
+              <button onClick={saveAndSend} disabled={sending} className="flex items-center gap-2 px-4 py-2 bg-soft-black text-ivory text-sm hover:bg-gradient-gold hover:text-soft-black transition-all disabled:opacity-50">
+                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />} Enregistrer & envoyer
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-card border border-border p-5 grid md:grid-cols-3 gap-4">
+            <div>
+              <label className="text-xs uppercase tracking-widest text-foreground/50">Titre</label>
+              <input value={active.title} onChange={(e) => setActive({ ...active, title: e.target.value })} className="w-full mt-1 px-3 py-2 border border-border bg-background text-lg" />
+            </div>
+            <div>
+              <label className="text-xs uppercase tracking-widest text-foreground/50">Date</label>
+              <input type="date" value={active.meeting_date || ""} onChange={(e) => setActive({ ...active, meeting_date: e.target.value || null })} className="w-full mt-1 px-3 py-2 border border-border bg-background" />
+            </div>
+            <div>
+              <label className="text-xs uppercase tracking-widest text-foreground/50">Pôle concerné</label>
+              <select value={active.pole_id || ""} onChange={(e) => setActive({ ...active, pole_id: e.target.value || null })} className="w-full mt-1 px-3 py-2 border border-border bg-background">
+                <option value="">Toutes les équipes</option>
+                {poles.map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
+              </select>
+            </div>
+            <div className="md:col-span-3">
+              <label className="text-xs uppercase tracking-widest text-foreground/50">Présents (optionnel)</label>
+              <input value={active.attendees || ""} onChange={(e) => setActive({ ...active, attendees: e.target.value })} placeholder="Noms séparés par des virgules" className="w-full mt-1 px-3 py-2 border border-border bg-background" />
+            </div>
+          </div>
+
+          {/* Toolbar */}
+          <div className="bg-card border border-border">
+            <div className="flex items-center gap-1 flex-wrap p-2 border-b border-border bg-secondary/30">
+              <ToolBtn onClick={() => exec("bold")} title="Gras"><Bold className="w-4 h-4" /></ToolBtn>
+              <ToolBtn onClick={() => exec("italic")} title="Italique"><Italic className="w-4 h-4" /></ToolBtn>
+              <ToolBtn onClick={() => exec("underline")} title="Souligné"><Underline className="w-4 h-4" /></ToolBtn>
+              <Sep />
+              <ToolBtn onClick={() => exec("formatBlock", "<h2>")} title="Titre"><Heading1 className="w-4 h-4" /></ToolBtn>
+              <ToolBtn onClick={() => exec("formatBlock", "<h3>")} title="Sous-titre"><Heading2 className="w-4 h-4" /></ToolBtn>
+              <ToolBtn onClick={() => exec("formatBlock", "<p>")} title="Paragraphe"><span className="text-xs px-1">P</span></ToolBtn>
+              <Sep />
+              <ToolBtn onClick={() => exec("insertUnorderedList")} title="Liste à puces"><List className="w-4 h-4" /></ToolBtn>
+              <ToolBtn onClick={() => exec("insertOrderedList")} title="Liste numérotée"><ListOrdered className="w-4 h-4" /></ToolBtn>
+              <Sep />
+              <button onClick={() => { saveRange(); setTaskModal(true); }} className="flex items-center gap-1.5 px-3 py-1.5 bg-soft-black text-ivory text-xs hover:bg-gradient-gold hover:text-soft-black transition-all rounded">
+                <ListChecks className="w-3.5 h-3.5" /> Insérer une tâche
+              </button>
+              {pole && <div className="ml-auto text-xs text-foreground/60 flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{ background: pole.color }} />{pole.name}</div>}
+            </div>
+            <div
+              ref={editorRef}
+              contentEditable
+              suppressContentEditableWarning
+              onBlur={saveRange}
+              onMouseUp={saveRange}
+              onKeyUp={saveRange}
+              className="prose prose-sm max-w-none p-6 min-h-[400px] focus:outline-none [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-medium [&_h3]:mt-3 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2"
+              dangerouslySetInnerHTML={{ __html: active.content_html || "<p>Rédigez ici votre compte rendu…</p>" }}
+            />
+          </div>
+
+          <p className="text-xs text-foreground/50">Cliquez « Insérer une tâche » pour créer une tâche réelle (assignation, échéance) qui sera ajoutée à vos tâches générales. À l'envoi, l'email part à tous les membres du pôle concerné (ou à toute l'équipe si « Toutes les équipes »).</p>
+        </div>
+
+        {taskModal && (
+          <TaskQuickModal
+            weddingId={wedding!.id}
+            defaultPoleId={active.pole_id || null}
+            poles={poles}
+            members={members}
+            onClose={() => setTaskModal(false)}
+            onCreated={(task) => { setTaskModal(false); insertTaskBlock(task); }}
+          />
+        )}
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout title="Comptes rendus">
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <p className="text-foreground/70 max-w-2xl">Rédigez vos comptes rendus de réunion avec un éditeur riche (gras, listes, titres). Insérez des tâches qui se créent automatiquement, puis envoyez le CR par email à toute l'équipe concernée.</p>
+          <button onClick={createCR} className="flex items-center gap-2 px-4 py-2 bg-soft-black text-ivory text-sm hover:bg-gradient-gold hover:text-soft-black transition-all">
+            <Plus className="w-4 h-4" /> Nouveau compte rendu
+          </button>
+        </div>
+
+        {list.length === 0 ? (
+          <div className="bg-card border border-border p-12 text-center">
+            <FileText className="w-10 h-10 mx-auto text-foreground/30 mb-3" />
+            <div className="text-foreground/60">Aucun compte rendu pour l'instant.</div>
+            <button onClick={createCR} className="mt-4 px-4 py-2 bg-soft-black text-ivory text-sm">Créer le premier</button>
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {list.map((cr) => {
+              const pole = poles.find((p) => p.id === cr.pole_id);
+              return (
+                <div key={cr.id} className="bg-card border border-border p-5 hover:shadow-md transition-shadow group">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="w-10 h-10 rounded flex items-center justify-center text-white" style={{ background: pole?.color || "#1A1A1A" }}>
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <button onClick={() => removeCR(cr.id)} className="opacity-0 group-hover:opacity-100 text-foreground/40 hover:text-destructive transition-opacity"><Trash2 className="w-4 h-4" /></button>
+                  </div>
+                  <button onClick={() => setActive(cr)} className="text-left w-full">
+                    <h3 className="display text-lg mb-1">{cr.title}</h3>
+                    <div className="text-xs text-foreground/60 flex items-center gap-2 flex-wrap">
+                      {cr.meeting_date && <span>{format(parseISO(cr.meeting_date), "d MMMM yyyy", { locale: fr })}</span>}
+                      {pole && <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: pole.color }} />{pole.name}</span>}
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </DashboardLayout>
+  );
+}
+
+function ToolBtn({ children, onClick, title }: any) {
+  return (
+    <button
+      onMouseDown={(e) => { e.preventDefault(); onClick(); }}
+      title={title}
+      className="p-2 hover:bg-secondary rounded text-foreground/70 hover:text-foreground"
+    >{children}</button>
+  );
+}
+function Sep() { return <div className="w-px h-5 bg-border mx-1" />; }
+
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+}
+
+function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onCreated }: any) {
+  const [f, setF] = useState<any>({
+    title: "", assigned_to: "", member_id: "", due_date: "", priority: "medium",
+    pole_id: defaultPoleId || "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  const onMember = (id: string) => {
+    const m = members.find((x: any) => x.id === id);
+    setF({ ...f, member_id: id, assigned_to: m ? `${m.first_name} ${m.last_name || ""}`.trim() : f.assigned_to, pole_id: m?.pole_id || f.pole_id });
+  };
+
+  const save = async () => {
+    if (!f.title.trim()) { toast.error("Titre requis"); return; }
+    setSaving(true);
+    const { data, error } = await supabase.from("tasks").insert({
+      wedding_id: weddingId,
+      title: f.title.trim(),
+      assigned_to: f.assigned_to || null,
+      member_id: f.member_id || null,
+      pole_id: f.pole_id || null,
+      due_date: f.due_date || null,
+      priority: f.priority,
+      status: "todo",
+    }).select().single();
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+
+    // Notify the assigned member by email
+    if (f.member_id) {
+      const m = members.find((x: any) => x.id === f.member_id);
+      if (m?.email) {
+        supabase.functions.invoke("send-transactional-email", {
+          body: {
+            templateName: "task-assigned",
+            recipientEmail: m.email,
+            idempotencyKey: `task-cr-${data.id}-${m.id}`,
+            templateData: {
+              memberName: m.first_name,
+              taskTitle: data.title,
+              dueDate: data.due_date || "",
+              priority: data.priority,
+            },
+          },
+        }).catch(() => {});
+      }
+    }
+    onCreated(data);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-background border border-border max-w-md w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h3 className="display text-xl">Nouvelle tâche</h3>
+          <button onClick={onClose}><X className="w-4 h-4" /></button>
+        </div>
+        <input autoFocus placeholder="Que faire ?" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className="w-full px-3 py-2 border border-border bg-card" />
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs text-foreground/60">Assigner à</label>
+            <select value={f.member_id} onChange={(e) => onMember(e.target.value)} className="w-full px-3 py-2 border border-border bg-card">
+              <option value="">— Personne —</option>
+              {members.map((m: any) => (<option key={m.id} value={m.id}>{m.first_name} {m.last_name || ""}</option>))}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-foreground/60">Pôle</label>
+            <select value={f.pole_id} onChange={(e) => setF({ ...f, pole_id: e.target.value })} className="w-full px-3 py-2 border border-border bg-card">
+              <option value="">—</option>
+              {poles.map((p: any) => (<option key={p.id} value={p.id}>{p.name}</option>))}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-foreground/60">Échéance</label>
+            <input type="date" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} className="w-full px-3 py-2 border border-border bg-card" />
+          </div>
+          <div>
+            <label className="text-xs text-foreground/60">Priorité</label>
+            <select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })} className="w-full px-3 py-2 border border-border bg-card">
+              <option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option>
+            </select>
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <button onClick={onClose} className="px-4 py-2 text-sm border border-border">Annuler</button>
+          <button onClick={save} disabled={saving} className="px-4 py-2 text-sm bg-soft-black text-ivory disabled:opacity-50">{saving ? "…" : "Créer & insérer"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}

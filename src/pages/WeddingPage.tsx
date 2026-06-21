@@ -40,7 +40,9 @@ export default function WeddingPage() {
       const { data: w } = await supabase.from("weddings").select("*").eq("slug", slug).maybeSingle();
       setWedding(w);
       if (w) {
-        if (!w.page_password) setUnlocked(true);
+        // page_password is no longer returned to anon SELECT. Ask the server if a password is required.
+        const { data: requiresPwd } = await (supabase as any).rpc("wedding_requires_password", { _slug: slug });
+        if (!requiresPwd) setUnlocked(true);
         // L'enveloppe élégante s'affiche par défaut pour les invités, sauf si explicitement désactivée (?intro=0)
         const wantsEnvelope = introOverride !== "0" && (introOverride === "1" || w.envelope_intro_enabled !== false);
         if (wantsEnvelope) {
@@ -97,7 +99,12 @@ export default function WeddingPage() {
           <Lock className="w-8 h-8 text-gold-dark mx-auto mb-4" />
           <h1 className="display text-3xl mb-2">Page protégée</h1>
           <p className="text-foreground/60 mb-6 text-sm">Un mot de passe est nécessaire.</p>
-          <form onSubmit={(e) => { e.preventDefault(); if (pwd === wedding.page_password) setUnlocked(true); else setPwdError("Mot de passe incorrect"); }}>
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            const { data: ok } = await (supabase as any).rpc("wedding_check_password", { _slug: slug, _password: pwd });
+            if (ok) { setUnlocked(true); setPwdError(""); }
+            else setPwdError("Mot de passe incorrect");
+          }}>
             <input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 mb-3 focus:outline-none" placeholder="Mot de passe" />
             {pwdError && <div className="text-xs text-destructive mb-3">{pwdError}</div>}
             <button type="submit" className="w-full py-3 bg-soft-black text-ivory text-sm tracking-widest uppercase">Entrer</button>

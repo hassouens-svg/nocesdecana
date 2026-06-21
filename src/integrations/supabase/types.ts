@@ -511,6 +511,60 @@ export type Database = {
         }
         Relationships: []
       }
+      meeting_minutes: {
+        Row: {
+          attendees: string | null
+          content_html: string
+          created_at: string
+          id: string
+          inserted_task_ids: string[] | null
+          meeting_date: string | null
+          pole_id: string | null
+          title: string
+          updated_at: string
+          wedding_id: string
+        }
+        Insert: {
+          attendees?: string | null
+          content_html?: string
+          created_at?: string
+          id?: string
+          inserted_task_ids?: string[] | null
+          meeting_date?: string | null
+          pole_id?: string | null
+          title?: string
+          updated_at?: string
+          wedding_id: string
+        }
+        Update: {
+          attendees?: string | null
+          content_html?: string
+          created_at?: string
+          id?: string
+          inserted_task_ids?: string[] | null
+          meeting_date?: string | null
+          pole_id?: string | null
+          title?: string
+          updated_at?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_minutes_pole_id_fkey"
+            columns: ["pole_id"]
+            isOneToOne: false
+            referencedRelation: "team_poles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meeting_minutes_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menus: {
         Row: {
           created_at: string

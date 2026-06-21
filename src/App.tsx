@@ -13,6 +13,7 @@ import WeddingPage from "./pages/WeddingPage";
 import RsvpPage from "./pages/RsvpPage";
 import RsvpConfirmation from "./pages/RsvpConfirmation";
 import InvitePage from "./pages/InvitePage";
+import InvitationV2Page from "./pages/InvitationV2Page";
 import PhotoUpload from "./pages/PhotoUpload";
 import TeamMemberPage from "./pages/TeamMemberPage";
 import NotFound from "./pages/NotFound";

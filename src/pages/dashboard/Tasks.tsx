@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { buildOrgChartData, buildOrgChartPdf } from "@/lib/orgChartPdf";
+import { generateTasksPdf } from "@/lib/tasksPdf";
 import { format as fmtDate } from "date-fns";
 import {
   addMonths, format, parseISO, differenceInDays,

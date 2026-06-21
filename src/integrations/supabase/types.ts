@@ -1187,6 +1187,9 @@ export type Database = {
           donation_text: string | null
           donation_url: string | null
           dress_code: string | null
+          effects_confetti: boolean
+          effects_hearts: boolean
+          effects_petals: boolean
           email: string
           envelope_flap_color: string | null
           envelope_font: string | null
@@ -1196,6 +1199,8 @@ export type Database = {
           envelope_paper_color: string | null
           envelope_seal_color: string | null
           envelope_style: string | null
+          floating_photos: string[]
+          floating_photos_enabled: boolean
           font_pair: string | null
           hero_image_url: string | null
           id: string
@@ -1279,6 +1284,9 @@ export type Database = {
           donation_text?: string | null
           donation_url?: string | null
           dress_code?: string | null
+          effects_confetti?: boolean
+          effects_hearts?: boolean
+          effects_petals?: boolean
           email: string
           envelope_flap_color?: string | null
           envelope_font?: string | null
@@ -1288,6 +1296,8 @@ export type Database = {
           envelope_paper_color?: string | null
           envelope_seal_color?: string | null
           envelope_style?: string | null
+          floating_photos?: string[]
+          floating_photos_enabled?: boolean
           font_pair?: string | null
           hero_image_url?: string | null
           id?: string
@@ -1371,6 +1381,9 @@ export type Database = {
           donation_text?: string | null
           donation_url?: string | null
           dress_code?: string | null
+          effects_confetti?: boolean
+          effects_hearts?: boolean
+          effects_petals?: boolean
           email?: string
           envelope_flap_color?: string | null
           envelope_font?: string | null
@@ -1380,6 +1393,8 @@ export type Database = {
           envelope_paper_color?: string | null
           envelope_seal_color?: string | null
           envelope_style?: string | null
+          floating_photos?: string[]
+          floating_photos_enabled?: boolean
           font_pair?: string | null
           hero_image_url?: string | null
           id?: string
@@ -1627,6 +1642,9 @@ export type Database = {
           donation_text: string | null
           donation_url: string | null
           dress_code: string | null
+          effects_confetti: boolean
+          effects_hearts: boolean
+          effects_petals: boolean
           email: string
           envelope_flap_color: string | null
           envelope_font: string | null
@@ -1636,6 +1654,8 @@ export type Database = {
           envelope_paper_color: string | null
           envelope_seal_color: string | null
           envelope_style: string | null
+          floating_photos: string[]
+          floating_photos_enabled: boolean
           font_pair: string | null
           hero_image_url: string | null
           id: string

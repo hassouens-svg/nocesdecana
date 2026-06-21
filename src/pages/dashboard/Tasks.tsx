@@ -332,6 +332,7 @@ function Board({ tasks, poles, members, onEdit, onMove }: any) {
 function PolesAndTeam({ wedding, poles, members, onChange }: any) {
   const [poleModal, setPoleModal] = useState<any>(null);
   const [memberModal, setMemberModal] = useState<any>(null);
+  const [orgBusy, setOrgBusy] = useState<"download" | "send" | null>(null);
 
   const copyLink = (token: string) => {
     const url = `${window.location.origin}/equipe/${token}`;
@@ -339,7 +340,63 @@ function PolesAndTeam({ wedding, poles, members, onChange }: any) {
     toast.success("Lien copié — envoyez-le à votre équipier");
   };
 
+  const generateOrgChart = async (mode: "download" | "send") => {
+    if (poles.length === 0) { toast.error("Créez d'abord au moins un pôle"); return; }
+    setOrgBusy(mode);
+    try {
+      const data = buildOrgChartData({
+        weddingTitle: `${wedding.partner1_name} & ${wedding.partner2_name}`,
+        weddingDate: wedding.wedding_date ? fmtDate(parseISO(wedding.wedding_date), "d MMMM yyyy", { locale: fr }) : "",
+        poles, members,
+      });
+      const { blob, filename } = await buildOrgChartPdf(data);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+
+      if (mode === "send") {
+        const path = `org-charts/${wedding.id}/${Date.now()}.pdf`;
+        const { error: upErr } = await supabase.storage.from("gallery").upload(path, blob, { contentType: "application/pdf", upsert: true });
+        if (upErr) throw upErr;
+        const { data: pub } = supabase.storage.from("gallery").getPublicUrl(path);
+        const { data: res, error } = await supabase.functions.invoke("send-org-chart", {
+          body: { weddingId: wedding.id, pdfUrl: pub.publicUrl },
+        });
+        if (error) throw error;
+        const sent = (res as any)?.sent ?? 0;
+        if (sent === 0) toast.warning("PDF téléchargé — aucun membre avec email");
+        else toast.success(`Organigramme envoyé à ${sent} membre(s)`);
+      } else {
+        toast.success("Organigramme téléchargé");
+      }
+    } catch (e: any) {
+      toast.error("Erreur : " + (e?.message || ""));
+    } finally { setOrgBusy(null); }
+  };
+
   return (
+    <div className="space-y-6">
+      <div className="bg-card border border-border p-5">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+            <Network className="w-4 h-4 text-gold-dark" />
+            <div>
+              <div className="font-medium text-sm">Organigramme de l'événement</div>
+              <div className="text-xs text-foreground/60">Génère un PDF visuel avec direction, adjoints et toutes les équipes</div>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={() => generateOrgChart("download")} disabled={!!orgBusy} className="flex items-center gap-2 px-3 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
+              {orgBusy === "download" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Télécharger
+            </button>
+            <button onClick={() => generateOrgChart("send")} disabled={!!orgBusy} className="flex items-center gap-2 px-3 py-2 bg-soft-black text-ivory text-sm hover:bg-gradient-gold hover:text-soft-black transition-all disabled:opacity-50">
+              {orgBusy === "send" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />} Générer & envoyer à tous
+            </button>
+          </div>
+        </div>
+        <p className="text-xs text-foreground/50 mt-3">Astuce : pour la <strong>direction</strong>, ajoutez un membre <em>sans pôle</em> avec le rôle « Directrice de l'événement ». Pour les <strong>adjoints</strong>, ajoutez des membres <em>sans pôle</em> avec « Adjoint(e) ». Dans chaque pôle, mettez « Chef d'équipe » et « Adjoint » selon les rôles.</p>
+      </div>
+
     <div className="grid lg:grid-cols-2 gap-6">
       <div className="bg-card border border-border p-5">
         <div className="flex justify-between items-center mb-4">

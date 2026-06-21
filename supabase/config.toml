@@ -18,6 +18,12 @@ verify_jwt = true
 [functions.send-timeline-export]
 verify_jwt = true
 
+[functions.send-org-chart]
+verify_jwt = true
+
+[functions.send-meeting-minutes]
+verify_jwt = true
+
 [functions.preview-transactional-email]
 verify_jwt = false
 

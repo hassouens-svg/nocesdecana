@@ -1747,6 +1747,11 @@ export type Database = {
         Args: { _progress: number; _task_id: string; _token: string }
         Returns: undefined
       }
+      wedding_check_password: {
+        Args: { _password: string; _slug: string }
+        Returns: boolean
+      }
+      wedding_requires_password: { Args: { _slug: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

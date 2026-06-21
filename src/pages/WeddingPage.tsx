@@ -192,15 +192,44 @@ export default function WeddingPage() {
   };
 
   return (
-    <PublicTemplate
-      wedding={wedding}
-      photos={photos}
-      guestbook={guestbook}
-      countdown={{ label: countdownLabel, target: countdownTarget }}
-      onGuestbookSubmit={submitGuestbook}
-      gbName={gbName} setGbName={setGbName}
-      gbMsg={gbMsg}   setGbMsg={setGbMsg}
-      storageBase={(p: string) => supabase.storage.from("gallery").getPublicUrl(p).data.publicUrl}
-    />
+    <>
+      {wedding.music_enabled && wedding.music_url && (
+        <MusicPlayer url={wedding.music_url} autoplay={wedding.music_autoplay ?? true} loop={wedding.music_loop ?? true} title={wedding.music_title} />
+      )}
+      <PublicTemplate
+        wedding={wedding}
+        photos={photos}
+        guestbook={guestbook}
+        countdown={{ label: countdownLabel, target: countdownTarget }}
+        onGuestbookSubmit={submitGuestbook}
+        gbName={gbName} setGbName={setGbName}
+        gbMsg={gbMsg}   setGbMsg={setGbMsg}
+        storageBase={(p: string) => supabase.storage.from("gallery").getPublicUrl(p).data.publicUrl}
+      />
+    </>
+  );
+}
+
+function MusicPlayer({ url, autoplay, loop, title }: { url: string; autoplay: boolean; loop: boolean; title?: string }) {
+  const ref = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!autoplay || !ref.current) return;
+    ref.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+  }, [autoplay, url]);
+  const toggle = () => {
+    if (!ref.current) return;
+    if (playing) { ref.current.pause(); setPlaying(false); }
+    else { ref.current.play().then(() => setPlaying(true)).catch(() => {}); }
+  };
+  return (
+    <>
+      <audio ref={ref} src={url} loop={loop} />
+      <button onClick={toggle}
+        title={title || "Musique"}
+        className="fixed bottom-4 right-4 z-50 w-12 h-12 rounded-full bg-soft-black/80 text-ivory flex items-center justify-center shadow-lg backdrop-blur hover:scale-105 transition">
+        {playing ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+      </button>
+    </>
   );
 }

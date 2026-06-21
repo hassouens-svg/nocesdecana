@@ -144,7 +144,7 @@ export default function WeddingPage() {
                 <div className="relative text-[10px] md:text-xs tracking-[0.3em] uppercase capitalize" style={{ color: s.accent }}>
                   {wedding.wedding_date && format(parseISO(wedding.wedding_date), "EEEE d MMMM yyyy", { locale: fr })}
                 </div>
-                {envelope.message && <p className="relative text-[10px] md:text-xs mt-3 md:mt-4 italic leading-relaxed max-w-xs opacity-80" style={{ color: s.accent }}>"{envelope.message}"</p>}
+                {customMessage && <p className="relative text-[10px] md:text-xs mt-3 md:mt-4 italic leading-relaxed max-w-xs opacity-80" style={{ color: s.accent }}>"{customMessage}"</p>}
               </div>
             </div>
             {/* Flap */}

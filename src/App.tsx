@@ -27,6 +27,7 @@ import Vendors from "./pages/dashboard/Vendors";
 import MyPage from "./pages/dashboard/MyPage";
 import Gallery from "./pages/dashboard/Gallery";
 import Envelope from "./pages/dashboard/Envelope";
+import InvitationSetup from "./pages/dashboard/InvitationSetup";
 import Moodboard from "./pages/dashboard/Moodboard";
 import Journal from "./pages/dashboard/Journal";
 import Gifts from "./pages/dashboard/Gifts";

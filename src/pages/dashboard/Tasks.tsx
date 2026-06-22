@@ -206,7 +206,7 @@ export default function Tasks() {
                   title: t.title, description: t.description, status: t.status, priority: t.priority,
                   due_date: t.due_date, start_date: t.start_date, due_time: t.due_time, start_time: t.start_time, progress: t.progress,
                   pole_name: t.pole_id ? polesById[t.pole_id]?.name : null,
-                  assignee_name: t.member_id ? [membersById[t.member_id]?.first_name, membersById[t.member_id]?.last_name].filter(Boolean).join(" ") : (t.assignee_name || null),
+                  assignee_names: (taskAssignees[t.id] || []).map((mid: string) => [membersById[mid]?.first_name, membersById[mid]?.last_name].filter(Boolean).join(" ")).filter(Boolean),
                 })),
               });
               const url = URL.createObjectURL(blob);

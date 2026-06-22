@@ -335,7 +335,7 @@ function Board({ tasks, poles, members, onEdit, onMove }: any) {
                       <div className="text-[10px] text-foreground/50 mt-0.5">{t.progress || 0}%</div>
                     </div>
                   )}
-                  {t.due_date && <div className={`text-xs mt-2 ${late ? "text-destructive font-medium" : "text-foreground/60"}`}>📅 {format(parseISO(t.due_date), "d MMM")}</div>}
+                  {t.due_date && <div className={`text-xs mt-2 ${late ? "text-destructive font-medium" : "text-foreground/60"}`}>📅 {format(parseISO(t.due_date), "d MMM")}{t.due_time ? ` · ${t.due_time.slice(0, 5)}` : ""}</div>}
                   <div className="flex flex-wrap gap-1 mt-3">
                     {STATUSES.filter(c => c.id !== t.status).map(c => (
                       <button key={c.id} onClick={(e) => { e.stopPropagation(); onMove(t.id, c.id); }} className="text-[10px] text-foreground/50 hover:text-foreground border border-border px-2 py-0.5">→ {c.label}</button>

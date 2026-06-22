@@ -21,6 +21,7 @@ const SECTIONS = [
 const TABS = [
   { id: "design", label: "Design" },
   { id: "images", label: "Images" },
+  { id: "ambiance", label: "Ambiance" },
   { id: "content", label: "Contenu" },
   { id: "program", label: "Programme & Lieux" },
   { id: "stay", label: "Hébergements" },

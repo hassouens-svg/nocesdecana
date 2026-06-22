@@ -503,6 +503,31 @@ function PolesAndTeam({ wedding, poles, members, onChange }: any) {
         <p className="text-xs text-foreground/50 mt-3">Astuce : pour la <strong>direction</strong>, ajoutez un membre <em>sans pôle</em> avec le rôle « Directrice de l'événement ». Pour les <strong>adjoints</strong>, ajoutez des membres <em>sans pôle</em> avec « Adjoint(e) ». Dans chaque pôle, mettez « Chef d'équipe » et « Adjoint » selon les rôles.</p>
       </div>
 
+      <div className="bg-card border border-border p-5">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+            <Users className="w-4 h-4 text-gold-dark" />
+            <div>
+              <div className="font-medium text-sm">Page publique de l'équipe</div>
+              <div className="text-xs text-foreground/60">Partagez ce lien avec toute l'équipe — chacun clique son nom et voit ses tâches</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <code className="text-xs bg-secondary px-2 py-1 rounded text-foreground/70 hidden sm:inline">{typeof window !== "undefined" ? `${window.location.origin}/${wedding?.slug}/equipe` : ""}</code>
+            <button
+              onClick={() => {
+                const url = `${window.location.origin}/${wedding.slug}/equipe`;
+                navigator.clipboard.writeText(url);
+                toast.success("Lien copié");
+              }}
+              className="flex items-center gap-2 px-3 py-2 bg-soft-black text-ivory text-sm hover:bg-gradient-gold hover:text-soft-black transition-all"
+            >
+              <Copy className="w-4 h-4" /> Copier le lien
+            </button>
+          </div>
+        </div>
+      </div>
+
     <div className="grid lg:grid-cols-2 gap-6">
       <div className="bg-card border border-border p-5">
         <div className="flex justify-between items-center mb-4">

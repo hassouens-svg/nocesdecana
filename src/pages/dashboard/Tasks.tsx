@@ -194,7 +194,7 @@ export default function Tasks() {
                 weddingDate: wedding.wedding_date,
                 tasks: tasks.map(t => ({
                   title: t.title, description: t.description, status: t.status, priority: t.priority,
-                  due_date: t.due_date, start_date: t.start_date, progress: t.progress,
+                  due_date: t.due_date, start_date: t.start_date, due_time: t.due_time, start_time: t.start_time, progress: t.progress,
                   pole_name: t.pole_id ? polesById[t.pole_id]?.name : null,
                   assignee_name: t.member_id ? [membersById[t.member_id]?.first_name, membersById[t.member_id]?.last_name].filter(Boolean).join(" ") : (t.assignee_name || null),
                 })),

@@ -45,6 +45,10 @@ export default function Tasks() {
   const [editingTask, setEditingTask] = useState<any>(null);
   const [taskAssignees, setTaskAssignees] = useState<Record<string, string[]>>({});
 
+  const [filterDate, setFilterDate] = useState("");
+  const [filterPole, setFilterPole] = useState("");
+  const [filterMember, setFilterMember] = useState("");
+
   const load = async () => {
     if (!wedding) return;
     const [t, p, m] = await Promise.all([

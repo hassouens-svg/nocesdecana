@@ -43,7 +43,27 @@ export default function TeamMemberPage() {
 
   const updateProgress = async (taskId: string, progress: number) => {
     const { error } = await supabase.rpc("update_task_progress_by_token", { _token: token, _task_id: taskId, _progress: progress });
-    if (error) toast.error("Erreur"); else { toast.success("Mis à jour"); load(); }
+    if (error) { toast.error("Erreur"); return; }
+    toast.success("Mis à jour");
+    load();
+    // Notifier les propriétaires du mariage
+    try {
+      const { data: info } = await supabase.rpc("get_task_notify_info_by_token", { _token: token, _task_id: taskId });
+      const row = Array.isArray(info) ? info[0] : info;
+      if (row?.owner_user_id) {
+        const state = progress >= 100 ? "terminée ✅" : `${progress}%`;
+        supabase.functions.invoke("push-send", {
+          body: {
+            user_ids: [row.owner_user_id],
+            pref_key: "task_updated",
+            title: `Tâche mise à jour — ${state}`,
+            body: `${row.member_name} : ${row.task_title}`,
+            url: "/dashboard/taches",
+            tag: `task-progress-${taskId}`,
+          },
+        }).catch(() => {});
+      }
+    } catch {}
   };
 
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin" /></div>;

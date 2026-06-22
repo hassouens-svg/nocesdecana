@@ -1562,6 +1562,16 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_task_notify_info_by_token: {
+        Args: { _task_id: string; _token: string }
+        Returns: {
+          member_name: string
+          owner_user_id: string
+          partner1_name: string
+          partner2_name: string
+          task_title: string
+        }[]
+      }
       get_tasks_by_member_token: {
         Args: { _token: string }
         Returns: {

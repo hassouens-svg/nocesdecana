@@ -5,6 +5,7 @@ import { Loader2, Lock, Volume2, VolumeX } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { PublicTemplate } from "@/components/public/PublicTemplates";
+import { PublicEffects } from "@/components/public/PublicEffects";
 import { getTemplate } from "@/lib/templates";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import logoNDC from "@/assets/logo-noces-de-cana.png";

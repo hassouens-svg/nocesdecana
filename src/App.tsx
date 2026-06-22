@@ -16,6 +16,7 @@ import InvitePage from "./pages/InvitePage";
 import InvitationV2Page from "./pages/InvitationV2Page";
 import PhotoUpload from "./pages/PhotoUpload";
 import TeamMemberPage from "./pages/TeamMemberPage";
+import TeamPublicPage from "./pages/TeamPublicPage";
 import NotFound from "./pages/NotFound";
 import Unsubscribe from "./pages/Unsubscribe";
 import CheckinPage from "./pages/CheckinPage";
@@ -91,6 +92,7 @@ const App = () => (
           <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route path="/checkin/:token" element={<CheckinPage />} />
           <Route path="/invitation/:slug" element={<InvitationV2Page />} />
+          <Route path="/:slug/equipe" element={<TeamPublicPage />} />
           <Route path="/:slug" element={<WeddingPage />} />
           <Route path="/:slug/rsvp" element={<RsvpPage />} />
           <Route path="/:slug/rsvp/confirmation" element={<RsvpConfirmation />} />

@@ -1665,6 +1665,19 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_team_members_by_wedding_slug: {
+        Args: { _slug: string }
+        Returns: {
+          email: string
+          first_name: string
+          id: string
+          last_name: string
+          pole_color: string
+          pole_id: string
+          pole_name: string
+          share_token: string
+        }[]
+      }
       get_wedding_by_member_token: {
         Args: { _token: string }
         Returns: {
@@ -1781,6 +1794,17 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      get_wedding_public_by_slug: {
+        Args: { _slug: string }
+        Returns: {
+          id: string
+          partner1_name: string
+          partner2_name: string
+          primary_color: string
+          slug: string
+          wedding_date: string
+        }[]
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       move_to_dlq: {

@@ -71,6 +71,16 @@ export default function Tasks() {
   };
   useEffect(() => { load(); }, [wedding]);
 
+  const filteredTasks = useMemo(() => {
+    if (!filterDate && !filterPole && !filterMember) return tasks;
+    return tasks.filter((t: any) => {
+      if (filterDate && t.due_date !== filterDate) return false;
+      if (filterPole && t.pole_id !== filterPole) return false;
+      if (filterMember && !(taskAssignees[t.id] || []).includes(filterMember)) return false;
+      return true;
+    });
+  }, [tasks, filterDate, filterPole, filterMember, taskAssignees]);
+
   const loadTemplate = async () => {
     if (!wedding?.wedding_date) { toast.error("Définissez d'abord la date du mariage"); return; }
     const d = parseISO(wedding.wedding_date);

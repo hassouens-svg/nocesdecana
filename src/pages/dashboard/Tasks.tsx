@@ -239,7 +239,48 @@ export default function Tasks() {
         <Overview stats={stats} poles={poles} members={members} tasks={tasks} taskAssignees={taskAssignees} />
       )}
       {tab === "Tableau" && (
-        <Board tasks={tasks} poles={poles} members={members} taskAssignees={taskAssignees} onEdit={(t) => { setEditingTask(t); setTaskOpen(true); }} onMove={async (id, status) => { await supabase.from("tasks").update({ status, progress: status === "done" ? 100 : undefined }).eq("id", id); load(); }} onDelete={async (id) => { await supabase.from("tasks").delete().eq("id", id); load(); }} />
+        <>
+          <div className="flex flex-wrap items-center gap-3 mb-4">
+            <Filter className="w-4 h-4 text-gold-dark shrink-0" />
+            <div className="flex flex-wrap gap-2">
+              <input
+                type="date"
+                value={filterDate}
+                onChange={e => setFilterDate(e.target.value)}
+                className="bg-card border border-border px-3 py-1.5 text-sm"
+              />
+              <select
+                value={filterPole}
+                onChange={e => setFilterPole(e.target.value)}
+                className="bg-card border border-border px-3 py-1.5 text-sm"
+              >
+                <option value="">Tous les pôles</option>
+                {poles.map((p: any) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+              <select
+                value={filterMember}
+                onChange={e => setFilterMember(e.target.value)}
+                className="bg-card border border-border px-3 py-1.5 text-sm"
+              >
+                <option value="">Tous les membres</option>
+                {members.map((m: any) => (
+                  <option key={m.id} value={m.id}>{m.first_name} {m.last_name || ""}</option>
+                ))}
+              </select>
+              {(filterDate || filterPole || filterMember) && (
+                <button
+                  onClick={() => { setFilterDate(""); setFilterPole(""); setFilterMember(""); }}
+                  className="text-xs flex items-center gap-1 border border-border px-2 py-1.5 hover:bg-secondary"
+                >
+                  <X className="w-3 h-3" /> Réinitialiser
+                </button>
+              )}
+            </div>
+          </div>
+          <Board tasks={filteredTasks} poles={poles} members={members} taskAssignees={taskAssignees} onEdit={(t) => { setEditingTask(t); setTaskOpen(true); }} onMove={async (id, status) => { await supabase.from("tasks").update({ status, progress: status === "done" ? 100 : undefined }).eq("id", id); load(); }} onDelete={async (id) => { await supabase.from("tasks").delete().eq("id", id); load(); }} />
+        </>
       )}
       {tab === "Pôles & Équipe" && (
         <PolesAndTeam wedding={wedding} poles={poles} members={members} onChange={load} />

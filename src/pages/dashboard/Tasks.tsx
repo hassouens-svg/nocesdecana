@@ -820,17 +820,32 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
             </button>
           </div>
           {f.start_date && f.due_date && f.start_date === f.due_date ? (
-            <label className="text-xs text-foreground/60 block">Date du jour
-              <input type="date" value={f.due_date} onChange={e => setF({ ...f, due_date: e.target.value, start_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
-            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-xs text-foreground/60 block">Date du jour
+                <input type="date" value={f.due_date} onChange={e => setF({ ...f, due_date: e.target.value, start_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
+              </label>
+              <label className="text-xs text-foreground/60 block">Heure
+                <input type="time" value={f.due_time} onChange={e => setF({ ...f, due_time: e.target.value, start_time: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
+              </label>
+            </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              <label className="text-xs text-foreground/60">Début
-                <input type="date" value={f.start_date} onChange={e => setF({ ...f, start_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
-              </label>
-              <label className="text-xs text-foreground/60">Échéance
-                <input type="date" value={f.due_date} onChange={e => setF({ ...f, due_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
-              </label>
+              <div className="space-y-2">
+                <label className="text-xs text-foreground/60 block">Début
+                  <input type="date" value={f.start_date} onChange={e => setF({ ...f, start_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
+                </label>
+                <label className="text-xs text-foreground/60 block">Heure début
+                  <input type="time" value={f.start_time} onChange={e => setF({ ...f, start_time: e.target.value })} className="w-full bg-card border border-border py-2 px-3" />
+                </label>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs text-foreground/60 block">Échéance
+                  <input type="date" value={f.due_date} onChange={e => setF({ ...f, due_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
+                </label>
+                <label className="text-xs text-foreground/60 block">Heure échéance
+                  <input type="time" value={f.due_time} onChange={e => setF({ ...f, due_time: e.target.value })} className="w-full bg-card border border-border py-2 px-3" />
+                </label>
+              </div>
             </div>
           )}
         </div>

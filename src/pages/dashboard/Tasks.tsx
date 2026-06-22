@@ -672,6 +672,8 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
     priority: task?.priority || "medium",
     start_date: task?.start_date || "",
     due_date: task?.due_date || "",
+    start_time: task?.start_time || "",
+    due_time: task?.due_time || "",
     status: task?.status || "todo",
     pole_id: task?.pole_id || "",
     member_id: task?.member_id || "",

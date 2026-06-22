@@ -16,6 +16,7 @@ import InvitePage from "./pages/InvitePage";
 import InvitationV2Page from "./pages/InvitationV2Page";
 import PhotoUpload from "./pages/PhotoUpload";
 import TeamMemberPage from "./pages/TeamMemberPage";
+import TeamPublicPage from "./pages/TeamPublicPage";
 import NotFound from "./pages/NotFound";
 import Unsubscribe from "./pages/Unsubscribe";
 import CheckinPage from "./pages/CheckinPage";

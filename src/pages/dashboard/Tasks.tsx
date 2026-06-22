@@ -4,7 +4,8 @@ import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Plus, X, Sparkles, Users, ListChecks, GanttChart, Wallet,
-  Copy, Trash2, Check, Mail, Phone, ExternalLink, Layers, Network, Loader2, Download
+  Copy, Trash2, Check, Mail, Phone, ExternalLink, Layers, Network, Loader2, Download,
+  Filter
 } from "lucide-react";
 import { toast } from "sonner";
 import { buildOrgChartData, buildOrgChartPdf } from "@/lib/orgChartPdf";

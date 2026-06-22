@@ -42,6 +42,7 @@ export default function Tasks() {
   const [members, setMembers] = useState<any[]>([]);
   const [taskOpen, setTaskOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<any>(null);
+  const [taskAssignees, setTaskAssignees] = useState<Record<string, string[]>>({});
 
   const load = async () => {
     if (!wedding) return;
@@ -50,9 +51,18 @@ export default function Tasks() {
       supabase.from("team_poles").select("*").eq("wedding_id", wedding.id).order("position"),
       supabase.from("team_members").select("*").eq("wedding_id", wedding.id).order("first_name"),
     ]);
-    setTasks(t.data || []);
+    const taskList = t.data || [];
+    setTasks(taskList);
     setPoles(p.data || []);
     setMembers(m.data || []);
+    if (taskList.length) {
+      const { data: ta } = await supabase.from("task_assignees").select("task_id, member_id").in("task_id", taskList.map((x: any) => x.id));
+      const map: Record<string, string[]> = {};
+      (ta || []).forEach((a: any) => { (map[a.task_id] ||= []).push(a.member_id); });
+      setTaskAssignees(map);
+    } else {
+      setTaskAssignees({});
+    }
   };
   useEffect(() => { load(); }, [wedding]);
 
@@ -196,7 +206,7 @@ export default function Tasks() {
                   title: t.title, description: t.description, status: t.status, priority: t.priority,
                   due_date: t.due_date, start_date: t.start_date, due_time: t.due_time, start_time: t.start_time, progress: t.progress,
                   pole_name: t.pole_id ? polesById[t.pole_id]?.name : null,
-                  assignee_name: t.member_id ? [membersById[t.member_id]?.first_name, membersById[t.member_id]?.last_name].filter(Boolean).join(" ") : (t.assignee_name || null),
+                  assignee_names: (taskAssignees[t.id] || []).map((mid: string) => [membersById[mid]?.first_name, membersById[mid]?.last_name].filter(Boolean).join(" ")).filter(Boolean),
                 })),
               });
               const url = URL.createObjectURL(blob);
@@ -211,10 +221,10 @@ export default function Tasks() {
       </div>
 
       {tab === "Vue d'ensemble" && (
-        <Overview stats={stats} poles={poles} members={members} tasks={tasks} />
+        <Overview stats={stats} poles={poles} members={members} tasks={tasks} taskAssignees={taskAssignees} />
       )}
       {tab === "Tableau" && (
-        <Board tasks={tasks} poles={poles} members={members} onEdit={(t) => { setEditingTask(t); setTaskOpen(true); }} onMove={async (id, status) => { await supabase.from("tasks").update({ status, progress: status === "done" ? 100 : undefined }).eq("id", id); load(); }} onDelete={async (id) => { await supabase.from("tasks").delete().eq("id", id); load(); }} />
+        <Board tasks={tasks} poles={poles} members={members} taskAssignees={taskAssignees} onEdit={(t) => { setEditingTask(t); setTaskOpen(true); }} onMove={async (id, status) => { await supabase.from("tasks").update({ status, progress: status === "done" ? 100 : undefined }).eq("id", id); load(); }} onDelete={async (id) => { await supabase.from("tasks").delete().eq("id", id); load(); }} />
       )}
       {tab === "Pôles & Équipe" && (
         <PolesAndTeam wedding={wedding} poles={poles} members={members} onChange={load} />
@@ -226,6 +236,7 @@ export default function Tasks() {
       {taskOpen && (
         <TaskModal
           task={editingTask}
+          assignees={editingTask ? (taskAssignees[editingTask.id] || []) : []}
           weddingId={wedding.id}
           poles={poles}
           members={members}
@@ -238,7 +249,7 @@ export default function Tasks() {
 }
 
 /* ----------------------------- OVERVIEW ----------------------------- */
-function Overview({ stats, poles, members, tasks }: any) {
+function Overview({ stats, poles, members, tasks, taskAssignees }: any) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -276,7 +287,7 @@ function Overview({ stats, poles, members, tasks }: any) {
           {members.length === 0 && <p className="text-sm text-foreground/60">Aucun membre d'équipe pour l'instant.</p>}
           <div className="space-y-3">
             {members.map((m: any) => {
-              const mt = tasks.filter((t: any) => t.member_id === m.id);
+              const mt = tasks.filter((t: any) => (taskAssignees[t.id] || []).includes(m.id));
               const prog = mt.length ? Math.round(mt.reduce((s: number, t: any) => s + (t.progress || (t.status === "done" ? 100 : 0)), 0) / mt.length) : 0;
               const open = mt.filter((t: any) => t.status !== "done").length;
               return (
@@ -306,7 +317,7 @@ function Stat({ label, value }: { label: string; value: any }) {
 }
 
 /* ------------------------------ BOARD ------------------------------- */
-function Board({ tasks, poles, members, onEdit, onMove, onDelete }: any) {
+function Board({ tasks, poles, members, taskAssignees, onEdit, onMove, onDelete }: any) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
       {STATUSES.map(col => (
@@ -315,7 +326,8 @@ function Board({ tasks, poles, members, onEdit, onMove, onDelete }: any) {
           <div className="space-y-2">
             {tasks.filter((t: any) => t.status === col.id).map((t: any) => {
               const pole = poles.find((p: any) => p.id === t.pole_id);
-              const member = members.find((m: any) => m.id === t.member_id);
+              const assigneeIds = taskAssignees[t.id] || [];
+              const assignees = assigneeIds.map((id: string) => members.find((m: any) => m.id === id)).filter(Boolean);
               const late = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";
               return (
                 <div key={t.id} onClick={() => onEdit(t)} className={`relative bg-card p-3 cursor-pointer hover:shadow-soft border ${late ? "border-destructive" : "border-border"}`}
@@ -337,7 +349,13 @@ function Board({ tasks, poles, members, onEdit, onMove, onDelete }: any) {
                     {t.priority && <span className={`text-[10px] px-2 py-0.5 ${PRIORITY_COLORS[t.priority]}`}>{t.priority}</span>}
                     {Number(t.estimated_cost) > 0 && <span className="text-[10px] px-2 py-0.5 bg-secondary text-foreground/70">{Number(t.estimated_cost).toLocaleString("fr-FR")} €</span>}
                   </div>
-                  {member && <div className="text-xs mt-2 text-foreground/60">👤 {member.first_name}</div>}
+                  {assignees.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {assignees.map((m: any) => (
+                        <span key={m.id} className="text-[10px] px-2 py-0.5 bg-secondary rounded-full text-foreground/70">👤 {m.first_name} {m.last_name || ""}</span>
+                      ))}
+                    </div>
+                  )}
                   {(t.progress > 0 || t.status === "in_progress") && (
                     <div className="mt-2">
                       <div className="h-1 bg-secondary rounded-full overflow-hidden"><div className="h-full bg-gold-dark" style={{ width: `${t.progress || 0}%` }} /></div>
@@ -673,7 +691,7 @@ function MemberModal({ member, weddingId, poles, onClose, onSaved }: any) {
   );
 }
 
-function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
+function TaskModal({ task, assignees, weddingId, poles, members, onClose, onSaved }: any) {
   const [f, setF] = useState({
     title: task?.title || "",
     description: task?.description || "",
@@ -685,7 +703,7 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
     due_time: task?.due_time || "",
     status: task?.status || "todo",
     pole_id: task?.pole_id || "",
-    member_id: task?.member_id || "",
+    assigneeIds: assignees || [],
     progress: task?.progress ?? 0,
     estimated_cost: task?.estimated_cost ?? 0,
     deposit_paid: task?.deposit_paid ?? 0,
@@ -707,14 +725,14 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
       due_time: f.due_time || null,
       status: f.status,
       pole_id: f.pole_id || null,
-      member_id: f.member_id || null,
+      member_id: null,
       progress: Number(f.progress) || 0,
       estimated_cost: Number(f.estimated_cost) || 0,
       deposit_paid: Number(f.deposit_paid) || 0,
     };
     if (payload.status === "done" && !payload.progress) payload.progress = 100;
 
-    const previousMemberId = task?.member_id || null;
+    const previousAssignees = assignees || [];
     let taskId = task?.id;
     if (taskId) {
       const r = await supabase.from("tasks").update(payload).eq("id", taskId);
@@ -725,11 +743,20 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
       taskId = r.data?.id;
     }
 
-    // Notify newly-assigned member (email + push)
-    if (payload.member_id && payload.member_id !== previousMemberId) {
-      const member = members.find((m: any) => m.id === payload.member_id);
+    // Update assignees
+    if (taskId) {
+      await supabase.from("task_assignees").delete().eq("task_id", taskId);
+      if (f.assigneeIds.length) {
+        const inserts = f.assigneeIds.map((mid: string) => ({ task_id: taskId, member_id: mid }));
+        await supabase.from("task_assignees").insert(inserts);
+      }
+    }
+
+    // Notify newly-assigned members (email + push)
+    const newAssignees = f.assigneeIds.filter((id: string) => !previousAssignees.includes(id));
+    for (const mid of newAssignees) {
+      const member = members.find((m: any) => m.id === mid);
       if (member) {
-        const pole = poles.find((p: any) => p.id === payload.pole_id);
         const taskUrl = member.share_token ? `${window.location.origin}/equipe/${member.share_token}` : `${window.location.origin}/dashboard/taches`;
         const { data: w } = await supabase.from("weddings").select("partner1_name, partner2_name").eq("id", weddingId).maybeSingle();
         if (member.email) {
@@ -737,7 +764,7 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
             body: {
               templateName: "task-assigned",
               recipientEmail: member.email,
-              idempotencyKey: `task-assigned-${taskId}-${payload.member_id}`,
+              idempotencyKey: `task-assigned-${taskId}-${mid}`,
               templateData: {
                 memberName: `${member.first_name || ""} ${member.last_name || ""}`.trim(),
                 partner1: w?.partner1_name, partner2: w?.partner2_name,
@@ -751,6 +778,7 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
             },
           }).catch(() => {});
         }
+        // Try to find user_id via auth mapping if available; otherwise skip push
         if (member.user_id) {
           supabase.functions.invoke("push-send", {
             body: {
@@ -803,20 +831,32 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
       <textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="Description" rows={2} className="w-full bg-card border border-border py-2 px-3" />
 
       <div className="grid grid-cols-2 gap-3">
-        <select value={f.pole_id} onChange={e => setF({ ...f, pole_id: e.target.value, member_id: "" })} className="bg-card border border-border py-2 px-3">
+        <select value={f.pole_id} onChange={e => setF({ ...f, pole_id: e.target.value, assigneeIds: [] })} className="bg-card border border-border py-2 px-3">
           <option value="">Sans pôle</option>
           {poles.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        <select value={f.member_id} onChange={e => setF({ ...f, member_id: e.target.value })} className="bg-card border border-border py-2 px-3">
-          <option value="">Non assignée</option>
-          {filteredMembers.map((m: any) => <option key={m.id} value={m.id}>{m.first_name} {m.last_name || ""}</option>)}
         </select>
         <select value={f.priority} onChange={e => setF({ ...f, priority: e.target.value })} className="bg-card border border-border py-2 px-3">
           <option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option>
         </select>
-        <select value={f.status} onChange={e => setF({ ...f, status: e.target.value })} className="bg-card border border-border py-2 px-3">
+        <select value={f.status} onChange={e => setF({ ...f, status: e.target.value })} className="bg-card border border-border py-2 px-3 col-span-2">
           {STATUSES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
+        <div className="col-span-2">
+          <div className="text-xs text-foreground/60 mb-1">Attribuer à</div>
+          <div className="max-h-36 overflow-y-auto border border-border p-2 space-y-1 bg-card">
+            {filteredMembers.length === 0 && <div className="text-xs text-foreground/40">Aucun membre disponible</div>}
+            {filteredMembers.map((m: any) => (
+              <label key={m.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-secondary/50 px-1 rounded">
+                <input type="checkbox" checked={f.assigneeIds.includes(m.id)} onChange={(e) => {
+                  const ids = new Set(f.assigneeIds);
+                  if (e.target.checked) ids.add(m.id); else ids.delete(m.id);
+                  setF({ ...f, assigneeIds: Array.from(ids) });
+                }} className="accent-gold-dark" />
+                <span>{m.first_name} {m.last_name || ""}</span>
+              </label>
+            ))}
+          </div>
+        </div>
         <div className="col-span-2">
           <div className="flex gap-2 mb-2">
             <button type="button" onClick={() => { const d = f.due_date || f.start_date || ""; setF({ ...f, start_date: d, due_date: d }); }}

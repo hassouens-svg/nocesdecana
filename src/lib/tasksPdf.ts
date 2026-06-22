@@ -34,7 +34,7 @@ export interface TasksPdfInput {
     start_date?: string | null;
     due_time?: string | null;
     start_time?: string | null;
-    assignee_name?: string | null;
+    assignee_names?: string[] | null;
     pole_name?: string | null;
     progress?: number | null;
   }>;
@@ -158,9 +158,10 @@ export async function generateTasksPdf(d: TasksPdfInput): Promise<Blob> {
     pdf.setFontSize(8.5);
     pdf.setTextColor(40, 40, 40);
     x = tableX + 2 + cols[0].w;
+    const assigneeLabel = t.assignee_names?.length ? t.assignee_names.join(", ") : "—";
     const cells = [
       t.pole_name || "—",
-      t.assignee_name || "—",
+      assigneeLabel,
       fmtDue(t),
       PRIORITY_LABEL[t.priority || ""] || "—",
       STATUS_LABEL[t.status || ""] || "—",

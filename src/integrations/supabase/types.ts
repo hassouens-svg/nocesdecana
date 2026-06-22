@@ -819,6 +819,39 @@ export type Database = {
         }
         Relationships: []
       }
+      task_assignees: {
+        Row: {
+          created_at: string
+          member_id: string
+          task_id: string
+        }
+        Insert: {
+          created_at?: string
+          member_id: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          member_id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_assignees_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_assignees_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           assigned_to: string | null
@@ -1561,6 +1594,15 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      get_task_assignees: {
+        Args: { _task_id: string }
+        Returns: {
+          email: string
+          first_name: string
+          last_name: string
+          member_id: string
+        }[]
       }
       get_task_notify_info_by_token: {
         Args: { _task_id: string; _token: string }

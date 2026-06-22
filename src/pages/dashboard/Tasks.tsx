@@ -42,6 +42,7 @@ export default function Tasks() {
   const [members, setMembers] = useState<any[]>([]);
   const [taskOpen, setTaskOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<any>(null);
+  const [taskAssignees, setTaskAssignees] = useState<Record<string, string[]>>({});
 
   const load = async () => {
     if (!wedding) return;
@@ -50,9 +51,18 @@ export default function Tasks() {
       supabase.from("team_poles").select("*").eq("wedding_id", wedding.id).order("position"),
       supabase.from("team_members").select("*").eq("wedding_id", wedding.id).order("first_name"),
     ]);
-    setTasks(t.data || []);
+    const taskList = t.data || [];
+    setTasks(taskList);
     setPoles(p.data || []);
     setMembers(m.data || []);
+    if (taskList.length) {
+      const { data: ta } = await supabase.from("task_assignees").select("task_id, member_id").in("task_id", taskList.map((x: any) => x.id));
+      const map: Record<string, string[]> = {};
+      (ta || []).forEach((a: any) => { (map[a.task_id] ||= []).push(a.member_id); });
+      setTaskAssignees(map);
+    } else {
+      setTaskAssignees({});
+    }
   };
   useEffect(() => { load(); }, [wedding]);
 
@@ -211,10 +221,10 @@ export default function Tasks() {
       </div>
 
       {tab === "Vue d'ensemble" && (
-        <Overview stats={stats} poles={poles} members={members} tasks={tasks} />
+        <Overview stats={stats} poles={poles} members={members} tasks={tasks} taskAssignees={taskAssignees} />
       )}
       {tab === "Tableau" && (
-        <Board tasks={tasks} poles={poles} members={members} onEdit={(t) => { setEditingTask(t); setTaskOpen(true); }} onMove={async (id, status) => { await supabase.from("tasks").update({ status, progress: status === "done" ? 100 : undefined }).eq("id", id); load(); }} onDelete={async (id) => { await supabase.from("tasks").delete().eq("id", id); load(); }} />
+        <Board tasks={tasks} poles={poles} members={members} taskAssignees={taskAssignees} onEdit={(t) => { setEditingTask(t); setTaskOpen(true); }} onMove={async (id, status) => { await supabase.from("tasks").update({ status, progress: status === "done" ? 100 : undefined }).eq("id", id); load(); }} onDelete={async (id) => { await supabase.from("tasks").delete().eq("id", id); load(); }} />
       )}
       {tab === "Pôles & Équipe" && (
         <PolesAndTeam wedding={wedding} poles={poles} members={members} onChange={load} />
@@ -226,6 +236,7 @@ export default function Tasks() {
       {taskOpen && (
         <TaskModal
           task={editingTask}
+          assignees={editingTask ? (taskAssignees[editingTask.id] || []) : []}
           weddingId={wedding.id}
           poles={poles}
           members={members}
@@ -238,7 +249,7 @@ export default function Tasks() {
 }
 
 /* ----------------------------- OVERVIEW ----------------------------- */
-function Overview({ stats, poles, members, tasks }: any) {
+function Overview({ stats, poles, members, tasks, taskAssignees }: any) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -276,7 +287,7 @@ function Overview({ stats, poles, members, tasks }: any) {
           {members.length === 0 && <p className="text-sm text-foreground/60">Aucun membre d'équipe pour l'instant.</p>}
           <div className="space-y-3">
             {members.map((m: any) => {
-              const mt = tasks.filter((t: any) => t.member_id === m.id);
+              const mt = tasks.filter((t: any) => (taskAssignees[t.id] || []).includes(m.id));
               const prog = mt.length ? Math.round(mt.reduce((s: number, t: any) => s + (t.progress || (t.status === "done" ? 100 : 0)), 0) / mt.length) : 0;
               const open = mt.filter((t: any) => t.status !== "done").length;
               return (
@@ -306,7 +317,7 @@ function Stat({ label, value }: { label: string; value: any }) {
 }
 
 /* ------------------------------ BOARD ------------------------------- */
-function Board({ tasks, poles, members, onEdit, onMove, onDelete }: any) {
+function Board({ tasks, poles, members, taskAssignees, onEdit, onMove, onDelete }: any) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
       {STATUSES.map(col => (
@@ -315,7 +326,8 @@ function Board({ tasks, poles, members, onEdit, onMove, onDelete }: any) {
           <div className="space-y-2">
             {tasks.filter((t: any) => t.status === col.id).map((t: any) => {
               const pole = poles.find((p: any) => p.id === t.pole_id);
-              const member = members.find((m: any) => m.id === t.member_id);
+              const assigneeIds = taskAssignees[t.id] || [];
+              const assignees = assigneeIds.map((id: string) => members.find((m: any) => m.id === id)).filter(Boolean);
               const late = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";
               return (
                 <div key={t.id} onClick={() => onEdit(t)} className={`relative bg-card p-3 cursor-pointer hover:shadow-soft border ${late ? "border-destructive" : "border-border"}`}
@@ -337,7 +349,13 @@ function Board({ tasks, poles, members, onEdit, onMove, onDelete }: any) {
                     {t.priority && <span className={`text-[10px] px-2 py-0.5 ${PRIORITY_COLORS[t.priority]}`}>{t.priority}</span>}
                     {Number(t.estimated_cost) > 0 && <span className="text-[10px] px-2 py-0.5 bg-secondary text-foreground/70">{Number(t.estimated_cost).toLocaleString("fr-FR")} €</span>}
                   </div>
-                  {member && <div className="text-xs mt-2 text-foreground/60">👤 {member.first_name}</div>}
+                  {assignees.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {assignees.map((m: any) => (
+                        <span key={m.id} className="text-[10px] px-2 py-0.5 bg-secondary rounded-full text-foreground/70">👤 {m.first_name} {m.last_name || ""}</span>
+                      ))}
+                    </div>
+                  )}
                   {(t.progress > 0 || t.status === "in_progress") && (
                     <div className="mt-2">
                       <div className="h-1 bg-secondary rounded-full overflow-hidden"><div className="h-full bg-gold-dark" style={{ width: `${t.progress || 0}%` }} /></div>

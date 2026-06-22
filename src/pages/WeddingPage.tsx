@@ -5,6 +5,7 @@ import { Loader2, Lock, Volume2, VolumeX } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { PublicTemplate } from "@/components/public/PublicTemplates";
+import { PublicEffects } from "@/components/public/PublicEffects";
 import { getTemplate } from "@/lib/templates";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import logoNDC from "@/assets/logo-noces-de-cana.png";
@@ -126,10 +127,15 @@ export default function WeddingPage() {
   // Envelope intro
   if (showEnvelope && envelope) {
     const baseStyle = ENVELOPE_STYLES[envelope.style] || ENVELOPE_STYLES["ivory-gold"];
+    // Custom palette overrides the canned envelope-style colors,
+    // and the user can still override per-field via envelope_* properties.
+    const paletteBg     = wedding.secondary_color || baseStyle.bg;
+    const paletteFlap   = wedding.secondary_color || baseStyle.flap;
+    const paletteAccent = wedding.primary_color   || baseStyle.accent;
     const s = {
-      bg: wedding.envelope_flap_color || baseStyle.bg,
-      flap: wedding.envelope_flap_color || baseStyle.flap,
-      accent: wedding.envelope_seal_color || baseStyle.accent,
+      bg:    wedding.envelope_flap_color  || paletteBg,
+      flap:  wedding.envelope_flap_color  || paletteFlap,
+      accent: wedding.envelope_seal_color || paletteAccent,
       paper: wedding.envelope_paper_color || "#FFFDF8",
     };
     const customMessage = wedding.envelope_message || envelope.message;
@@ -214,11 +220,29 @@ export default function WeddingPage() {
     if (!error) { setGbName(""); setGbMsg(""); alert("Merci ! Votre message sera publié après validation."); }
   };
 
+  const galleryUrl = (p: string) =>
+    /^https?:\/\//.test(p) ? p : supabase.storage.from("gallery").getPublicUrl(p).data.publicUrl;
+
+  // Carousel photos: explicit list if user uploaded any, else fall back to approved gallery.
+  const stripPhotos: string[] =
+    (Array.isArray(wedding.floating_photos) && wedding.floating_photos.length
+      ? wedding.floating_photos
+      : photos.slice(0, 12).map((p: any) => galleryUrl(p.storage_path))
+    ).filter(Boolean);
+
   return (
     <>
       {wedding.music_enabled && wedding.music_url && (
         <MusicPlayer url={wedding.music_url} autoplay={wedding.music_autoplay ?? true} loop={wedding.music_loop ?? true} title={wedding.music_title} />
       )}
+      <PublicEffects
+        hearts={!!wedding.effects_hearts}
+        petals={!!wedding.effects_petals}
+        confetti={!!wedding.effects_confetti}
+        photos={stripPhotos}
+        photosEnabled={!!wedding.floating_photos_enabled}
+        primaryColor={wedding.primary_color}
+      />
       <PublicTemplate
         wedding={wedding}
         photos={photos}

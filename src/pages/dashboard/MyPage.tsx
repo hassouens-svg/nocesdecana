@@ -21,6 +21,7 @@ const SECTIONS = [
 const TABS = [
   { id: "design", label: "Design" },
   { id: "images", label: "Images" },
+  { id: "ambiance", label: "Ambiance" },
   { id: "content", label: "Contenu" },
   { id: "program", label: "Programme & Lieux" },
   { id: "stay", label: "Hébergements" },
@@ -40,7 +41,7 @@ export default function MyPage() {
   useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [], palette_colors: wedding.palette_colors || [] }); }, [wedding]);
 
   // Auto-refresh preview iframe when key visual fields change (debounced + auto-saved draft)
-  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}|${f.photo_shape}|${f.program_style}|${JSON.stringify(f.section_images || {})}` : "", [f]);
+  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}|${f.photo_shape}|${f.program_style}|${JSON.stringify(f.section_images || {})}|${f.music_enabled}|${f.music_url}|${f.music_autoplay}|${f.music_loop}|${f.effects_hearts}|${f.effects_petals}|${f.effects_confetti}|${f.floating_photos_enabled}|${(f.floating_photos||[]).join(',')}` : "", [f]);
   useEffect(() => {
     if (!f || !wedding) return;
     const handle = setTimeout(async () => {
@@ -59,6 +60,16 @@ export default function MyPage() {
         photo_shape: f.photo_shape || 'square',
         program_style: f.program_style || 'timeline',
         section_images: f.section_images || {},
+        music_enabled: !!f.music_enabled,
+        music_url: f.music_url || null,
+        music_autoplay: f.music_autoplay !== false,
+        music_loop: f.music_loop !== false,
+        music_title: f.music_title || null,
+        effects_hearts: !!f.effects_hearts,
+        effects_petals: !!f.effects_petals,
+        effects_confetti: !!f.effects_confetti,
+        floating_photos_enabled: !!f.floating_photos_enabled,
+        floating_photos: f.floating_photos || [],
       }).eq("id", wedding.id);
       setPreviewKey(k => k + 1);
     }, 700);
@@ -296,6 +307,118 @@ export default function MyPage() {
               })()}
             </Section>
           )}
+
+          {tab === "ambiance" && (
+            <div className="space-y-5">
+              <Section title="🎵 Musique de fond (MP3, max 1 minute)">
+                <p className="text-xs text-foreground/60 mb-3">
+                  Importez un court extrait audio (≤ 60 s, ≤ 2 Mo). Il sera joué en boucle automatiquement à l'ouverture de la page. Les invités peuvent couper le son depuis le bouton en bas à droite.
+                </p>
+
+                <label className="flex items-center gap-2 text-sm mb-3">
+                  <input type="checkbox" checked={!!f.music_enabled} onChange={e => setF({ ...f, music_enabled: e.target.checked })} />
+                  Activer la musique sur le site public
+                </label>
+
+                {f.music_url ? (
+                  <div className="flex items-center gap-3 p-3 border border-border bg-card">
+                    <audio src={f.music_url} controls className="flex-1" />
+                    <button onClick={() => setF({ ...f, music_url: null })} className="text-foreground/40 hover:text-destructive"><Trash2 className="w-4 h-4" /></button>
+                  </div>
+                ) : (
+                  <label className="w-full h-24 border-2 border-dashed border-border flex flex-col items-center justify-center gap-1 text-sm text-foreground/60 hover:border-gold-dark cursor-pointer">
+                    <Upload className="w-5 h-5" />
+                    <span>Importer un fichier MP3</span>
+                    <input type="file" accept="audio/mpeg,audio/mp3,audio/*" hidden onChange={async e => {
+                      const file = e.target.files?.[0]; if (!file) return;
+                      if (file.size > 2 * 1024 * 1024) { toast.error("Fichier trop lourd (max 2 Mo)"); return; }
+                      // Validate duration ≤ 60s
+                      const url = URL.createObjectURL(file);
+                      const ok = await new Promise<boolean>(resolve => {
+                        const a = document.createElement("audio");
+                        a.preload = "metadata"; a.src = url;
+                        a.onloadedmetadata = () => resolve(a.duration <= 61);
+                        a.onerror = () => resolve(false);
+                      });
+                      URL.revokeObjectURL(url);
+                      if (!ok) { toast.error("Durée trop longue : 60 secondes maximum"); return; }
+                      const path = `${wedding.id}/music-${Date.now()}-${file.name}`;
+                      const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true, contentType: file.type });
+                      if (error) { toast.error(error.message); return; }
+                      const publicUrl = supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl;
+                      setF({ ...f, music_url: publicUrl, music_enabled: true });
+                      toast.success("Musique importée");
+                    }} />
+                  </label>
+                )}
+
+                <div className="grid grid-cols-2 gap-3 mt-3">
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.music_autoplay !== false} onChange={e => setF({ ...f, music_autoplay: e.target.checked })} /> Lecture auto à l'ouverture</label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.music_loop !== false} onChange={e => setF({ ...f, music_loop: e.target.checked })} /> Lecture en boucle</label>
+                </div>
+                <Field label="Titre affiché (optionnel)"><input value={f.music_title || ""} onChange={e => setF({ ...f, music_title: e.target.value })} className="input" placeholder="Notre chanson" /></Field>
+              </Section>
+
+              <Section title="✨ Animations sur la page publique">
+                <p className="text-xs text-foreground/60 mb-3">Effets décoratifs qui flottent par-dessus la page. À utiliser avec modération pour rester élégant.</p>
+                <div className="grid sm:grid-cols-3 gap-3">
+                  <label className={`p-4 border-2 cursor-pointer text-center ${f.effects_hearts ? "border-gold-dark bg-gold-dark/5" : "border-border"}`}>
+                    <input type="checkbox" hidden checked={!!f.effects_hearts} onChange={e => setF({ ...f, effects_hearts: e.target.checked })} />
+                    <div className="text-3xl mb-1">♥</div>
+                    <div className="text-sm font-medium">Cœurs flottants</div>
+                    <div className="text-xs text-foreground/60">Petits cœurs qui s'envolent doucement.</div>
+                  </label>
+                  <label className={`p-4 border-2 cursor-pointer text-center ${f.effects_petals ? "border-gold-dark bg-gold-dark/5" : "border-border"}`}>
+                    <input type="checkbox" hidden checked={!!f.effects_petals} onChange={e => setF({ ...f, effects_petals: e.target.checked })} />
+                    <div className="text-3xl mb-1">🌸</div>
+                    <div className="text-sm font-medium">Pétales qui tombent</div>
+                    <div className="text-xs text-foreground/60">Une pluie de pétales tout en finesse.</div>
+                  </label>
+                  <label className={`p-4 border-2 cursor-pointer text-center ${f.effects_confetti ? "border-gold-dark bg-gold-dark/5" : "border-border"}`}>
+                    <input type="checkbox" hidden checked={!!f.effects_confetti} onChange={e => setF({ ...f, effects_confetti: e.target.checked })} />
+                    <div className="text-3xl mb-1">🎊</div>
+                    <div className="text-sm font-medium">Confettis</div>
+                    <div className="text-xs text-foreground/60">Effet festif et léger.</div>
+                  </label>
+                </div>
+              </Section>
+
+              <Section title="📸 Carrousel de photos défilantes (bas de page)">
+                <label className="flex items-center gap-2 text-sm mb-3">
+                  <input type="checkbox" checked={!!f.floating_photos_enabled} onChange={e => setF({ ...f, floating_photos_enabled: e.target.checked })} />
+                  Afficher un bandeau de photos qui défile en bas du site
+                </label>
+                <p className="text-xs text-foreground/60 mb-3">
+                  Sans photos importées ici, les photos approuvées de la galerie seront utilisées automatiquement. Vous pouvez aussi importer une sélection dédiée :
+                </p>
+                <div className="flex flex-wrap gap-3 items-start">
+                  {(f.floating_photos || []).map((url: string, i: number) => (
+                    <div key={i} className="relative w-24 h-24 group">
+                      <img src={url} alt="" className="w-full h-full object-cover rounded" />
+                      <button onClick={() => setF({ ...f, floating_photos: f.floating_photos.filter((_: any, j: number) => j !== i) })} className="absolute top-1 right-1 bg-soft-black/80 text-ivory p-1 opacity-0 group-hover:opacity-100"><Trash2 className="w-3 h-3" /></button>
+                    </div>
+                  ))}
+                  <label className="w-24 h-24 border-2 border-dashed border-border flex flex-col items-center justify-center text-xs text-foreground/60 hover:border-gold-dark cursor-pointer gap-1">
+                    <Plus className="w-4 h-4" />
+                    Ajouter
+                    <input type="file" accept="image/*" hidden multiple onChange={async e => {
+                      const files = Array.from(e.target.files || []);
+                      const urls: string[] = [];
+                      for (const file of files) {
+                        const path = `${wedding.id}/strip-${Date.now()}-${file.name}`;
+                        const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true });
+                        if (error) { toast.error(error.message); continue; }
+                        urls.push(supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl);
+                      }
+                      if (urls.length) { setF({ ...f, floating_photos: [...(f.floating_photos || []), ...urls], floating_photos_enabled: true }); toast.success(`${urls.length} photo(s) ajoutée(s)`); }
+                    }} />
+                  </label>
+                </div>
+              </Section>
+            </div>
+          )}
+
+
 
           {tab === "content" && (
             <Section title="Contenu principal">

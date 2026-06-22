@@ -41,7 +41,7 @@ export default function MyPage() {
   useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [], palette_colors: wedding.palette_colors || [] }); }, [wedding]);
 
   // Auto-refresh preview iframe when key visual fields change (debounced + auto-saved draft)
-  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}|${f.photo_shape}|${f.program_style}|${JSON.stringify(f.section_images || {})}` : "", [f]);
+  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}|${f.photo_shape}|${f.program_style}|${JSON.stringify(f.section_images || {})}|${f.music_enabled}|${f.music_url}|${f.music_autoplay}|${f.music_loop}|${f.effects_hearts}|${f.effects_petals}|${f.effects_confetti}|${f.floating_photos_enabled}|${(f.floating_photos||[]).join(',')}` : "", [f]);
   useEffect(() => {
     if (!f || !wedding) return;
     const handle = setTimeout(async () => {
@@ -60,6 +60,16 @@ export default function MyPage() {
         photo_shape: f.photo_shape || 'square',
         program_style: f.program_style || 'timeline',
         section_images: f.section_images || {},
+        music_enabled: !!f.music_enabled,
+        music_url: f.music_url || null,
+        music_autoplay: f.music_autoplay !== false,
+        music_loop: f.music_loop !== false,
+        music_title: f.music_title || null,
+        effects_hearts: !!f.effects_hearts,
+        effects_petals: !!f.effects_petals,
+        effects_confetti: !!f.effects_confetti,
+        floating_photos_enabled: !!f.floating_photos_enabled,
+        floating_photos: f.floating_photos || [],
       }).eq("id", wedding.id);
       setPreviewKey(k => k + 1);
     }, 700);

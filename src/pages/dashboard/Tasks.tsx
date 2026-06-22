@@ -194,9 +194,9 @@ export default function Tasks() {
                 weddingDate: wedding.wedding_date,
                 tasks: tasks.map(t => ({
                   title: t.title, description: t.description, status: t.status, priority: t.priority,
-                  due_date: t.due_date, progress: t.progress,
+                  due_date: t.due_date, start_date: t.start_date, progress: t.progress,
                   pole_name: t.pole_id ? polesById[t.pole_id]?.name : null,
-                  assignee_name: t.assignee_id ? [membersById[t.assignee_id]?.first_name, membersById[t.assignee_id]?.last_name].filter(Boolean).join(" ") : (t.assignee_name || null),
+                  assignee_name: t.member_id ? [membersById[t.member_id]?.first_name, membersById[t.member_id]?.last_name].filter(Boolean).join(" ") : (t.assignee_name || null),
                 })),
               });
               const url = URL.createObjectURL(blob);
@@ -804,12 +804,32 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
         <select value={f.status} onChange={e => setF({ ...f, status: e.target.value })} className="bg-card border border-border py-2 px-3">
           {STATUSES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
-        <label className="text-xs text-foreground/60">Début
-          <input type="date" value={f.start_date} onChange={e => setF({ ...f, start_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
-        </label>
-        <label className="text-xs text-foreground/60">Échéance
-          <input type="date" value={f.due_date} onChange={e => setF({ ...f, due_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
-        </label>
+        <div className="col-span-2">
+          <div className="flex gap-2 mb-2">
+            <button type="button" onClick={() => { const d = f.due_date || f.start_date || ""; setF({ ...f, start_date: d, due_date: d }); }}
+              className={`px-3 py-1.5 text-xs border ${f.start_date && f.due_date && f.start_date === f.due_date ? "bg-soft-black text-ivory border-soft-black" : "border-border bg-card"}`}>
+              Date fixe
+            </button>
+            <button type="button" onClick={() => setF({ ...f, start_date: f.start_date && f.start_date !== f.due_date ? f.start_date : "" })}
+              className={`px-3 py-1.5 text-xs border ${(!f.start_date || !f.due_date || f.start_date !== f.due_date) ? "bg-soft-black text-ivory border-soft-black" : "border-border bg-card"}`}>
+              Plage de dates
+            </button>
+          </div>
+          {f.start_date && f.due_date && f.start_date === f.due_date ? (
+            <label className="text-xs text-foreground/60 block">Date du jour
+              <input type="date" value={f.due_date} onChange={e => setF({ ...f, due_date: e.target.value, start_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
+            </label>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-xs text-foreground/60">Début
+                <input type="date" value={f.start_date} onChange={e => setF({ ...f, start_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
+              </label>
+              <label className="text-xs text-foreground/60">Échéance
+                <input type="date" value={f.due_date} onChange={e => setF({ ...f, due_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
+              </label>
+            </div>
+          )}
+        </div>
       </div>
 
       <div>

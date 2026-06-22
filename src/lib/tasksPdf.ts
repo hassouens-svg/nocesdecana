@@ -31,6 +31,7 @@ export interface TasksPdfInput {
     status?: string | null;
     priority?: string | null;
     due_date?: string | null;
+    start_date?: string | null;
     assignee_name?: string | null;
     pole_name?: string | null;
     progress?: number | null;
@@ -87,12 +88,12 @@ export async function generateTasksPdf(d: TasksPdfInput): Promise<Blob> {
 
   /* ---------------- Table ---------------- */
   const cols = [
-    { key: "title",    label: "Tâche",      w: 58 },
-    { key: "pole",     label: "Pôle",       w: 24 },
-    { key: "assignee", label: "Responsable", w: 30 },
-    { key: "due",      label: "Échéance",   w: 22 },
-    { key: "priority", label: "Priorité",   w: 18 },
-    { key: "status",   label: "Statut",     w: 30 },
+    { key: "title",    label: "Tâche / description", w: 70 },
+    { key: "pole",     label: "Pôle",       w: 22 },
+    { key: "assignee", label: "Responsable", w: 28 },
+    { key: "due",      label: "Échéance",   w: 26 },
+    { key: "priority", label: "Priorité",   w: 16 },
+    { key: "status",   label: "Statut",     w: 20 },
   ];
   const tableX = M;
   const tableW = cols.reduce((s, c) => s + c.w, 0);
@@ -102,55 +103,88 @@ export async function generateTasksPdf(d: TasksPdfInput): Promise<Blob> {
   }
 
   let y = M + 48;
-  const rowH = 9;
 
-  const drawRow = (cells: string[], opts: { header?: boolean } = {}) => {
-    if (opts.header) {
-      pdf.setFillColor(245, 241, 232);
-      pdf.rect(tableX, y - 5, W - 2 * M, rowH, "F");
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(8);
-      pdf.setTextColor(...DARK);
-    } else {
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(8.5);
-      pdf.setTextColor(40, 40, 40);
-    }
+  const drawHeaderRow = () => {
+    pdf.setFillColor(245, 241, 232);
+    pdf.rect(tableX, y - 5, W - 2 * M, 9, "F");
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(8);
+    pdf.setTextColor(...DARK);
     let x = tableX + 2;
-    cells.forEach((txt, i) => {
-      const maxW = cols[i].w - 4;
-      const lines = pdf.splitTextToSize(txt || "—", maxW);
-      pdf.text(lines.slice(0, 2), x, y);
-      x += cols[i].w;
-    });
+    cols.forEach((c) => { pdf.text(c.label, x, y); x += c.w; });
     pdf.setDrawColor(230, 230, 230);
     pdf.setLineWidth(0.1);
     pdf.line(tableX, y + 3, tableX + (W - 2 * M), y + 3);
+    y += 9;
   };
 
-  drawRow(cols.map(c => c.label), { header: true });
-  y += rowH;
+  const fmtDue = (t: TasksPdfInput["tasks"][number]) => {
+    if (!t.due_date) return "—";
+    const isFixed = t.start_date && t.start_date === t.due_date;
+    try {
+      if (isFixed) return format(parseISO(t.due_date), "EEE d MMM yyyy", { locale: fr });
+      const end = format(parseISO(t.due_date), "d MMM yy", { locale: fr });
+      if (t.start_date && t.start_date !== t.due_date) {
+        const start = format(parseISO(t.start_date), "d MMM", { locale: fr });
+        return `${start} → ${end}`;
+      }
+      return end;
+    } catch { return t.due_date || "—"; }
+  };
+
+  const drawRow = (t: TasksPdfInput["tasks"][number]) => {
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(8.5);
+    pdf.setTextColor(40, 40, 40);
+
+    let x = tableX + 2;
+    const titleLines = pdf.splitTextToSize(t.title || "—", cols[0].w - 4);
+    pdf.text(titleLines.slice(0, 2), x, y);
+    let firstColH = Math.min(titleLines.length, 2) * 4;
+    if (t.description) {
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(7.5);
+      pdf.setTextColor(110, 110, 110);
+      const descLines = pdf.splitTextToSize(t.description, cols[0].w - 4);
+      pdf.text(descLines.slice(0, 3), x, y + firstColH + 1);
+      firstColH += Math.min(descLines.length, 3) * 3.5 + 1;
+    }
+    const rowH = Math.max(9, firstColH + 4);
+
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(8.5);
+    pdf.setTextColor(40, 40, 40);
+    x = tableX + 2 + cols[0].w;
+    const cells = [
+      t.pole_name || "—",
+      t.assignee_name || "—",
+      fmtDue(t),
+      PRIORITY_LABEL[t.priority || ""] || "—",
+      STATUS_LABEL[t.status || ""] || "—",
+    ];
+    cells.forEach((txt, i) => {
+      const w = cols[i + 1].w;
+      const lines = pdf.splitTextToSize(txt, w - 4);
+      pdf.text(lines.slice(0, 2), x, y);
+      x += w;
+    });
+
+    pdf.setDrawColor(230, 230, 230);
+    pdf.setLineWidth(0.1);
+    pdf.line(tableX, y + rowH - 4, tableX + (W - 2 * M), y + rowH - 4);
+    y += rowH;
+  };
+
+  drawHeaderRow();
 
   for (const t of d.tasks) {
-    if (y > H - 20) {
+    if (y > H - 24) {
       pdf.addPage();
       drawHeader();
       y = M + 34;
-      drawRow(cols.map(c => c.label), { header: true });
-      y += rowH;
+      drawHeaderRow();
     }
-    const due = t.due_date ? (() => {
-      try { return format(parseISO(t.due_date!), "d MMM yy", { locale: fr }); } catch { return t.due_date!; }
-    })() : "—";
-    drawRow([
-      t.title || "—",
-      t.pole_name || "—",
-      t.assignee_name || "—",
-      due,
-      PRIORITY_LABEL[t.priority || ""] || "—",
-      STATUS_LABEL[t.status || ""] || "—",
-    ]);
-    y += rowH;
+    drawRow(t);
   }
 
   /* ---------------- Footer page numbers ---------------- */

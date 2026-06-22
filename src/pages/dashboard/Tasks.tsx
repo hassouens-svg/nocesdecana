@@ -709,7 +709,8 @@ function TaskModal({ task, assignees, weddingId, poles, members, onClose, onSave
     deposit_paid: task?.deposit_paid ?? 0,
   });
 
-  const filteredMembers = f.pole_id ? members.filter((m: any) => m.pole_id === f.pole_id || !m.pole_id) : members;
+  // Un membre peut appartenir à plusieurs pôles : on affiche tous les membres, peu importe le pôle de la tâche
+  const filteredMembers = members;
 
   const save = async () => {
     if (!f.title) { toast.error("Titre requis"); return; }

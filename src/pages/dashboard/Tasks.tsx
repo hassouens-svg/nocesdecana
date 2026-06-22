@@ -709,7 +709,8 @@ function TaskModal({ task, assignees, weddingId, poles, members, onClose, onSave
     deposit_paid: task?.deposit_paid ?? 0,
   });
 
-  const filteredMembers = f.pole_id ? members.filter((m: any) => m.pole_id === f.pole_id || !m.pole_id) : members;
+  // Un membre peut appartenir à plusieurs pôles : on affiche tous les membres, peu importe le pôle de la tâche
+  const filteredMembers = members;
 
   const save = async () => {
     if (!f.title) { toast.error("Titre requis"); return; }
@@ -831,7 +832,7 @@ function TaskModal({ task, assignees, weddingId, poles, members, onClose, onSave
       <textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="Description" rows={2} className="w-full bg-card border border-border py-2 px-3" />
 
       <div className="grid grid-cols-2 gap-3">
-        <select value={f.pole_id} onChange={e => setF({ ...f, pole_id: e.target.value, assigneeIds: [] })} className="bg-card border border-border py-2 px-3">
+        <select value={f.pole_id} onChange={e => setF({ ...f, pole_id: e.target.value })} className="bg-card border border-border py-2 px-3">
           <option value="">Sans pôle</option>
           {poles.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>

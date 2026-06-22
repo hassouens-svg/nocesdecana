@@ -828,6 +828,7 @@ export type Database = {
           deposit_paid: number | null
           description: string | null
           due_date: string | null
+          due_time: string | null
           estimated_cost: number | null
           id: string
           member_id: string | null
@@ -835,6 +836,7 @@ export type Database = {
           priority: string | null
           progress: number
           start_date: string | null
+          start_time: string | null
           status: string | null
           title: string
           wedding_id: string
@@ -847,6 +849,7 @@ export type Database = {
           deposit_paid?: number | null
           description?: string | null
           due_date?: string | null
+          due_time?: string | null
           estimated_cost?: number | null
           id?: string
           member_id?: string | null
@@ -854,6 +857,7 @@ export type Database = {
           priority?: string | null
           progress?: number
           start_date?: string | null
+          start_time?: string | null
           status?: string | null
           title: string
           wedding_id: string
@@ -866,6 +870,7 @@ export type Database = {
           deposit_paid?: number | null
           description?: string | null
           due_date?: string | null
+          due_time?: string | null
           estimated_cost?: number | null
           id?: string
           member_id?: string | null
@@ -873,6 +878,7 @@ export type Database = {
           priority?: string | null
           progress?: number
           start_date?: string | null
+          start_time?: string | null
           status?: string | null
           title?: string
           wedding_id?: string
@@ -1566,6 +1572,7 @@ export type Database = {
           deposit_paid: number | null
           description: string | null
           due_date: string | null
+          due_time: string | null
           estimated_cost: number | null
           id: string
           member_id: string | null
@@ -1573,6 +1580,7 @@ export type Database = {
           priority: string | null
           progress: number
           start_date: string | null
+          start_time: string | null
           status: string | null
           title: string
           wedding_id: string

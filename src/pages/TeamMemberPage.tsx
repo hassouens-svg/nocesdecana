@@ -97,7 +97,7 @@ export default function TeamMemberPage() {
                       {t.description && <p className="text-sm text-foreground/70 mt-2">{t.description}</p>}
                       <div className="flex flex-wrap gap-3 mt-3 text-xs text-foreground/60">
                         <span className="px-2 py-0.5 bg-secondary rounded-full">{STATUS_LABELS[t.status] || t.status}</span>
-                        {t.due_date && <span className={`flex items-center gap-1 ${late ? "text-destructive font-medium" : ""}`}><Calendar className="w-3 h-3" />{format(parseISO(t.due_date), "d MMM yyyy", { locale: fr })}</span>}
+                        {t.due_date && <span className={`flex items-center gap-1 ${late ? "text-destructive font-medium" : ""}`}><Calendar className="w-3 h-3" />{format(parseISO(t.due_date), "d MMM yyyy", { locale: fr })}{t.due_time ? ` · ${t.due_time.slice(0, 5)}` : ""}</span>}
                         {Number(t.estimated_cost) > 0 && <span className="flex items-center gap-1"><Wallet className="w-3 h-3" />{Number(t.estimated_cost).toLocaleString("fr-FR")} €</span>}
                       </div>
                     </div>

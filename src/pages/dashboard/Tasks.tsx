@@ -214,7 +214,7 @@ export default function Tasks() {
         <Overview stats={stats} poles={poles} members={members} tasks={tasks} />
       )}
       {tab === "Tableau" && (
-        <Board tasks={tasks} poles={poles} members={members} onEdit={(t) => { setEditingTask(t); setTaskOpen(true); }} onMove={async (id, status) => { await supabase.from("tasks").update({ status, progress: status === "done" ? 100 : undefined }).eq("id", id); load(); }} />
+        <Board tasks={tasks} poles={poles} members={members} onEdit={(t) => { setEditingTask(t); setTaskOpen(true); }} onMove={async (id, status) => { await supabase.from("tasks").update({ status, progress: status === "done" ? 100 : undefined }).eq("id", id); load(); }} onDelete={async (id) => { await supabase.from("tasks").delete().eq("id", id); load(); }} />
       )}
       {tab === "Pôles & Équipe" && (
         <PolesAndTeam wedding={wedding} poles={poles} members={members} onChange={load} />

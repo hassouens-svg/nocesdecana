@@ -214,7 +214,7 @@ export default function Tasks() {
         <Overview stats={stats} poles={poles} members={members} tasks={tasks} />
       )}
       {tab === "Tableau" && (
-        <Board tasks={tasks} poles={poles} members={members} onEdit={(t) => { setEditingTask(t); setTaskOpen(true); }} onMove={async (id, status) => { await supabase.from("tasks").update({ status, progress: status === "done" ? 100 : undefined }).eq("id", id); load(); }} />
+        <Board tasks={tasks} poles={poles} members={members} onEdit={(t) => { setEditingTask(t); setTaskOpen(true); }} onMove={async (id, status) => { await supabase.from("tasks").update({ status, progress: status === "done" ? 100 : undefined }).eq("id", id); load(); }} onDelete={async (id) => { await supabase.from("tasks").delete().eq("id", id); load(); }} />
       )}
       {tab === "Pôles & Équipe" && (
         <PolesAndTeam wedding={wedding} poles={poles} members={members} onChange={load} />
@@ -306,7 +306,7 @@ function Stat({ label, value }: { label: string; value: any }) {
 }
 
 /* ------------------------------ BOARD ------------------------------- */
-function Board({ tasks, poles, members, onEdit, onMove }: any) {
+function Board({ tasks, poles, members, onEdit, onMove, onDelete }: any) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
       {STATUSES.map(col => (
@@ -318,9 +318,18 @@ function Board({ tasks, poles, members, onEdit, onMove }: any) {
               const member = members.find((m: any) => m.id === t.member_id);
               const late = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";
               return (
-                <div key={t.id} onClick={() => onEdit(t)} className={`bg-card p-3 cursor-pointer hover:shadow-soft border ${late ? "border-destructive" : "border-border"}`}
+                <div key={t.id} onClick={() => onEdit(t)} className={`relative bg-card p-3 cursor-pointer hover:shadow-soft border ${late ? "border-destructive" : "border-border"}`}
                   style={pole ? { borderLeft: `4px solid ${pole.color}` } : undefined}>
-                  <div className="font-medium text-sm">{t.title}</div>
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="font-medium text-sm">{t.title}</div>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); if (confirm("Supprimer cette tâche ?")) onDelete(t.id); }}
+                      className="shrink-0 text-foreground/40 hover:text-destructive p-0.5 -mr-1 -mt-1"
+                      aria-label="Supprimer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                   <div className="flex flex-wrap items-center gap-1.5 mt-2">
                     {pole
                       ? <span className="text-[10px] px-2 py-0.5 rounded-full text-white font-medium" style={{ background: pole.color }}>● {pole.name}</span>

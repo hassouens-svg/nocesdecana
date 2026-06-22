@@ -124,10 +124,11 @@ export async function generateTasksPdf(d: TasksPdfInput): Promise<Blob> {
     if (!t.due_date) return "—";
     const isFixed = t.start_date && t.start_date === t.due_date;
     try {
-      if (isFixed) return format(parseISO(t.due_date), "EEE d MMM yyyy", { locale: fr });
-      const end = format(parseISO(t.due_date), "d MMM yy", { locale: fr });
+      const timeSuffix = (time?: string | null) => time ? ` ${time.slice(0, 5)}` : "";
+      if (isFixed) return format(parseISO(t.due_date), "EEE d MMM yyyy", { locale: fr }) + timeSuffix(t.due_time);
+      const end = format(parseISO(t.due_date), "d MMM yy", { locale: fr }) + timeSuffix(t.due_time);
       if (t.start_date && t.start_date !== t.due_date) {
-        const start = format(parseISO(t.start_date), "d MMM", { locale: fr });
+        const start = format(parseISO(t.start_date), "d MMM", { locale: fr }) + timeSuffix(t.start_time);
         return `${start} → ${end}`;
       }
       return end;

@@ -127,10 +127,15 @@ export default function WeddingPage() {
   // Envelope intro
   if (showEnvelope && envelope) {
     const baseStyle = ENVELOPE_STYLES[envelope.style] || ENVELOPE_STYLES["ivory-gold"];
+    // Custom palette overrides the canned envelope-style colors,
+    // and the user can still override per-field via envelope_* properties.
+    const paletteBg     = wedding.secondary_color || baseStyle.bg;
+    const paletteFlap   = wedding.secondary_color || baseStyle.flap;
+    const paletteAccent = wedding.primary_color   || baseStyle.accent;
     const s = {
-      bg: wedding.envelope_flap_color || baseStyle.bg,
-      flap: wedding.envelope_flap_color || baseStyle.flap,
-      accent: wedding.envelope_seal_color || baseStyle.accent,
+      bg:    wedding.envelope_flap_color  || paletteBg,
+      flap:  wedding.envelope_flap_color  || paletteFlap,
+      accent: wedding.envelope_seal_color || paletteAccent,
       paper: wedding.envelope_paper_color || "#FFFDF8",
     };
     const customMessage = wedding.envelope_message || envelope.message;

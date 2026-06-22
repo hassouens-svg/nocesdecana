@@ -691,7 +691,7 @@ function MemberModal({ member, weddingId, poles, onClose, onSaved }: any) {
   );
 }
 
-function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
+function TaskModal({ task, assignees, weddingId, poles, members, onClose, onSaved }: any) {
   const [f, setF] = useState({
     title: task?.title || "",
     description: task?.description || "",
@@ -703,7 +703,7 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
     due_time: task?.due_time || "",
     status: task?.status || "todo",
     pole_id: task?.pole_id || "",
-    member_id: task?.member_id || "",
+    assigneeIds: assignees || [],
     progress: task?.progress ?? 0,
     estimated_cost: task?.estimated_cost ?? 0,
     deposit_paid: task?.deposit_paid ?? 0,
@@ -725,14 +725,14 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
       due_time: f.due_time || null,
       status: f.status,
       pole_id: f.pole_id || null,
-      member_id: f.member_id || null,
+      member_id: null,
       progress: Number(f.progress) || 0,
       estimated_cost: Number(f.estimated_cost) || 0,
       deposit_paid: Number(f.deposit_paid) || 0,
     };
     if (payload.status === "done" && !payload.progress) payload.progress = 100;
 
-    const previousMemberId = task?.member_id || null;
+    const previousAssignees = assignees || [];
     let taskId = task?.id;
     if (taskId) {
       const r = await supabase.from("tasks").update(payload).eq("id", taskId);
@@ -743,11 +743,20 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
       taskId = r.data?.id;
     }
 
-    // Notify newly-assigned member (email + push)
-    if (payload.member_id && payload.member_id !== previousMemberId) {
-      const member = members.find((m: any) => m.id === payload.member_id);
+    // Update assignees
+    if (taskId) {
+      await supabase.from("task_assignees").delete().eq("task_id", taskId);
+      if (f.assigneeIds.length) {
+        const inserts = f.assigneeIds.map((mid: string) => ({ task_id: taskId, member_id: mid }));
+        await supabase.from("task_assignees").insert(inserts);
+      }
+    }
+
+    // Notify newly-assigned members (email + push)
+    const newAssignees = f.assigneeIds.filter((id: string) => !previousAssignees.includes(id));
+    for (const mid of newAssignees) {
+      const member = members.find((m: any) => m.id === mid);
       if (member) {
-        const pole = poles.find((p: any) => p.id === payload.pole_id);
         const taskUrl = member.share_token ? `${window.location.origin}/equipe/${member.share_token}` : `${window.location.origin}/dashboard/taches`;
         const { data: w } = await supabase.from("weddings").select("partner1_name, partner2_name").eq("id", weddingId).maybeSingle();
         if (member.email) {
@@ -755,7 +764,7 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
             body: {
               templateName: "task-assigned",
               recipientEmail: member.email,
-              idempotencyKey: `task-assigned-${taskId}-${payload.member_id}`,
+              idempotencyKey: `task-assigned-${taskId}-${mid}`,
               templateData: {
                 memberName: `${member.first_name || ""} ${member.last_name || ""}`.trim(),
                 partner1: w?.partner1_name, partner2: w?.partner2_name,
@@ -769,6 +778,7 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
             },
           }).catch(() => {});
         }
+        // Try to find user_id via auth mapping if available; otherwise skip push
         if (member.user_id) {
           supabase.functions.invoke("push-send", {
             body: {
@@ -821,20 +831,32 @@ function TaskModal({ task, weddingId, poles, members, onClose, onSaved }: any) {
       <textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="Description" rows={2} className="w-full bg-card border border-border py-2 px-3" />
 
       <div className="grid grid-cols-2 gap-3">
-        <select value={f.pole_id} onChange={e => setF({ ...f, pole_id: e.target.value, member_id: "" })} className="bg-card border border-border py-2 px-3">
+        <select value={f.pole_id} onChange={e => setF({ ...f, pole_id: e.target.value, assigneeIds: [] })} className="bg-card border border-border py-2 px-3">
           <option value="">Sans pôle</option>
           {poles.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        <select value={f.member_id} onChange={e => setF({ ...f, member_id: e.target.value })} className="bg-card border border-border py-2 px-3">
-          <option value="">Non assignée</option>
-          {filteredMembers.map((m: any) => <option key={m.id} value={m.id}>{m.first_name} {m.last_name || ""}</option>)}
         </select>
         <select value={f.priority} onChange={e => setF({ ...f, priority: e.target.value })} className="bg-card border border-border py-2 px-3">
           <option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option>
         </select>
-        <select value={f.status} onChange={e => setF({ ...f, status: e.target.value })} className="bg-card border border-border py-2 px-3">
+        <select value={f.status} onChange={e => setF({ ...f, status: e.target.value })} className="bg-card border border-border py-2 px-3 col-span-2">
           {STATUSES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
+        <div className="col-span-2">
+          <div className="text-xs text-foreground/60 mb-1">Attribuer à</div>
+          <div className="max-h-36 overflow-y-auto border border-border p-2 space-y-1 bg-card">
+            {filteredMembers.length === 0 && <div className="text-xs text-foreground/40">Aucun membre disponible</div>}
+            {filteredMembers.map((m: any) => (
+              <label key={m.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-secondary/50 px-1 rounded">
+                <input type="checkbox" checked={f.assigneeIds.includes(m.id)} onChange={(e) => {
+                  const ids = new Set(f.assigneeIds);
+                  if (e.target.checked) ids.add(m.id); else ids.delete(m.id);
+                  setF({ ...f, assigneeIds: Array.from(ids) });
+                }} className="accent-gold-dark" />
+                <span>{m.first_name} {m.last_name || ""}</span>
+              </label>
+            ))}
+          </div>
+        </div>
         <div className="col-span-2">
           <div className="flex gap-2 mb-2">
             <button type="button" onClick={() => { const d = f.due_date || f.start_date || ""; setF({ ...f, start_date: d, due_date: d }); }}

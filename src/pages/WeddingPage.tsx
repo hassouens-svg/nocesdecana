@@ -220,11 +220,29 @@ export default function WeddingPage() {
     if (!error) { setGbName(""); setGbMsg(""); alert("Merci ! Votre message sera publié après validation."); }
   };
 
+  const galleryUrl = (p: string) =>
+    /^https?:\/\//.test(p) ? p : supabase.storage.from("gallery").getPublicUrl(p).data.publicUrl;
+
+  // Carousel photos: explicit list if user uploaded any, else fall back to approved gallery.
+  const stripPhotos: string[] =
+    (Array.isArray(wedding.floating_photos) && wedding.floating_photos.length
+      ? wedding.floating_photos
+      : photos.slice(0, 12).map((p: any) => galleryUrl(p.storage_path))
+    ).filter(Boolean);
+
   return (
     <>
       {wedding.music_enabled && wedding.music_url && (
         <MusicPlayer url={wedding.music_url} autoplay={wedding.music_autoplay ?? true} loop={wedding.music_loop ?? true} title={wedding.music_title} />
       )}
+      <PublicEffects
+        hearts={!!wedding.effects_hearts}
+        petals={!!wedding.effects_petals}
+        confetti={!!wedding.effects_confetti}
+        photos={stripPhotos}
+        photosEnabled={!!wedding.floating_photos_enabled}
+        primaryColor={wedding.primary_color}
+      />
       <PublicTemplate
         wedding={wedding}
         photos={photos}

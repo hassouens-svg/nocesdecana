@@ -8,7 +8,11 @@ const cors = {
 
 const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC_KEY")!;
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE_KEY")!;
-const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") || "mailto:contact@nocesdecana.app";
+let VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") || "mailto:contact@nocesdecana.app";
+// web-push requires mailto: or https:// URL
+if (!/^(mailto:|https?:\/\/)/i.test(VAPID_SUBJECT)) {
+  VAPID_SUBJECT = VAPID_SUBJECT.includes("@") ? `mailto:${VAPID_SUBJECT}` : `https://${VAPID_SUBJECT}`;
+}
 webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
 
 interface Body {

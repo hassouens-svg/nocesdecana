@@ -62,8 +62,21 @@ function animationClass(anim?: string): string {
     case 'kenburns': return 'animate-[kenburns_18s_ease-in-out_infinite_alternate]';
     case 'float':    return 'animate-[fadeUp_1s_ease-out] hover:-translate-y-1 transition-transform duration-700';
     case 'tilt':     return 'transition-transform duration-500 hover:rotate-2 hover:scale-[1.02]';
+    case 'silk':     return 'animate-[silkReveal_1.6s_cubic-bezier(0.77,0,0.18,1)_both]';
+    case 'drop':     return 'animate-[dropIn_1.1s_cubic-bezier(0.34,1.56,0.64,1)_both]';
+    case 'letter':   return 'animate-[letterReveal_1.4s_cubic-bezier(0.22,1,0.36,1)_both]';
     default:         return '';
   }
+}
+
+/** Rideau d'ouverture qui s'écarte au chargement (deux panneaux noirs). */
+function CurtainReveal() {
+  return (
+    <div className="curtain-overlay" aria-hidden>
+      <div className="curtain-panel curtain-left" />
+      <div className="curtain-panel curtain-right" />
+    </div>
+  );
 }
 
 /** Aspect ratio per shape so the photo displays large with proper proportions */

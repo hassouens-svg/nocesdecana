@@ -480,6 +480,7 @@ function HeroCentered({ wedding, accent, headingFont, primary, countdown, bodyFo
   const fancyShape = shape === 'heart' || shape === 'circle' || shape === 'rounded';
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden py-16" style={{ backgroundColor: wedding.secondary_color }}>
+      <CurtainReveal />
       {bg && !fancyShape && <img src={bg} alt="" className={`absolute inset-0 w-full h-full object-cover opacity-50 ${anim || 'animate-[kenburns_20s_ease-in-out_infinite_alternate]'}`} />}
       {bg && !fancyShape && <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${wedding.secondary_color}cc 0%, ${wedding.secondary_color}66 40%, ${wedding.secondary_color}ee 100%)` }} />}
       <div className="relative z-10 text-center px-4 sm:px-6 max-w-full animate-[fadeUp_1s_ease-out]">

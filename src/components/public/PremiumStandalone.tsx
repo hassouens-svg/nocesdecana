@@ -681,7 +681,26 @@ function Mediterranean(props: TplProps) {
 
 export function PremiumStandalone(props: TplProps) {
   const id = props.wedding.template_id;
-  if (id === "midnight-garden") return <Editorial {...props} />;
-  if (id === "blush-moderne")   return <Mediterranean {...props} />;
-  return <Candlelight {...props} />;
+  const slug = props.wedding.slug;
+  const primary = props.wedding.primary_color || "#1a1a1a";
+  const inner =
+    id === "midnight-garden" ? <Editorial {...props} /> :
+    id === "blush-moderne"   ? <Mediterranean {...props} /> :
+    <Candlelight {...props} />;
+  return (
+    <>
+      {inner}
+      <a
+        href={`/${slug}/rsvp`}
+        style={{
+          position: "fixed", bottom: 16, right: 16, zIndex: 50,
+          padding: "0.85rem 1.4rem", background: primary, color: "#fff",
+          fontSize: "0.7rem", letterSpacing: "0.25em", textTransform: "uppercase",
+          textDecoration: "none", boxShadow: "0 8px 24px rgba(0,0,0,0.25)",
+        }}
+      >
+        ✉ S'inscrire
+      </a>
+    </>
+  );
 }

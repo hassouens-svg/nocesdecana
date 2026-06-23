@@ -114,7 +114,9 @@ export type Database = {
           goal_amount: number | null
           iban: string | null
           id: string
+          intro_message: string | null
           payment_url: string | null
+          show_after_rsvp: boolean
           title: string
           wedding_id: string
         }
@@ -125,7 +127,9 @@ export type Database = {
           goal_amount?: number | null
           iban?: string | null
           id?: string
+          intro_message?: string | null
           payment_url?: string | null
+          show_after_rsvp?: boolean
           title?: string
           wedding_id: string
         }
@@ -136,7 +140,9 @@ export type Database = {
           goal_amount?: number | null
           iban?: string | null
           id?: string
+          intro_message?: string | null
           payment_url?: string | null
+          show_after_rsvp?: boolean
           title?: string
           wedding_id?: string
         }

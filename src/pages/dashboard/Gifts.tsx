@@ -82,6 +82,20 @@ export default function Gifts() {
             <div><label className="text-xs uppercase tracking-widest text-foreground/60">Objectif (€)</label><input type="number" value={cag.goal_amount || 0} onChange={e => setCag({ ...cag, goal_amount: +e.target.value })} className="w-full bg-secondary/40 border border-border py-2 px-3" /></div>
             <div><label className="text-xs uppercase tracking-widest text-foreground/60">Reçu (€)</label><input type="number" value={cag.current_amount || 0} onChange={e => setCag({ ...cag, current_amount: +e.target.value })} className="w-full bg-secondary/40 border border-border py-2 px-3" /></div>
           </div>
+
+          <div className="border-t border-border pt-4 mt-2 space-y-3">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" checked={!!cag.show_after_rsvp} onChange={e => setCag({ ...cag, show_after_rsvp: e.target.checked })} className="mt-1 accent-gold" />
+              <div>
+                <div className="text-sm font-medium">Afficher la liste de cadeaux après le RSVP</div>
+                <div className="text-xs text-foreground/60">Juste après avoir confirmé sa présence, l'invité voit votre liste de cadeaux & cagnotte avec votre message d'accueil.</div>
+              </div>
+            </label>
+            <div>
+              <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">Message d'accueil après RSVP</label>
+              <textarea value={cag.intro_message || ""} onChange={e => setCag({ ...cag, intro_message: e.target.value })} rows={3} placeholder="Vous souhaitez faire notre bonheur ? Voici quelques idées qui nous feraient plaisir…" className="w-full bg-secondary/40 border border-border py-2 px-3" />
+            </div>
+          </div>
           <div>
             <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">🔗 Lien de paiement direct (Revolut, PayPal, Lydia, Leetchi…)</label>
             <input value={cag.payment_url || ""} onChange={e => setCag({ ...cag, payment_url: e.target.value })} placeholder="https://revolut.me/votreusername  ou  https://paypal.me/…" className="w-full bg-secondary/40 border border-border py-2 px-3" />

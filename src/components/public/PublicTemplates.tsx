@@ -69,12 +69,20 @@ function animationClass(anim?: string): string {
   }
 }
 
-/** Rideau d'ouverture qui s'écarte au chargement (deux panneaux noirs). */
-function CurtainReveal() {
+/** Rideau d'ouverture élégant (velours/soie) qui s'écarte au chargement.
+ *  La couleur s'adapte à la palette (primary) — bordeaux profond pour palette rouge, etc. */
+function CurtainReveal({ color = '#1A1A1A' }: { color?: string }) {
+  // Gradient soie/velours avec reflets verticaux subtils, frange dorée au bord intérieur.
+  const silk = `linear-gradient(90deg, ${color} 0%, ${color}dd 18%, ${color}ee 38%, ${color}cc 55%, ${color}ee 72%, ${color} 100%)`;
+  const folds = `repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0 2px, rgba(0,0,0,0.10) 2px 14px, rgba(255,255,255,0.03) 14px 22px)`;
   return (
     <div className="curtain-overlay" aria-hidden>
-      <div className="curtain-panel curtain-left" />
-      <div className="curtain-panel curtain-right" />
+      <div className="curtain-panel curtain-left" style={{ backgroundImage: `${folds}, ${silk}` }}>
+        <span className="curtain-edge" />
+      </div>
+      <div className="curtain-panel curtain-right" style={{ backgroundImage: `${folds}, ${silk}` }}>
+        <span className="curtain-edge curtain-edge-right" />
+      </div>
     </div>
   );
 }

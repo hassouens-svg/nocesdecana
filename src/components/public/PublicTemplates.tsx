@@ -525,6 +525,7 @@ function HeroSplit({ wedding, accent, headingFont, primary, countdown }: any) {
 function HeroFullPhoto({ wedding, accent, headingFont, primary, countdown }: any) {
   return (
     <section className="relative min-h-screen flex items-end overflow-hidden bg-black">
+      <CurtainReveal />
       {wedding.hero_image_url
         ? <img src={wedding.hero_image_url} alt="" className="absolute inset-0 w-full h-full object-cover animate-[kenburns_25s_ease-in-out_infinite_alternate]" />
         : <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${primary}, #000)` }} />}

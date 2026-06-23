@@ -1177,12 +1177,6 @@ export function PublicTemplate(props: TplProps) {
         </section>
       )}
 
-      {sections.gallery !== false && props.photos?.length > 0 && (
-        <section className="py-20 md:py-28" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }}>
-          <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Galerie</SectionTitle>
-          <Gallery photos={props.photos} storageBase={props.storageBase} accent={accentReal} shape={wedding.photo_shape} />
-        </section>
-      )}
 
       {sections.donation && wedding.donation_url && (
         <section className="py-20 md:py-28 px-6">

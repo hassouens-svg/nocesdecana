@@ -1,0 +1,3 @@
+ALTER TABLE public.cagnotte
+  ADD COLUMN IF NOT EXISTS show_after_rsvp BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS intro_message TEXT;

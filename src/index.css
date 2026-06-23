@@ -198,4 +198,51 @@
     0%, 100% { transform: scale(1); opacity: 0.7; }
     50%      { transform: scale(1.08); opacity: 1; }
   }
+
+  /* === Rideaux d'ouverture (entrance reveal) === */
+  @keyframes curtainLeft {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-101%); }
+  }
+  @keyframes curtainRight {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(101%); }
+  }
+  @keyframes silkReveal {
+    0%   { clip-path: inset(0 100% 0 0); }
+    100% { clip-path: inset(0 0 0 0); }
+  }
+  @keyframes dropIn {
+    0%   { transform: translateY(-60px); opacity: 0; }
+    60%  { transform: translateY(8px); opacity: 1; }
+    100% { transform: translateY(0); }
+  }
+  @keyframes letterReveal {
+    0%   { opacity: 0; transform: translateY(40px); filter: blur(8px); }
+    100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+  }
+  @keyframes shimmerLine {
+    0%   { transform: scaleX(0); }
+    100% { transform: scaleX(1); }
+  }
+
+  /* Rideau qui s'ouvre devant la scène (overlay) */
+  .curtain-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
+  .curtain-overlay .curtain-panel {
+    position: absolute; top: 0; bottom: 0; width: 50.5%;
+    will-change: transform;
+    background: linear-gradient(90deg, rgba(0,0,0,0.85), rgba(0,0,0,0.55) 50%, rgba(0,0,0,0.85));
+    box-shadow: inset 0 0 60px rgba(0,0,0,0.4);
+  }
+  .curtain-overlay .curtain-panel::before {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.04) 0 6px, rgba(0,0,0,0.05) 6px 14px);
+  }
+  .curtain-overlay .curtain-left  { left: 0;  animation: curtainLeft  1.8s cubic-bezier(0.77,0,0.18,1) 0.2s both; }
+  .curtain-overlay .curtain-right { right: 0; animation: curtainRight 1.8s cubic-bezier(0.77,0,0.18,1) 0.2s both; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .curtain-overlay .curtain-panel { animation: none !important; transform: translateX(-101%); }
+    .curtain-overlay .curtain-right { transform: translateX(101%); }
+  }
 }

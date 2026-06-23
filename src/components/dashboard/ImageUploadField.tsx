@@ -33,6 +33,9 @@ const ANIMATIONS = [
   { id: "kenburns", label: "Ken Burns (zoom)" },
   { id: "float",    label: "Flottement" },
   { id: "tilt",     label: "Inclinaison au survol" },
+  { id: "silk",     label: "Rideau de soie" },
+  { id: "drop",     label: "Chute douce" },
+  { id: "letter",   label: "Révélation floutée" },
 ];
 
 /**

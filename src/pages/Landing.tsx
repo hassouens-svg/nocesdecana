@@ -5,6 +5,7 @@ import { WelcomePopup } from "@/components/marketing/WelcomePopup";
 import { Footer } from "@/components/marketing/Footer";
 import { Countdown } from "@/components/Countdown";
 import { TEMPLATES } from "@/lib/templates";
+import { TemplatePreviewCard } from "@/components/marketing/TemplatePreviewCard";
 import { DemoButton } from "@/components/demo/DemoButton";
 import { InstallAppButton } from "@/components/install/InstallAppButton";
 import heroImg from "@/assets/hero-wedding.jpg";
@@ -99,42 +100,31 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* TEMPLATES — infinite marquee carousel */}
+      {/* TEMPLATES — vrais aperçus de chaque design */}
       <section id="templates" className="py-24 md:py-32 bg-background overflow-hidden">
         <div className="container-editorial mb-16">
           <div className="text-center">
             <div className="eyebrow mb-4">Nos collections</div>
-            <h2 className="display text-4xl md:text-6xl text-soft-black mb-4">10 templates conçus pour vous</h2>
+            <h2 className="display text-4xl md:text-6xl text-soft-black mb-4">{TEMPLATES.length} templates conçus pour vous</h2>
             <div className="gold-divider" />
-            <p className="text-foreground/60 max-w-xl mx-auto">Chaque template est pensé comme une œuvre de papeterie haut de gamme. Glissez pour découvrir.</p>
+            <p className="text-foreground/60 max-w-xl mx-auto">Chacun a sa propre mise en scène, sa typographie et ses animations. Glissez pour découvrir les vrais designs.</p>
           </div>
         </div>
         <div className="relative w-full">
           <div className="flex gap-8 animate-marquee w-max">
             {carouselItems.map((t, idx) => (
               <article key={`${t.id}-${idx}`} className="w-[280px] shrink-0 group">
-                <div
-                  className="aspect-[3/4] mb-4 relative overflow-hidden shadow-soft group-hover:shadow-elegant transition-all duration-500"
-                  style={{ backgroundColor: t.palette.secondary }}
-                >
-                  <div className="absolute inset-6 border" style={{ borderColor: t.palette.accent }}>
-                    <div className="h-full flex flex-col items-center justify-center text-center p-4">
-                      <div className="text-[10px] uppercase tracking-[0.3em] mb-3" style={{ color: t.palette.accent }}>
-                        Save the Date
-                      </div>
-                      <div className="display text-2xl mb-1" style={{ color: t.palette.primary }}>Marie</div>
-                      <div className="italiana text-lg" style={{ color: t.palette.accent }}>&</div>
-                      <div className="display text-2xl mb-3" style={{ color: t.palette.primary }}>Thomas</div>
-                      <div className="w-8 h-px" style={{ backgroundColor: t.palette.accent }} />
-                      <div className="text-[10px] tracking-widest mt-3" style={{ color: t.palette.primary }}>14 · 06 · 2026</div>
-                    </div>
-                  </div>
+                <div className="aspect-[3/4] mb-4 relative overflow-hidden shadow-soft group-hover:shadow-elegant transition-all duration-500 border border-border">
+                  <TemplatePreviewCard t={t} />
+                  {t.tier === "premium" && (
+                    <span className="absolute top-2 right-2 z-10 px-2 py-0.5 text-[9px] uppercase tracking-widest bg-gradient-gold text-soft-black shadow">Premium</span>
+                  )}
                 </div>
                 <h3 className="display text-xl text-soft-black text-center">{t.name}</h3>
                 <div className="flex items-center justify-center gap-2 mt-2">
-                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: t.palette.primary }} />
-                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: t.palette.secondary }} />
-                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: t.palette.accent }} />
+                  <span className="w-3 h-3 rounded-full border border-border" style={{ backgroundColor: t.palette.primary }} />
+                  <span className="w-3 h-3 rounded-full border border-border" style={{ backgroundColor: t.palette.secondary }} />
+                  <span className="w-3 h-3 rounded-full border border-border" style={{ backgroundColor: t.palette.accent }} />
                 </div>
                 <p className="text-xs text-foreground/50 text-center mt-2">{t.description}</p>
               </article>
@@ -142,6 +132,7 @@ const Landing = () => {
           </div>
         </div>
       </section>
+
 
       {/* FEATURES */}
       <section id="features" className="py-24 md:py-32 bg-secondary">

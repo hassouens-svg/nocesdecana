@@ -488,7 +488,7 @@ function HeroCentered({ wedding, accent, headingFont, primary, countdown, bodyFo
   const fancyShape = shape === 'heart' || shape === 'circle' || shape === 'rounded';
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden py-16" style={{ backgroundColor: wedding.secondary_color }}>
-      <CurtainReveal />
+      <CurtainReveal color={primary} />
       {bg && !fancyShape && <img src={bg} alt="" className={`absolute inset-0 w-full h-full object-cover opacity-50 ${anim || 'animate-[kenburns_20s_ease-in-out_infinite_alternate]'}`} />}
       {bg && !fancyShape && <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${wedding.secondary_color}cc 0%, ${wedding.secondary_color}66 40%, ${wedding.secondary_color}ee 100%)` }} />}
       <div className="relative z-10 text-center px-4 sm:px-6 max-w-full animate-[fadeUp_1s_ease-out]">
@@ -534,7 +534,7 @@ function HeroSplit({ wedding, accent, headingFont, primary, countdown }: any) {
 function HeroFullPhoto({ wedding, accent, headingFont, primary, countdown }: any) {
   return (
     <section className="relative min-h-screen flex items-end overflow-hidden bg-black">
-      <CurtainReveal />
+      <CurtainReveal color={primary} />
       {wedding.hero_image_url
         ? <img src={wedding.hero_image_url} alt="" className="absolute inset-0 w-full h-full object-cover animate-[kenburns_25s_ease-in-out_infinite_alternate]" />
         : <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${primary}, #000)` }} />}
@@ -1009,7 +1009,7 @@ function HeroCinema({ wedding, accent, headingFont, primary, countdown, bodyFont
   const bg = wedding.hero_image_url;
   return (
     <section className="relative min-h-screen flex items-end justify-center overflow-hidden" style={{ backgroundColor: '#1F1A14' }}>
-      <CurtainReveal />
+      <CurtainReveal color={primary} />
       {bg
         ? <img src={bg} alt="" className="absolute inset-0 w-full h-full object-cover animate-[kenburns_28s_ease-in-out_infinite_alternate]" />
         : <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at center, ${primary}, #0A0805)` }} />}
@@ -1048,7 +1048,7 @@ function HeroNoir({ wedding, accent, headingFont, primary, countdown, bodyFont }
   const sl = slotStyle(wedding, 'hero');
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden py-20" style={{ backgroundColor: '#0A0A0A' }}>
-      <CurtainReveal />
+      <CurtainReveal color={primary} />
       {/* Halo doré subtil */}
       <div className="absolute inset-0 opacity-40" style={{ background: `radial-gradient(circle at 50% 30%, ${accent}33, transparent 60%)` }} />
 

@@ -105,7 +105,9 @@ function MusicBtn({ url, color, bg, lang }: { url?: string | null; color: string
   );
 }
 
-const programItems = (w: any) => (w.program_items || []) as Array<{ time?: string; title?: string; description?: string; location?: string }>;
+const programItems = (w: any) => (w.program_items || []) as Array<{ time?: string; title?: string; description?: string; location?: string; address?: string; image_url?: string | null }>;
+const mapsHref = (it: { address?: string; location?: string }) =>
+  (it.address || it.location) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((it.address || it.location) as string)}` : null;
 const galleryUrls = (p: TplProps) => (p.photos || []).slice(0, 9).map((x: any) => p.storageBase(x.url || x.path));
 const heroUrl = (w: any, fallback?: string) => w.hero_image_url || w.cover_image_url || w.story_image_url || fallback || null;
 
@@ -260,7 +262,9 @@ function Candlelight(props: TplProps) {
             <div style={{ width: 50, height: 1, background: C.gold, margin: "1.5rem auto", opacity: 0.7 }} />
           </div>
           <div style={{ maxWidth: 600, margin: "3.5rem auto 0" }}>
-            {program.map((it, i) => (
+            {program.map((it, i) => {
+              const href = mapsHref(it);
+              return (
               <div key={i} data-reveal data-reveal-delay={String((i % 3) + 1)}
                 style={{ display: "grid", gridTemplateColumns: "90px 1px 1fr", gap: "0 1.5rem", paddingBottom: i < program.length - 1 ? "2.8rem" : 0 }}>
                 <div style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "1.4rem", fontStyle: "italic", color: C.gold, textAlign: rtl ? "left" : "right", paddingTop: "0.1rem" }}>{it.time}</div>
@@ -269,11 +273,18 @@ function Candlelight(props: TplProps) {
                   {i < program.length - 1 && <div style={{ flex: 1, width: 1, background: `${C.gold}40`, marginTop: 6 }} />}
                 </div>
                 <div>
+                  {it.image_url && <img src={it.image_url} alt={it.title || ""} style={{ width: "100%", maxWidth: 360, height: 180, objectFit: "cover", marginBottom: "0.8rem", borderRadius: 2, opacity: 0.95 }} />}
                   <p style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "1.25rem", marginBottom: "0.3rem", color: C.cream }}>{it.title}</p>
-                  <p style={{ fontSize: "0.78rem", color: "rgba(250,246,238,0.55)", letterSpacing: "0.06em" }}>{it.description || it.location}</p>
+                  {it.location && <p style={{ fontSize: "0.78rem", color: "rgba(250,246,238,0.7)", letterSpacing: "0.06em" }}>{it.location}</p>}
+                  {it.address && <p style={{ fontSize: "0.72rem", color: "rgba(250,246,238,0.5)", marginTop: 2 }}>{it.address}</p>}
+                  {it.description && <p style={{ fontSize: "0.78rem", color: "rgba(250,246,238,0.55)", letterSpacing: "0.06em", marginTop: 4 }}>{it.description}</p>}
+                  {href && (
+                    <a href={href} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: "0.8rem", fontSize: "0.65rem", letterSpacing: "0.25em", textTransform: "uppercase", color: C.gold, textDecoration: "none", border: `1px solid ${C.gold}`, padding: "0.55rem 1.2rem" }}>📍 Y aller</a>
+                  )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -438,15 +449,24 @@ function Editorial(props: TplProps) {
             <h2 style={{ fontFamily: "'Italiana',serif", fontSize: "clamp(2.2rem,5vw,3.8rem)", marginTop: "1rem", color: C.ink }}>{tr("schedule2", lang)}</h2>
           </div>
           <div style={{ maxWidth: 1100, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1px", background: C.divider, border: `1px solid ${C.divider}` }}>
-            {program.map((it, i) => (
+            {program.map((it, i) => {
+              const href = mapsHref(it);
+              return (
               <div key={i} data-reveal data-reveal-delay={String((i % 4) + 1)}
-                style={{ background: C.bg, padding: "2.5rem 1.5rem", textAlign: "center" }}>
-                <div style={{ fontSize: "0.6rem", letterSpacing: "0.4em", color: C.muted, marginBottom: "1rem" }}>0{i + 1}</div>
-                <div style={{ fontFamily: "'Italiana',serif", fontSize: "2.2rem", color: C.accent, marginBottom: "0.8rem" }}>{it.time}</div>
-                <div style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "1.15rem", color: C.ink, marginBottom: "0.4rem" }}>{it.title}</div>
-                <div style={{ fontSize: "0.72rem", color: C.muted, letterSpacing: "0.05em" }}>{it.description || it.location}</div>
+                style={{ background: C.bg, padding: it.image_url ? "0 0 2rem" : "2.5rem 1.5rem", textAlign: "center", overflow: "hidden" }}>
+                {it.image_url && <img src={it.image_url} alt={it.title || ""} style={{ width: "100%", height: 180, objectFit: "cover", marginBottom: "1.5rem" }} />}
+                <div style={{ fontSize: "0.6rem", letterSpacing: "0.4em", color: C.muted, marginBottom: "1rem", paddingInline: "1rem" }}>0{i + 1}</div>
+                <div style={{ fontFamily: "'Italiana',serif", fontSize: "2.2rem", color: C.accent, marginBottom: "0.8rem", paddingInline: "1rem" }}>{it.time}</div>
+                <div style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "1.15rem", color: C.ink, marginBottom: "0.4rem", paddingInline: "1rem" }}>{it.title}</div>
+                {it.location && <div style={{ fontSize: "0.72rem", color: C.muted, letterSpacing: "0.05em", paddingInline: "1rem" }}>{it.location}</div>}
+                {it.address && <div style={{ fontSize: "0.68rem", color: C.muted, marginTop: 4, paddingInline: "1rem", opacity: 0.7 }}>{it.address}</div>}
+                {it.description && <div style={{ fontSize: "0.72rem", color: C.muted, letterSpacing: "0.05em", marginTop: 6, paddingInline: "1rem" }}>{it.description}</div>}
+                {href && (
+                  <a href={href} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: "1rem", fontSize: "0.62rem", letterSpacing: "0.25em", textTransform: "uppercase", color: C.accent, textDecoration: "none", border: `1px solid ${C.accent}`, padding: "0.5rem 1.1rem" }}>📍 Y aller</a>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -600,16 +620,25 @@ function Mediterranean(props: TplProps) {
             <h2 style={{ fontFamily: "'DM Serif Display',serif", fontSize: "clamp(2rem,4.5vw,3rem)", marginTop: "1rem", color: C.ink }}>{tr("schedule2", lang)}</h2>
           </div>
           <div style={{ maxWidth: 900, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 }}>
-            {program.map((it, i) => (
+            {program.map((it, i) => {
+              const href = mapsHref(it);
+              return (
               <div key={i} data-reveal data-reveal-delay={String((i % 4) + 1)}
-                style={{ background: C.bg, border: `1px solid ${C.divider}`, padding: "2rem 1.2rem", textAlign: "center", transition: "all .4s cubic-bezier(.16,1,.3,1)" }}
+                style={{ background: C.bg, border: `1px solid ${C.divider}`, padding: it.image_url ? "0 0 1.6rem" : "2rem 1.2rem", textAlign: "center", transition: "all .4s cubic-bezier(.16,1,.3,1)", overflow: "hidden" }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = C.primary; e.currentTarget.style.transform = "translateY(-6px)"; e.currentTarget.style.boxShadow = `0 20px 40px -20px ${C.primary}40`; }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor = C.divider; e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "none"; }}>
-                <p style={{ fontFamily: "'DM Serif Display',serif", fontSize: "1.6rem", color: C.primary, marginBottom: "0.5rem" }}>{it.time}</p>
-                <p style={{ fontSize: "0.9rem", color: C.ink, marginBottom: "0.3rem" }}>{it.title}</p>
-                <p style={{ fontSize: "0.72rem", color: C.muted, letterSpacing: "0.05em" }}>{it.description || it.location}</p>
+                {it.image_url && <img src={it.image_url} alt={it.title || ""} style={{ width: "100%", height: 150, objectFit: "cover", marginBottom: "1.2rem" }} />}
+                <p style={{ fontFamily: "'DM Serif Display',serif", fontSize: "1.6rem", color: C.primary, marginBottom: "0.5rem", paddingInline: "1rem" }}>{it.time}</p>
+                <p style={{ fontSize: "0.9rem", color: C.ink, marginBottom: "0.3rem", paddingInline: "1rem" }}>{it.title}</p>
+                {it.location && <p style={{ fontSize: "0.72rem", color: C.muted, letterSpacing: "0.05em", paddingInline: "1rem" }}>{it.location}</p>}
+                {it.address && <p style={{ fontSize: "0.68rem", color: C.muted, marginTop: 4, paddingInline: "1rem", opacity: 0.7 }}>{it.address}</p>}
+                {it.description && <p style={{ fontSize: "0.72rem", color: C.muted, letterSpacing: "0.05em", marginTop: 6, paddingInline: "1rem" }}>{it.description}</p>}
+                {href && (
+                  <a href={href} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: "0.9rem", fontSize: "0.62rem", letterSpacing: "0.25em", textTransform: "uppercase", color: C.primary, textDecoration: "none", border: `1px solid ${C.primary}`, padding: "0.5rem 1.1rem" }}>📍 Y aller</a>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

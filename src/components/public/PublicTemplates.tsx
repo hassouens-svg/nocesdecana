@@ -1202,6 +1202,13 @@ export function PublicTemplate(props: TplProps) {
         </section>
       )}
 
+      {sections.gallery !== false && props.photos?.length > 0 && (
+        <section className="py-20 md:py-28" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.015)' }}>
+          <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Galerie</SectionTitle>
+          <Gallery photos={props.photos} storageBase={props.storageBase} accent={accentReal} shape={wedding.photo_shape} />
+        </section>
+      )}
+
       {wedding.closing_image_url && (() => {
         const sl = slotStyle(wedding, 'closing');
         const cls = animationClass(sl.animation) || 'animate-[kenburns_18s_ease-in-out_infinite_alternate]';

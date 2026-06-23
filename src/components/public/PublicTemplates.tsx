@@ -1040,6 +1040,7 @@ function HeroNoir({ wedding, accent, headingFont, primary, countdown, bodyFont }
   const sl = slotStyle(wedding, 'hero');
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden py-20" style={{ backgroundColor: '#0A0A0A' }}>
+      <CurtainReveal />
       {/* Halo doré subtil */}
       <div className="absolute inset-0 opacity-40" style={{ background: `radial-gradient(circle at 50% 30%, ${accent}33, transparent 60%)` }} />
 

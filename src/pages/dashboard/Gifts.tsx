@@ -114,6 +114,25 @@ function GiftModal({ item, weddingId, onClose, onSaved }: any) {
   const [f, setF] = useState({
     title: item?.title || "", description: item?.description || "", price: item?.price || 0, image_url: item?.image_url || "", external_url: item?.external_url || "",
   });
+  const [uploading, setUploading] = useState(false);
+
+  const handleImage = async (file: File) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `gifts/${weddingId}/${crypto.randomUUID()}.${ext}`;
+      const { error } = await supabase.storage.from("gallery").upload(path, file, { upsert: true, contentType: file.type });
+      if (error) throw error;
+      const { data } = supabase.storage.from("gallery").getPublicUrl(path);
+      setF((prev) => ({ ...prev, image_url: data.publicUrl }));
+    } catch (e: any) {
+      toast.error(e.message || "Échec de l'envoi");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const save = async () => {
     if (!f.title) return toast.error("Titre requis");
     const payload: any = { ...f, wedding_id: weddingId };
@@ -122,15 +141,36 @@ function GiftModal({ item, weddingId, onClose, onSaved }: any) {
   };
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-background p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
+      <div className="bg-background p-6 w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex justify-between mb-4"><h2 className="display text-2xl">Cadeau</h2><button onClick={onClose}><X /></button></div>
         <div className="space-y-3">
-          <input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Titre" className="w-full bg-card border border-border py-2 px-3" />
-          <textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="Description" rows={3} className="w-full bg-card border border-border py-2 px-3" />
-          <input type="number" value={f.price} onChange={e => setF({ ...f, price: +e.target.value })} placeholder="Prix €" className="w-full bg-card border border-border py-2 px-3" />
-          <input value={f.image_url} onChange={e => setF({ ...f, image_url: e.target.value })} placeholder="URL image" className="w-full bg-card border border-border py-2 px-3" />
-          <input value={f.external_url} onChange={e => setF({ ...f, external_url: e.target.value })} placeholder="Lien boutique" className="w-full bg-card border border-border py-2 px-3" />
-          <button onClick={save} className="w-full py-3 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
+          <input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Nom du cadeau" className="w-full bg-card border border-border py-2 px-3" />
+          <textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="Description (optionnel)" rows={3} className="w-full bg-card border border-border py-2 px-3" />
+          <div>
+            <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">Prix (€)</label>
+            <input type="number" value={f.price} onChange={e => setF({ ...f, price: +e.target.value })} placeholder="0" className="w-full bg-card border border-border py-2 px-3" />
+          </div>
+          <div>
+            <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Photo du produit</label>
+            {f.image_url && (
+              <div className="mb-2 relative inline-block">
+                <img src={f.image_url} alt="" className="w-32 h-32 object-cover border border-border" />
+                <button type="button" onClick={() => setF({ ...f, image_url: "" })} className="absolute -top-2 -right-2 bg-soft-black text-ivory rounded-full w-6 h-6 text-xs">×</button>
+              </div>
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => e.target.files?.[0] && handleImage(e.target.files[0])}
+              className="block w-full text-sm file:mr-3 file:py-2 file:px-4 file:border-0 file:bg-soft-black file:text-ivory file:text-xs file:uppercase file:tracking-widest file:cursor-pointer"
+            />
+            {uploading && <p className="text-xs text-foreground/60 mt-1">Envoi en cours…</p>}
+          </div>
+          <div>
+            <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">Lien vers la boutique</label>
+            <input value={f.external_url} onChange={e => setF({ ...f, external_url: e.target.value })} placeholder="https://…" className="w-full bg-card border border-border py-2 px-3" />
+          </div>
+          <button onClick={save} disabled={uploading} className="w-full py-3 bg-soft-black text-ivory text-sm uppercase tracking-widest disabled:opacity-50">Enregistrer</button>
         </div>
       </div>
     </div>

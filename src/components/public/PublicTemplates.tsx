@@ -1001,6 +1001,7 @@ function HeroCinema({ wedding, accent, headingFont, primary, countdown, bodyFont
   const bg = wedding.hero_image_url;
   return (
     <section className="relative min-h-screen flex items-end justify-center overflow-hidden" style={{ backgroundColor: '#1F1A14' }}>
+      <CurtainReveal />
       {bg
         ? <img src={bg} alt="" className="absolute inset-0 w-full h-full object-cover animate-[kenburns_28s_ease-in-out_infinite_alternate]" />
         : <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at center, ${primary}, #0A0805)` }} />}

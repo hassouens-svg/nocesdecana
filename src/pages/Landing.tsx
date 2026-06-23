@@ -5,6 +5,7 @@ import { WelcomePopup } from "@/components/marketing/WelcomePopup";
 import { Footer } from "@/components/marketing/Footer";
 import { Countdown } from "@/components/Countdown";
 import { TEMPLATES } from "@/lib/templates";
+import { TemplatePreviewCard } from "@/components/marketing/TemplatePreviewCard";
 import { DemoButton } from "@/components/demo/DemoButton";
 import { InstallAppButton } from "@/components/install/InstallAppButton";
 import heroImg from "@/assets/hero-wedding.jpg";

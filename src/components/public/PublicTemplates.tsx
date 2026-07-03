@@ -1,4 +1,5 @@
-import { ReactNode, useEffect, useRef } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 import { Calendar, Clock, MapPin, Heart, Gift, Mail, Hotel, Sparkles, Palette as PaletteIcon, Shirt } from "lucide-react";
 import { Countdown } from "@/components/Countdown";

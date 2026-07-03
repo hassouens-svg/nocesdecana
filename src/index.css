@@ -249,3 +249,9 @@
     .curtain-overlay .curtain-right { transform: translateX(101%); }
   }
 }
+
+/* Prevent horizontal scroll / white gutter on the public wedding site (mobile) */
+html, body, #root { max-width: 100%; overflow-x: hidden; }
+.public-site { width: 100%; max-width: 100vw; overflow-x: hidden; }
+.public-site section, .public-site header, .public-site footer { max-width: 100vw; overflow-x: hidden; }
+

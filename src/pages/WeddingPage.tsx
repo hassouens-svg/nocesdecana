@@ -197,116 +197,83 @@ export default function WeddingPage() {
         </div>
 
         <div className="text-center w-full max-w-xl relative z-10">
-          <div className="text-[10px] md:text-xs uppercase tracking-[0.5em] mb-6 md:mb-8" style={{ color: s.paper, opacity: 0.85, textShadow: `0 1px 8px ${s.accent}55` }}>Une invitation pour vous</div>
+          <div className="text-[11px] md:text-sm uppercase tracking-[0.5em] mb-6 md:mb-10 font-medium"
+            style={{ color: "#fff", textShadow: `0 2px 12px #000000cc, 0 0 20px ${s.accent}aa` }}>
+            Une invitation pour vous
+          </div>
 
-          <div className="relative w-full aspect-[1.5/1] mx-auto select-none animate-[fadeUp_1s_ease-out]"
-            style={{ perspective: "1600px", transformStyle: "preserve-3d" }}>
-            <div className="absolute inset-0"
-              style={{ transformStyle: "preserve-3d",
-                transform: envOpened ? "rotateX(6deg) rotateY(0deg)" : "rotateX(14deg) rotateY(-4deg)",
-                transition: "transform 1s ease" }}>
-              {/* Soft ground shadow */}
+          <button
+            type="button"
+            onClick={() => setShowEnvelope(false)}
+            aria-label="Ouvrir l'invitation et découvrir le site"
+            className="relative w-full aspect-[1.5/1] mx-auto select-none block cursor-pointer animate-[fadeUp_1s_ease-out] hover:scale-[1.02] transition-transform duration-500"
+            style={{ perspective: "1600px" }}>
+            <div className="absolute inset-0" style={{ transformStyle: "preserve-3d", transform: "rotateX(8deg)" }}>
+              {/* Ground shadow */}
               <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 w-[85%] h-8 rounded-full blur-2xl"
                 style={{ background: "#000", opacity: 0.55 }} />
-              {/* Envelope back (depth) */}
+              {/* Envelope body */}
               <div className="absolute inset-0 rounded-[10px]"
                 style={{ background: `linear-gradient(160deg, ${s.flap} 0%, ${s.bg} 55%, #000 130%)`,
                   boxShadow: `0 40px 80px -20px #000000aa, 0 20px 40px -15px ${s.accent}55, inset 0 0 100px ${s.accent}22, inset 0 -30px 60px #00000055` }} />
-              {/* Paper texture + diagonal lines */}
+              {/* Paper texture */}
               <div className="absolute inset-0 rounded-[10px] overflow-hidden">
                 <div className="absolute inset-0 opacity-[0.12]"
                   style={{ backgroundImage: `repeating-linear-gradient(45deg, ${s.paper} 0 1px, transparent 1px 10px)` }} />
                 <div className="absolute inset-0 opacity-40"
                   style={{ background: `radial-gradient(ellipse at 50% 40%, transparent 40%, #00000066 100%)` }} />
               </div>
-              {/* Bottom triangle fold hint */}
-              <div className="absolute inset-x-0 bottom-0 h-[55%] pointer-events-none"
-                style={{ background: `linear-gradient(180deg, transparent 0%, ${s.accent}18 100%)`,
-                  clipPath: "polygon(0 100%, 100% 100%, 50% 0)" }} />
               {/* Ornamental frame */}
               <div className="absolute inset-3 rounded-[6px] border pointer-events-none"
                 style={{ borderColor: `${s.paper}55` }} />
-              {/* Couple names on the front */}
-              {!envOpened && (
-                <div className="absolute inset-x-0 bottom-[16%] flex flex-col items-center gap-1 pointer-events-none z-[1]">
-                  <div className="text-[9px] md:text-[10px] uppercase tracking-[0.4em]" style={{ color: s.paper, opacity: 0.7 }}>De la part de</div>
-                  <div className="italiana text-xl md:text-3xl leading-tight" style={{ color: s.paper, textShadow: `0 2px 12px #000000cc` }}>{coupleFull}</div>
-                  <div className="w-14 h-px mt-1" style={{ background: s.paper, opacity: 0.7 }} />
-                  <div className="text-[8px] md:text-[9px] tracking-[0.35em] uppercase mt-1" style={{ color: s.paper, opacity: 0.55 }}>❦   Save the Date   ❦</div>
-                </div>
-              )}
               {/* Corner florals */}
               <div className="absolute top-2 left-3 text-[16px]" style={{ color: s.paper, opacity: 0.6 }}>❦</div>
               <div className="absolute top-2 right-3 text-[16px]" style={{ color: s.paper, opacity: 0.6 }}>❦</div>
               <div className="absolute bottom-2 left-3 text-[16px]" style={{ color: s.paper, opacity: 0.6 }}>❦</div>
               <div className="absolute bottom-2 right-3 text-[16px]" style={{ color: s.paper, opacity: 0.6 }}>❦</div>
 
-              {/* Letter inside */}
-              <div className={`absolute inset-3 md:inset-5 rounded-[4px] transition-all duration-1000 flex flex-col items-center justify-center px-4 py-6 text-center ${envOpened ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
-                style={{ background: `linear-gradient(180deg, #fffdf6 0%, #f8f0e0 100%)`, boxShadow: `inset 0 0 40px ${s.accent}22, 0 8px 24px #00000055` }}>
-                <div className="absolute inset-2 border" style={{ borderColor: s.accent + "55" }} />
-                <div className="relative w-20 h-20 md:w-24 md:h-24 mb-2 bg-no-repeat bg-top"
-                  style={{ backgroundImage: `url(${logoNDC})`, backgroundSize: "100% auto",
-                    maskImage: "linear-gradient(to bottom, black 70%, transparent 72%)",
-                    WebkitMaskImage: "linear-gradient(to bottom, black 70%, transparent 72%)",
-                    height: "100px" }} aria-label="Noces de Cana" />
-                <div className="relative text-[10px] uppercase tracking-[0.5em] mb-2" style={{ color: s.accent }}>Save the Date</div>
-                <div className="relative display text-2xl md:text-4xl leading-tight" style={{ color: s.accent }}>{wedding.partner1_name}</div>
-                <div className="relative italiana text-lg md:text-2xl my-1" style={{ color: s.accent, opacity: 0.7 }}>&</div>
-                <div className="relative display text-2xl md:text-4xl leading-tight mb-3" style={{ color: s.accent }}>{wedding.partner2_name}</div>
-                <div className="relative w-12 h-px my-2" style={{ backgroundColor: s.accent }} />
-                <div className="relative text-[10px] md:text-xs tracking-[0.3em] uppercase capitalize" style={{ color: s.accent }}>
-                  {wedding.wedding_date && format(parseISO(wedding.wedding_date), "EEEE d MMMM yyyy", { locale: fr })}
-                </div>
-                {customMessage && <p className="relative text-[10px] md:text-xs mt-3 md:mt-4 italic leading-relaxed max-w-xs opacity-80" style={{ color: s.accent }}>"{customMessage}"</p>}
+              {/* Couple names on the front */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 pointer-events-none">
+                <div className="text-[9px] md:text-[11px] uppercase tracking-[0.4em]" style={{ color: s.paper, opacity: 0.75 }}>Save the Date</div>
+                <div className="italiana text-2xl md:text-4xl leading-tight" style={{ color: s.paper, textShadow: `0 2px 14px #000000cc` }}>{coupleFull}</div>
+                <div className="w-16 h-px" style={{ background: s.paper, opacity: 0.7 }} />
+                {wedding.wedding_date && (
+                  <div className="text-[9px] md:text-xs tracking-[0.3em] uppercase capitalize" style={{ color: s.paper, opacity: 0.85 }}>
+                    {format(parseISO(wedding.wedding_date), "d MMMM yyyy", { locale: fr })}
+                  </div>
+                )}
+                {customMessage && (
+                  <p className="text-[10px] md:text-xs mt-2 italic leading-relaxed max-w-xs opacity-70" style={{ color: s.paper }}>
+                    "{customMessage}"
+                  </p>
+                )}
               </div>
 
-              {/* Flap (top triangle) with 3D fold */}
-              <div className="absolute inset-x-0 top-0 origin-top transition-transform duration-1000 ease-in-out"
+              {/* Flap (top triangle) */}
+              <div className="absolute inset-x-0 top-0 pointer-events-none"
                 style={{ height: "55%",
                   background: `linear-gradient(180deg, ${s.flap} 0%, ${s.bg} 100%)`,
                   clipPath: "polygon(0 0, 100% 0, 50% 100%)",
-                  transform: envOpened ? "rotateX(-180deg) translateZ(1px)" : "rotateX(0deg)",
-                  boxShadow: envOpened ? "none" : `0 8px 30px ${s.accent}55, inset 0 -20px 40px #00000055`,
-                  zIndex: envOpened ? 0 : 2,
-                  backfaceVisibility: "hidden" }}>
+                  boxShadow: `0 8px 30px ${s.accent}55, inset 0 -20px 40px #00000055` }}>
                 <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, transparent 40%, ${s.paper}18 50%, transparent 60%)`, clipPath: "polygon(0 0, 100% 0, 50% 100%)" }} />
               </div>
 
-              {/* Wax seal */}
-              {!envOpened && (
-                <button onClick={() => setEnvOpened(true)}
-                  className="absolute left-1/2 top-[50%] -translate-x-1/2 -translate-y-1/2 z-10 transition-transform duration-500 hover:scale-110 cursor-pointer animate-[fadeUp_1.2s_ease-out]"
-                  style={{ filter: `drop-shadow(0 8px 16px #000000aa)` }}
-                  aria-label="Ouvrir l'enveloppe">
-                  <div className="relative w-20 h-20 md:w-24 md:h-24 rounded-full flex items-center justify-center"
-                    style={{ background: `radial-gradient(circle at 30% 25%, ${s.paper}dd 0%, ${s.accent} 45%, #6a1420 100%)`,
-                      boxShadow: `inset -4px -6px 12px rgba(0,0,0,0.55), inset 4px 4px 10px rgba(255,255,255,0.25), 0 6px 18px #000000aa` }}>
-                    <div className="absolute inset-0 rounded-full opacity-70" style={{
-                      background: `radial-gradient(circle at 70% 70%, transparent 60%, #00000066 70%)`,
-                      clipPath: "polygon(50% 0%, 65% 5%, 80% 12%, 92% 25%, 100% 42%, 98% 58%, 92% 75%, 80% 88%, 62% 96%, 45% 100%, 28% 96%, 14% 88%, 5% 72%, 0% 55%, 3% 38%, 12% 22%, 25% 10%, 38% 3%)",
-                    }} />
-                    <div className="relative text-2xl md:text-3xl" style={{ color: "#F5E6C8", textShadow: "1px 2px 3px rgba(0,0,0,0.6)" }}>
-                      ♥
-                    </div>
-                  </div>
-                  {/* Ribbon tails under seal */}
-                  <div className="absolute left-1/2 top-full -translate-x-1/2 flex gap-1 mt-1">
-                    <div className="w-2 h-6" style={{ background: `linear-gradient(180deg, ${s.accent}, ${s.flap})`, clipPath: "polygon(0 0, 100% 0, 80% 100%, 20% 100%)", transform: "rotate(-8deg)" }} />
-                    <div className="w-2 h-6" style={{ background: `linear-gradient(180deg, ${s.accent}, ${s.flap})`, clipPath: "polygon(0 0, 100% 0, 80% 100%, 20% 100%)", transform: "rotate(8deg)" }} />
-                  </div>
-                </button>
-              )}
+              {/* Small wax seal — decorative, non-blocking */}
+              <div className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                style={{ filter: `drop-shadow(0 4px 10px #000000aa)` }}>
+                <div className="relative w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center"
+                  style={{ background: `radial-gradient(circle at 30% 25%, ${s.paper}dd 0%, ${s.accent} 45%, #6a1420 100%)`,
+                    boxShadow: `inset -3px -4px 8px rgba(0,0,0,0.55), inset 3px 3px 6px rgba(255,255,255,0.25), 0 4px 12px #000000aa` }}>
+                  <div className="text-base md:text-lg" style={{ color: "#F5E6C8", textShadow: "1px 2px 3px rgba(0,0,0,0.6)" }}>♥</div>
+                </div>
+              </div>
             </div>
-          </div>
+          </button>
 
-          {!envOpened && <p className="mt-8 md:mt-10 text-xs md:text-sm uppercase tracking-[0.3em] animate-pulse" style={{ color: s.paper, opacity: 0.85 }}>Cliquez sur le sceau pour ouvrir</p>}
-
-          {envOpened && (
-            <button onClick={() => setShowEnvelope(false)} className="inline-block mt-8 md:mt-10 px-8 md:px-10 py-3 md:py-4 text-xs md:text-sm uppercase tracking-[0.3em] transition-all hover:scale-105 shadow-lg" style={{ backgroundColor: s.paper, color: s.accent }}>
-              Découvrir notre site →
-            </button>
-          )}
+          <p className="mt-8 md:mt-10 text-xs md:text-sm uppercase tracking-[0.3em] animate-pulse"
+            style={{ color: "#fff", textShadow: `0 1px 8px #000000cc` }}>
+            Cliquez sur le sceau de l'enveloppe pour découvrir notre site
+          </p>
         </div>
       </div>
     );

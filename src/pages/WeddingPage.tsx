@@ -129,9 +129,12 @@ export default function WeddingPage() {
     const baseStyle = ENVELOPE_STYLES[envelope.style] || ENVELOPE_STYLES["ivory-gold"];
     // Custom palette overrides the canned envelope-style colors,
     // and the user can still override per-field via envelope_* properties.
-    const paletteBg     = wedding.secondary_color || baseStyle.bg;
-    const paletteFlap   = wedding.secondary_color || baseStyle.flap;
-    const paletteAccent = wedding.primary_color   || baseStyle.accent;
+    // The envelope should follow the wedding's primary palette color so it
+    // matches the curtains and overall theme (e.g. deep bordeaux when the site
+    // primary is red). Secondary color is used as a subtle gradient partner.
+    const paletteBg     = wedding.primary_color   || baseStyle.bg;
+    const paletteFlap   = wedding.primary_color   || baseStyle.flap;
+    const paletteAccent = wedding.secondary_color || baseStyle.accent;
     const s = {
       bg:    wedding.envelope_flap_color  || paletteBg,
       flap:  wedding.envelope_flap_color  || paletteFlap,

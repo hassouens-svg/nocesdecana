@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Download, Loader2, Sparkles, Gift, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { generateInvitationPdf, generateQrDataUrl } from "@/lib/invitationPdf";
+import { generateInvitationPdf } from "@/lib/invitationPdf";
 import { toast } from "sonner";
 
 const formatDate = (iso?: string | null) => {
@@ -20,7 +20,6 @@ const RsvpConfirmation = () => {
 
   const [wedding, setWedding] = useState<any>(null);
   const [guest, setGuest] = useState<any>(null);
-  const [qrImg, setQrImg] = useState<string>("");
   const [downloading, setDownloading] = useState(false);
   const [cagnotte, setCagnotte] = useState<any>(null);
   const [gifts, setGifts] = useState<any[]>([]);
@@ -33,10 +32,6 @@ const RsvpConfirmation = () => {
       if (guestId) {
         const { data: g } = await supabase.from("guests").select("*").eq("id", guestId).maybeSingle();
         setGuest(g);
-        if (g && w?.checkin_token) {
-          const url = `${window.location.origin}/checkin/${w.checkin_token}?g=${g.id}`;
-          setQrImg(await generateQrDataUrl(url));
-        }
       }
       if (w) {
         const { data: c } = await supabase.from("cagnotte").select("*").eq("wedding_id", w.id).maybeSingle();
@@ -48,11 +43,6 @@ const RsvpConfirmation = () => {
       }
     })();
   }, [slug, guestId]);
-
-  const qrTargetUrl = useMemo(() => {
-    if (!guest || !wedding?.checkin_token) return "";
-    return `${window.location.origin}/checkin/${wedding.checkin_token}?g=${guest.id}`;
-  }, [guest, wedding]);
 
   const handleDownload = async () => {
     if (!wedding || !guest) return;
@@ -73,8 +63,8 @@ const RsvpConfirmation = () => {
         guestCount: guest.guest_count,
         menu: { starter: guest.starter_choice, main: guest.main_choice, dessert: guest.dessert_choice },
         program: (wedding.program_items as any[]) || [],
+        accommodations: (wedding.accommodations as any[]) || [],
         photoUrl: wedding.couple_photo_url || wedding.hero_image_url,
-        qrUrl: qrTargetUrl,
         primaryColor: wedding.primary_color,
       });
       const url = URL.createObjectURL(blob);
@@ -118,15 +108,9 @@ const RsvpConfirmation = () => {
         {showInvitation ? (
           <>
             <p className="text-lg text-foreground/70 leading-relaxed mb-8">
-              Voici votre invitation personnelle avec votre QR code à présenter le jour J.
+              Merci du fond du cœur pour votre réponse. Votre présence sera notre plus beau cadeau.
+              Retrouvez ci-dessous votre invitation personnelle avec tout le programme, les adresses et les informations pratiques.
             </p>
-
-            {qrImg && (
-              <div className="bg-background p-6 shadow-soft mb-8 inline-block">
-                <img src={qrImg} alt="QR code invitation" className="w-48 h-48 mx-auto" />
-                <p className="text-xs uppercase tracking-widest text-foreground/60 mt-3">Votre QR code</p>
-              </div>
-            )}
 
             <button
               onClick={handleDownload}

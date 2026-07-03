@@ -1,6 +1,13 @@
 import * as React from 'npm:react@18.3.1'
-import { Body, Container, Head, Heading, Html, Img, Preview, Section, Text, Hr } from 'npm:@react-email/components@0.0.22'
+import { Body, Button, Container, Head, Heading, Html, Img, Preview, Section, Text, Hr } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
+
+interface GiftItem {
+  title?: string
+  price?: number | string
+  image_url?: string
+  external_url?: string
+}
 
 interface Props {
   guestName?: string
@@ -11,8 +18,12 @@ interface Props {
   venueAddress?: string
   tableLabel?: string
   personalCode?: string
-  qrUrl?: string
   coverPhotoUrl?: string
+  giftsUrl?: string
+  giftsIntro?: string
+  giftsTitle?: string
+  gifts?: GiftItem[]
+  cagnottePaymentUrl?: string
 }
 
 const gold = '#C9A961'
@@ -28,10 +39,15 @@ export const RsvpNocesConfirmation = ({
   venueAddress = '',
   tableLabel = '',
   personalCode = '',
-  qrUrl = '',
   coverPhotoUrl = '',
+  giftsUrl = '',
+  giftsIntro = '',
+  giftsTitle = '',
+  gifts = [],
+  cagnottePaymentUrl = '',
 }: Props) => {
   const couple = [partner1, partner2].filter(Boolean).join(' & ') || 'Les mariés'
+  const showGifts = !!(giftsUrl || cagnottePaymentUrl || (gifts && gifts.length))
   return (
     <Html lang="fr">
       <Head />
@@ -66,17 +82,59 @@ export const RsvpNocesConfirmation = ({
               <div style={{ textAlign: 'center' as const, padding: '20px', backgroundColor: soft, color: ivory, margin: '20px 0' }}>
                 <Text style={{ fontSize: '10px', letterSpacing: '3px', textTransform: 'uppercase' as const, color: gold, margin: '0 0 6px' }}>Votre identifiant personnel</Text>
                 <Text style={{ fontSize: '22px', fontFamily: 'monospace', letterSpacing: '3px', color: ivory, margin: 0 }}>{personalCode}</Text>
-                <Text style={{ fontSize: '11px', color: '#ccc', margin: '8px 0 0' }}>À présenter le jour J pour votre check-in.</Text>
-              </div>
-            )}
-
-            {qrUrl && (
-              <div style={{ textAlign: 'center' as const, margin: '24px 0' }}>
-                <Img src={qrUrl} alt="QR code de check-in" width="180" height="180" style={{ margin: '0 auto', border: `4px solid ${ivory}` }} />
-                <Text style={{ fontSize: '12px', color: '#666', marginTop: '8px' }}>Présentez ce QR code à l'accueil</Text>
+                <Text style={{ fontSize: '11px', color: '#ccc', margin: '8px 0 0' }}>À conserver précieusement — il vous suffira de donner votre nom à l'accueil le jour J.</Text>
               </div>
             )}
           </Section>
+
+          {showGifts && (
+            <>
+              <Hr style={{ borderColor: `${gold}44`, margin: '0 32px' }} />
+              <Section style={{ padding: '28px 32px 8px', textAlign: 'center' as const }}>
+                <Text style={{ color: gold, fontSize: '11px', letterSpacing: '4px', textTransform: 'uppercase' as const, margin: '0 0 8px' }}>{giftsTitle || 'Liste de cadeaux'}</Text>
+                <Heading style={{ fontSize: '22px', color: soft, margin: '0 0 12px', fontWeight: 400, fontStyle: 'italic' as const }}>Envie de nous faire plaisir ?</Heading>
+                <Text style={{ fontSize: '14px', color: '#555', lineHeight: '1.7', margin: '0 auto', maxWidth: '460px' }}>
+                  {giftsIntro || "Votre présence est le plus beau des cadeaux. Mais si vous souhaitez aller plus loin, voici quelques idées qui nous feraient chaud au cœur."}
+                </Text>
+              </Section>
+
+              {gifts && gifts.length > 0 && (
+                <Section style={{ padding: '12px 32px' }}>
+                  {gifts.slice(0, 6).map((g, i) => (
+                    <div key={i} style={{ display: 'flex', gap: '12px', padding: '12px 0', borderBottom: `1px solid ${gold}22` }}>
+                      {g.image_url && (
+                        <Img src={g.image_url} alt={g.title || 'cadeau'} width="70" height="70" style={{ objectFit: 'cover', borderRadius: '4px' }} />
+                      )}
+                      <div style={{ flex: 1 }}>
+                        <Text style={{ margin: 0, fontSize: '14px', color: soft, fontWeight: 600 }}>{g.title}</Text>
+                        {g.price != null && g.price !== '' && (
+                          <Text style={{ margin: '4px 0 0', fontSize: '13px', color: '#777' }}>{g.price} €</Text>
+                        )}
+                        {g.external_url && (
+                          <Text style={{ margin: '6px 0 0' }}>
+                            <a href={g.external_url} style={{ fontSize: '11px', color: gold, textTransform: 'uppercase', letterSpacing: '2px' }}>Voir le cadeau →</a>
+                          </Text>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </Section>
+              )}
+
+              <Section style={{ padding: '12px 32px 24px', textAlign: 'center' as const }}>
+                {giftsUrl && (
+                  <Button href={giftsUrl} style={{ backgroundColor: soft, color: ivory, padding: '14px 28px', fontSize: '12px', letterSpacing: '3px', textTransform: 'uppercase', textDecoration: 'none', display: 'inline-block', margin: '4px' }}>
+                    Voir toute la liste
+                  </Button>
+                )}
+                {cagnottePaymentUrl && (
+                  <Button href={cagnottePaymentUrl} style={{ backgroundColor: gold, color: soft, padding: '14px 28px', fontSize: '12px', letterSpacing: '3px', textTransform: 'uppercase', textDecoration: 'none', display: 'inline-block', margin: '4px' }}>
+                    Participer à la cagnotte
+                  </Button>
+                )}
+              </Section>
+            </>
+          )}
 
           <Hr style={{ borderColor: `${gold}44`, margin: '0 32px' }} />
           <Section style={{ padding: '20px 32px', textAlign: 'center' as const }}>
@@ -102,7 +160,13 @@ export const template = {
     venueAddress: '12 rue des Vignes, Paris',
     tableLabel: 'Table 5',
     personalCode: 'NDC-A3F9K2',
-    qrUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=NDC-A3F9K2',
     coverPhotoUrl: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80',
+    giftsIntro: "Votre présence est le plus beau des cadeaux. Mais si vous souhaitez aller plus loin, voici quelques idées qui nous feraient chaud au cœur.",
+    giftsTitle: 'Notre liste',
+    giftsUrl: 'https://noces-de-cana.fr/exemple/rsvp/confirmation',
+    gifts: [
+      { title: 'Machine à café', price: 120, image_url: 'https://images.unsplash.com/photo-1517059224940-d4af9eec41b7?w=200' },
+    ],
+    cagnottePaymentUrl: 'https://lydia.me/exemple',
   },
 } satisfies TemplateEntry

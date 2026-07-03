@@ -1,5 +1,22 @@
 import jsPDF from "jspdf";
-import QRCode from "qrcode";
+
+export type ProgramItem = {
+  time?: string;
+  title?: string;
+  description?: string;
+  location?: string;
+  address?: string;
+  image_url?: string | null;
+};
+
+export type Accommodation = {
+  name?: string;
+  platform?: string;
+  url?: string;
+  distance?: string;
+  price?: string;
+  description?: string;
+};
 
 export type InvitationData = {
   partner1: string;
@@ -15,25 +32,45 @@ export type InvitationData = {
   guestName: string;
   guestCount?: number;
   menu?: { starter?: string; main?: string; dessert?: string };
-  program?: Array<{ time?: string; title?: string; description?: string }>;
+  program?: ProgramItem[];
+  accommodations?: Accommodation[];
   photoUrl?: string | null;
-  qrUrl: string; // url to encode in QR
+  qrUrl?: string; // kept for backwards compat, unused
   primaryColor?: string;
 };
 
-async function loadImageAsDataUrl(url: string): Promise<string | null> {
+async function loadImage(url: string): Promise<{ dataUrl: string; w: number; h: number } | null> {
   try {
     const res = await fetch(url, { mode: "cors" });
     const blob = await res.blob();
-    return await new Promise((resolve) => {
+    const dataUrl: string = await new Promise((resolve) => {
       const r = new FileReader();
       r.onloadend = () => resolve(r.result as string);
-      r.onerror = () => resolve(null);
+      r.onerror = () => resolve("");
       r.readAsDataURL(blob);
     });
+    if (!dataUrl) return null;
+    const dims: { w: number; h: number } = await new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => resolve({ w: im.width, h: im.height });
+      im.onerror = () => resolve({ w: 1, h: 1 });
+      im.src = dataUrl;
+    });
+    return { dataUrl, ...dims };
   } catch {
     return null;
   }
+}
+
+function fitInto(imgW: number, imgH: number, boxW: number, boxH: number) {
+  const r = Math.min(boxW / imgW, boxH / imgH);
+  const w = imgW * r;
+  const h = imgH * r;
+  return { w, h, offsetX: (boxW - w) / 2, offsetY: (boxH - h) / 2 };
+}
+
+function gmapsUrl(q: string) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 }
 
 export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
@@ -43,34 +80,43 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
   const M = 18;
   const gold = "#C9A96E";
 
+  const ensureSpace = (needed: number, y: number) => {
+    if (y + needed > H - 25) {
+      pdf.addPage();
+      pdf.setFillColor(245, 241, 232);
+      pdf.rect(0, 0, W, H, "F");
+      return M;
+    }
+    return y;
+  };
+
   // ============ PAGE 1: Cover with photo ============
-  // Background ivory
   pdf.setFillColor(245, 241, 232);
   pdf.rect(0, 0, W, H, "F");
 
   if (d.photoUrl) {
-    const img = await loadImageAsDataUrl(d.photoUrl);
+    const img = await loadImage(d.photoUrl);
     if (img) {
+      const boxW = W - 2 * M;
+      const boxH = 130;
+      const { w, h, offsetX, offsetY } = fitInto(img.w, img.h, boxW, boxH);
       try {
-        pdf.addImage(img, "JPEG", M, M, W - 2 * M, 130, undefined, "FAST");
+        pdf.addImage(img.dataUrl, "JPEG", M + offsetX, M + offsetY, w, h, undefined, "FAST");
       } catch {
-        try { pdf.addImage(img, "PNG", M, M, W - 2 * M, 130, undefined, "FAST"); } catch {}
+        try { pdf.addImage(img.dataUrl, "PNG", M + offsetX, M + offsetY, w, h, undefined, "FAST"); } catch {}
       }
     }
   }
 
-  // Gold divider
   pdf.setDrawColor(gold);
   pdf.setLineWidth(0.4);
   pdf.line(W / 2 - 20, 160, W / 2 + 20, 160);
 
-  // Eyebrow
   pdf.setTextColor(gold);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(9);
   pdf.text("VOTRE INVITATION", W / 2, 172, { align: "center" });
 
-  // Names
   pdf.setTextColor(30, 30, 30);
   pdf.setFont("times", "italic");
   pdf.setFontSize(32);
@@ -83,7 +129,6 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     pdf.text(d.date, W / 2, 202, { align: "center" });
   }
 
-  // Greeting
   pdf.setFont("times", "italic");
   pdf.setFontSize(14);
   pdf.setTextColor(30, 30, 30);
@@ -92,19 +137,18 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
   pdf.setFontSize(10);
   pdf.setTextColor(90, 90, 90);
   const intro = pdf.splitTextToSize(
-    "Nous sommes heureux·ses de vous accueillir parmi nous pour célébrer notre union. Cette invitation contient toutes les informations pratiques ainsi que votre QR code personnel à présenter à l'entrée.",
+    "Nous serions honoré·es de vous compter parmi nous pour célébrer notre union. Vous trouverez dans les pages suivantes toutes les informations pratiques pour partager ce moment avec nous.",
     W - 2 * M - 20
   );
   pdf.text(intro, W / 2, 232, { align: "center" });
 
-  // Footer
   pdf.setDrawColor(gold);
   pdf.line(W / 2 - 15, H - 22, W / 2 + 15, H - 22);
   pdf.setFontSize(8);
   pdf.setTextColor(140, 140, 140);
   pdf.text("Noces de Cana", W / 2, H - 16, { align: "center" });
 
-  // ============ PAGE 2: Details + Programme + QR ============
+  // ============ PAGE 2: Informations pratiques ============
   pdf.addPage();
   pdf.setFillColor(245, 241, 232);
   pdf.rect(0, 0, W, H, "F");
@@ -120,6 +164,7 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
   y += 10;
 
   const section = (title: string) => {
+    y = ensureSpace(14, y);
     pdf.setFont("times", "italic");
     pdf.setFontSize(14);
     pdf.setTextColor(30, 30, 30);
@@ -128,6 +173,7 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
   };
   const line = (label: string, value?: string | null) => {
     if (!value) return;
+    y = ensureSpace(8, y);
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(8);
     pdf.setTextColor(120, 120, 120);
@@ -140,12 +186,29 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     y += Math.max(5, wrapped.length * 4.5) + 1;
   };
 
+  // Small clickable button (rectangle with text) linking to a URL
+  const button = (label: string, url: string, x: number, yy: number, width = 36) => {
+    const h = 7;
+    pdf.setDrawColor(gold);
+    pdf.setFillColor(30, 30, 30);
+    pdf.rect(x, yy - h + 1.5, width, h, "F");
+    pdf.setTextColor(255, 253, 245);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(8);
+    pdf.text(label, x + width / 2, yy + 3, { align: "center" });
+    pdf.link(x, yy - h + 1.5, width, h, { url });
+  };
+
   if (d.ceremonyLocation || d.ceremonyAddress) {
     section("Cérémonie");
     line("Lieu", d.ceremonyLocation);
     line("Adresse", d.ceremonyAddress);
     line("Heure", d.ceremonyTime);
-    y += 4;
+    if (d.ceremonyAddress || d.ceremonyLocation) {
+      button("📍 Y ALLER", gmapsUrl([d.ceremonyLocation, d.ceremonyAddress].filter(Boolean).join(" ")), M, y + 4);
+      y += 10;
+    }
+    y += 2;
   }
 
   if (d.receptionLocation || d.receptionAddress) {
@@ -153,7 +216,11 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     line("Lieu", d.receptionLocation);
     line("Adresse", d.receptionAddress);
     line("Heure", d.receptionTime);
-    y += 4;
+    if (d.receptionAddress || d.receptionLocation) {
+      button("📍 Y ALLER", gmapsUrl([d.receptionLocation, d.receptionAddress].filter(Boolean).join(" ")), M, y + 4);
+      y += 10;
+    }
+    y += 2;
   }
 
   if (d.dressCode) {
@@ -174,32 +241,106 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     y += 4;
   }
 
+  // ============ Programme with photos ============
   if (d.program && d.program.length > 0) {
+    y = ensureSpace(30, y);
     section("Programme");
-    d.program.forEach((p) => {
-      if (y > H - 60) { pdf.addPage(); pdf.setFillColor(245, 241, 232); pdf.rect(0,0,W,H,"F"); y = M; }
+
+    for (const p of d.program) {
+      const imgObj = p.image_url ? await loadImage(p.image_url) : null;
+      const blockHeight = imgObj ? 42 : 22;
+      y = ensureSpace(blockHeight + 4, y);
+
+      const startY = y;
+      let textX = M;
+      const textWidth = W - 2 * M;
+
+      if (imgObj) {
+        const boxW = 34, boxH = 34;
+        const { w, h, offsetX, offsetY } = fitInto(imgObj.w, imgObj.h, boxW, boxH);
+        try {
+          pdf.addImage(imgObj.dataUrl, "JPEG", M + offsetX, startY + offsetY, w, h, undefined, "FAST");
+        } catch {
+          try { pdf.addImage(imgObj.dataUrl, "PNG", M + offsetX, startY + offsetY, w, h, undefined, "FAST"); } catch {}
+        }
+        textX = M + boxW + 6;
+      }
+
+      const remainingW = W - M - textX;
+
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(9);
       pdf.setTextColor(gold);
-      pdf.text(p.time || "", M, y);
+      pdf.text(p.time || "", textX, startY + 4);
+
       pdf.setFont("times", "italic");
-      pdf.setFontSize(11);
+      pdf.setFontSize(12);
       pdf.setTextColor(30, 30, 30);
-      pdf.text(p.title || "", M + 22, y);
-      if (p.description) {
-        y += 4;
+      const titleLines = pdf.splitTextToSize(p.title || "", remainingW - 20);
+      pdf.text(titleLines, textX + 18, startY + 4);
+
+      let ty = startY + 4 + Math.max(1, titleLines.length) * 5;
+
+      if (p.location) {
         pdf.setFont("helvetica", "normal");
         pdf.setFontSize(9);
-        pdf.setTextColor(100, 100, 100);
-        const desc = pdf.splitTextToSize(p.description, W - 2 * M - 22);
-        pdf.text(desc, M + 22, y);
-        y += desc.length * 4;
+        pdf.setTextColor(90, 90, 90);
+        pdf.text(p.location, textX, ty);
+        ty += 4;
       }
-      y += 5;
-    });
+      if (p.description) {
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(9);
+        pdf.setTextColor(110, 110, 110);
+        const desc = pdf.splitTextToSize(p.description, remainingW);
+        pdf.text(desc, textX, ty);
+        ty += desc.length * 4;
+      }
+
+      if (p.address || p.location) {
+        button("📍 Y ALLER", gmapsUrl([p.location, p.address].filter(Boolean).join(" ")), textX, ty + 3, 30);
+        ty += 8;
+      }
+
+      y = Math.max(startY + (imgObj ? 38 : 0), ty) + 5;
+    }
   }
 
-  // QR Code page
+  // ============ Hébergements ============
+  if (d.accommodations && d.accommodations.length > 0) {
+    y = ensureSpace(30, y);
+    section("Où loger");
+    for (const a of d.accommodations) {
+      y = ensureSpace(22, y);
+      pdf.setFont("times", "italic");
+      pdf.setFontSize(12);
+      pdf.setTextColor(30, 30, 30);
+      pdf.text(a.name || "Hébergement", M, y);
+
+      const meta = [a.platform, a.distance, a.price].filter(Boolean).join(" · ");
+      if (meta) {
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(9);
+        pdf.setTextColor(120, 120, 120);
+        pdf.text(meta, M, y + 4);
+      }
+
+      if (a.description) {
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(9);
+        pdf.setTextColor(90, 90, 90);
+        const dd = pdf.splitTextToSize(a.description, W - 2 * M - 40);
+        pdf.text(dd, M, y + 9);
+      }
+
+      if (a.url) {
+        button("🏨 OÙ LOGER", a.url, W - M - 36, y + 2, 36);
+      }
+      y += 18;
+    }
+  }
+
+  // ============ Closing thank-you page (replaces QR page) ============
   pdf.addPage();
   pdf.setFillColor(245, 241, 232);
   pdf.rect(0, 0, W, H, "F");
@@ -207,37 +348,33 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
   pdf.setTextColor(gold);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(9);
-  pdf.text("VOTRE QR CODE", W / 2, M + 10, { align: "center" });
+  pdf.text("AVEC GRATITUDE", W / 2, H / 2 - 30, { align: "center" });
   pdf.setDrawColor(gold);
-  pdf.line(W / 2 - 15, M + 14, W / 2 + 15, M + 14);
+  pdf.line(W / 2 - 15, H / 2 - 26, W / 2 + 15, H / 2 - 26);
 
   pdf.setFont("times", "italic");
-  pdf.setFontSize(20);
+  pdf.setFontSize(22);
   pdf.setTextColor(30, 30, 30);
-  pdf.text(d.guestName, W / 2, M + 28, { align: "center" });
-
-  if (d.guestCount && d.guestCount > 1) {
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(10);
-    pdf.setTextColor(100, 100, 100);
-    pdf.text(`${d.guestCount} personnes`, W / 2, M + 36, { align: "center" });
-  }
-
-  const qrDataUrl = await QRCode.toDataURL(d.qrUrl, { margin: 1, width: 600, color: { dark: "#1a1a1a", light: "#F5F1E8" } });
-  const qrSize = 90;
-  pdf.addImage(qrDataUrl, "PNG", (W - qrSize) / 2, M + 50, qrSize, qrSize);
+  pdf.text(d.guestName, W / 2, H / 2 - 10, { align: "center" });
 
   pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(9);
-  pdf.setTextColor(120, 120, 120);
-  pdf.text("Présentez ce QR code à votre arrivée", W / 2, M + 50 + qrSize + 10, { align: "center" });
+  pdf.setFontSize(11);
+  pdf.setTextColor(90, 90, 90);
+  const thanks = pdf.splitTextToSize(
+    "Merci du fond du cœur d'avoir accepté notre invitation. Votre présence sera pour nous le plus précieux des cadeaux, et nous avons hâte de partager ce jour unique à vos côtés.",
+    W - 2 * M - 30
+  );
+  pdf.text(thanks, W / 2, H / 2, { align: "center" });
 
-  pdf.setFontSize(7);
-  pdf.text(d.qrUrl, W / 2, M + 50 + qrSize + 16, { align: "center" });
+  pdf.setFont("times", "italic");
+  pdf.setFontSize(14);
+  pdf.setTextColor(30, 30, 30);
+  pdf.text(`${d.partner1} & ${d.partner2}`, W / 2, H / 2 + 30, { align: "center" });
 
   return pdf.output("blob");
 }
 
-export async function generateQrDataUrl(url: string): Promise<string> {
-  return QRCode.toDataURL(url, { margin: 1, width: 400, color: { dark: "#1a1a1a", light: "#ffffff" } });
+// Kept as a no-op export for backwards compatibility with any lingering imports.
+export async function generateQrDataUrl(_url: string): Promise<string> {
+  return "";
 }

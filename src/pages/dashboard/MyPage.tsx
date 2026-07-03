@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TEMPLATES, FONT_PAIRS, PALETTES_BY_TEMPLATE } from "@/lib/templates";
 import { TemplateCard } from "@/components/dashboard/TemplateCard";
 import { ImageUploadField } from "@/components/dashboard/ImageUploadField";
-import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw, MapPin, Upload, Share2 } from "lucide-react";
+import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw, MapPin, Upload, Share2, Mic, Square } from "lucide-react";
 import { toast } from "sonner";
 
 const SECTIONS = [
@@ -37,6 +37,60 @@ export default function MyPage() {
   const [previewMode, setPreviewMode] = useState<"site" | "envelope">("site");
   const [previewKey, setPreviewKey] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [recording, setRecording] = useState(false);
+  const [recSeconds, setRecSeconds] = useState(0);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recTimerRef = useRef<any>(null);
+
+  const uploadMusicBlob = async (blob: Blob, filename: string, contentType: string) => {
+    if (!wedding) return;
+    if (blob.size > 50 * 1024 * 1024) { toast.error("Fichier trop lourd (max 50 Mo)"); return; }
+    const path = `${wedding.id}/music-${Date.now()}-${filename}`;
+    const { error } = await supabase.storage.from("couple-photos").upload(path, blob, { upsert: true, contentType });
+    if (error) { toast.error(error.message); return; }
+    const publicUrl = supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl;
+    setF((prev: any) => ({ ...prev, music_url: publicUrl, music_enabled: true }));
+    toast.success("Musique importée");
+  };
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm"
+        : MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "";
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      const chunks: BlobPart[] = [];
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        clearInterval(recTimerRef.current);
+        setRecording(false);
+        setRecSeconds(0);
+        const type = rec.mimeType || "audio/webm";
+        const ext = type.includes("mp4") ? "m4a" : "webm";
+        const blob = new Blob(chunks, { type });
+        await uploadMusicBlob(blob, `enregistrement.${ext}`, type);
+      };
+      recorderRef.current = rec;
+      rec.start();
+      setRecording(true);
+      setRecSeconds(0);
+      recTimerRef.current = setInterval(() => {
+        setRecSeconds(s => {
+          const n = s + 1;
+          if (n >= 15) { try { rec.state !== "inactive" && rec.stop(); } catch {} }
+          return n;
+        });
+      }, 1000);
+    } catch (err: any) {
+      toast.error("Accès micro refusé");
+    }
+  };
+
+  const stopRecording = () => {
+    const rec = recorderRef.current;
+    if (rec && rec.state !== "inactive") rec.stop();
+  };
 
   useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [], palette_colors: wedding.palette_colors || [] }); }, [wedding]);
 
@@ -304,9 +358,9 @@ export default function MyPage() {
 
           {tab === "ambiance" && (
             <div className="space-y-5">
-              <Section title="🎵 Musique de fond (MP3 ou MP4, max 50 Mo)">
+              <Section title="🎵 Musique de fond (audio ou vidéo, max 50 Mo)">
                 <p className="text-xs text-foreground/60 mb-3">
-                  Importez un extrait audio ou vidéo (≤ 60 s, ≤ 50 Mo). Formats acceptés : MP3, MP4 (la piste audio de la vidéo sera lue). Il sera joué en boucle automatiquement à l'ouverture de la page. Les invités peuvent couper le son depuis le bouton en bas à droite.
+                  Importez un fichier audio (MP3, M4A, WAV, AAC, OGG…) ou vidéo (MP4, MOV, WebM… — la piste audio sera lue), jusqu'à 60 s et 50 Mo. Vous pouvez aussi enregistrer un message vocal de 15 s directement depuis votre micro. La lecture est automatique et en boucle à l'ouverture de la page ; les invités peuvent couper le son.
                 </p>
 
                 <label className="flex items-center gap-2 text-sm mb-3">
@@ -320,34 +374,39 @@ export default function MyPage() {
                     <button onClick={() => setF({ ...f, music_url: null })} className="text-foreground/40 hover:text-destructive"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 ) : (
-                  <label className="w-full h-24 border-2 border-dashed border-border flex flex-col items-center justify-center gap-1 text-sm text-foreground/60 hover:border-gold-dark cursor-pointer">
-                    <Upload className="w-5 h-5" />
-                    <span>Importer un fichier MP3 ou MP4</span>
-                    <input type="file" accept="audio/mpeg,audio/mp3,audio/mp4,video/mp4,.mp3,.mp4" hidden onChange={async e => {
-                      const file = e.target.files?.[0]; if (!file) return;
-                      const isMp4 = /\.mp4$/i.test(file.name) || file.type.includes("mp4");
-                      const isMp3 = /\.mp3$/i.test(file.name) || file.type.includes("mpeg") || file.type === "audio/mp3";
-                      if (!isMp3 && !isMp4) { toast.error("Format non supporté (MP3 ou MP4 uniquement)"); return; }
-                      if (file.size > 50 * 1024 * 1024) { toast.error("Fichier trop lourd (max 50 Mo)"); return; }
-                      // Validate duration ≤ 60s — use <video> for mp4 so we get metadata reliably
-                      const url = URL.createObjectURL(file);
-                      const ok = await new Promise<boolean>(resolve => {
-                        const el: HTMLMediaElement = isMp4 ? document.createElement("video") : document.createElement("audio");
-                        el.preload = "metadata"; el.src = url;
-                        el.onloadedmetadata = () => resolve(el.duration <= 61);
-                        el.onerror = () => resolve(false);
-                      });
-                      URL.revokeObjectURL(url);
-                      if (!ok) { toast.error("Durée trop longue : 60 secondes maximum"); return; }
-                      const path = `${wedding.id}/music-${Date.now()}-${file.name}`;
-                      const contentType = isMp4 ? "video/mp4" : (file.type || "audio/mpeg");
-                      const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true, contentType });
-                      if (error) { toast.error(error.message); return; }
-                      const publicUrl = supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl;
-                      setF({ ...f, music_url: publicUrl, music_enabled: true });
-                      toast.success("Musique importée");
-                    }} />
-                  </label>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <label className="h-28 border-2 border-dashed border-border flex flex-col items-center justify-center gap-1 text-sm text-foreground/60 hover:border-gold-dark cursor-pointer text-center px-3">
+                      <Upload className="w-5 h-5" />
+                      <span>Importer un fichier</span>
+                      <span className="text-[10px] opacity-70">audio ou vidéo</span>
+                      <input type="file" accept="audio/*,video/*" hidden onChange={async e => {
+                        const file = e.target.files?.[0]; if (!file) return;
+                        const isAudio = file.type.startsWith("audio/") || /\.(mp3|m4a|wav|aac|ogg|oga|flac|webm)$/i.test(file.name);
+                        const isVideo = file.type.startsWith("video/") || /\.(mp4|mov|m4v|webm|3gp|mkv)$/i.test(file.name);
+                        if (!isAudio && !isVideo) { toast.error("Format non supporté (audio ou vidéo)"); return; }
+                        if (file.size > 50 * 1024 * 1024) { toast.error("Fichier trop lourd (max 50 Mo)"); return; }
+                        const url = URL.createObjectURL(file);
+                        const ok = await new Promise<boolean>(resolve => {
+                          const el: HTMLMediaElement = isVideo ? document.createElement("video") : document.createElement("audio");
+                          el.preload = "metadata"; el.src = url;
+                          el.onloadedmetadata = () => resolve(!el.duration || el.duration <= 61);
+                          el.onerror = () => resolve(true); // don't block on metadata failures (iOS)
+                        });
+                        URL.revokeObjectURL(url);
+                        if (!ok) { toast.error("Durée trop longue : 60 secondes maximum"); return; }
+                        await uploadMusicBlob(file, file.name, file.type || (isVideo ? "video/mp4" : "audio/mpeg"));
+                      }} />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={recording ? stopRecording : startRecording}
+                      className={`h-28 border-2 border-dashed flex flex-col items-center justify-center gap-1 text-sm text-center px-3 transition ${recording ? "border-destructive bg-destructive/5 text-destructive" : "border-border text-foreground/60 hover:border-gold-dark"}`}
+                    >
+                      {recording ? <Square className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                      <span>{recording ? `Arrêter (${recSeconds}s / 15s)` : "Enregistrer un vocal"}</span>
+                      <span className="text-[10px] opacity-70">{recording ? "Cliquez pour terminer" : "15 secondes max"}</span>
+                    </button>
+                  </div>
                 )}
 
 

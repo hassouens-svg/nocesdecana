@@ -44,9 +44,46 @@ export default function Gifts() {
 
       {tab === "list" && (
         <>
+          {/* Visible banner so the "show after RSVP" setting isn't buried in the Cagnotte tab */}
+          {cag && (
+            <div className="mb-4 border border-gold/40 bg-gold/5 p-4 rounded">
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <label className="flex items-start gap-3 cursor-pointer flex-1 min-w-[220px]">
+                  <input
+                    type="checkbox"
+                    checked={!!cag.show_after_rsvp}
+                    onChange={e => setCag({ ...cag, show_after_rsvp: e.target.checked })}
+                    className="mt-1 accent-gold w-4 h-4"
+                  />
+                  <div>
+                    <div className="text-sm font-medium">Afficher cette liste après le RSVP</div>
+                    <div className="text-xs text-foreground/60">Une fois l'invité inscrit, il verra cette liste sur la page de confirmation et la recevra dans l'email.</div>
+                  </div>
+                </label>
+                <button
+                  onClick={saveCag}
+                  className="px-4 py-2 bg-soft-black text-ivory text-xs uppercase tracking-widest"
+                >
+                  Enregistrer
+                </button>
+              </div>
+              <div className="mt-3">
+                <label className="text-[11px] uppercase tracking-widest text-foreground/60 block mb-1">Message d'accueil (optionnel)</label>
+                <textarea
+                  value={cag.intro_message || ""}
+                  onChange={e => setCag({ ...cag, intro_message: e.target.value })}
+                  rows={2}
+                  placeholder="Vous souhaitez faire notre bonheur ? Voici quelques idées qui nous feraient plaisir…"
+                  className="w-full bg-background border border-border py-2 px-3 text-sm"
+                />
+              </div>
+            </div>
+          )}
+
           <div className="flex justify-end mb-4">
             <button onClick={() => { setEditing(null); setOpen(true); }} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter un cadeau</button>
           </div>
+
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {items.map(g => (
               <div key={g.id} className="bg-card border border-border p-4">

@@ -108,15 +108,9 @@ const RsvpConfirmation = () => {
         {showInvitation ? (
           <>
             <p className="text-lg text-foreground/70 leading-relaxed mb-8">
-              Voici votre invitation personnelle avec votre QR code à présenter le jour J.
+              Merci du fond du cœur pour votre réponse. Votre présence sera notre plus beau cadeau.
+              Retrouvez ci-dessous votre invitation personnelle avec tout le programme, les adresses et les informations pratiques.
             </p>
-
-            {qrImg && (
-              <div className="bg-background p-6 shadow-soft mb-8 inline-block">
-                <img src={qrImg} alt="QR code invitation" className="w-48 h-48 mx-auto" />
-                <p className="text-xs uppercase tracking-widest text-foreground/60 mt-3">Votre QR code</p>
-              </div>
-            )}
 
             <button
               onClick={handleDownload}

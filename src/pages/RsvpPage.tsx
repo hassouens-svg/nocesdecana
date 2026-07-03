@@ -142,8 +142,26 @@ const RsvpPage = () => {
           const { data: t } = await supabase.from("plan_tables").select("name").eq("id", tableIdFromRpc).maybeSingle();
           if (t?.name) tableLabel = t.name;
         }
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(personalCode)}`;
         const coverPhotoUrl = (wedding as any).couple_photo_url || (wedding as any).hero_image_url || (wedding as any).cover_photo_url || ogPhoto || undefined;
+
+        // Fetch gifts / cagnotte to embed in confirmation email (only if enabled)
+        let giftsUrl = "";
+        let giftsIntro = "";
+        let giftsTitle = "";
+        let giftsList: any[] = [];
+        let cagnottePaymentUrl = "";
+        try {
+          const { data: c } = await supabase.from("cagnotte").select("*").eq("wedding_id", wedding.id).maybeSingle();
+          if ((c as any)?.show_after_rsvp) {
+            giftsIntro = (c as any).intro_message || "";
+            giftsTitle = (c as any).title || "";
+            cagnottePaymentUrl = (c as any).payment_url || "";
+            giftsUrl = `${window.location.origin}/${slug}/rsvp/confirmation?guest=${savedId}&name=${encodeURIComponent(form.first_name)}`;
+            const { data: gi } = await supabase.from("gift_items").select("title,price,image_url,external_url").eq("wedding_id", wedding.id).is("reserved_by_name", null).order("created_at", { ascending: false }).limit(6);
+            giftsList = gi || [];
+          }
+        } catch {}
+
         supabase.functions.invoke("send-transactional-email", {
           body: {
             templateName: "rsvp-noces-confirmation",
@@ -158,8 +176,12 @@ const RsvpPage = () => {
               venueAddress: (wedding as any).venue_address,
               tableLabel,
               personalCode,
-              qrUrl,
               coverPhotoUrl,
+              giftsUrl,
+              giftsIntro,
+              giftsTitle,
+              gifts: giftsList,
+              cagnottePaymentUrl,
             },
           },
         }).catch(() => {});

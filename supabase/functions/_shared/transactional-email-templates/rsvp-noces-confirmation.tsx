@@ -62,9 +62,19 @@ export const RsvpNocesConfirmation = ({
   giftsTitle = '',
   gifts = [],
   cagnottePaymentUrl = '',
+  program = [],
+  ceremonyLocation = '',
+  ceremonyAddress = '',
+  ceremonyTime = '',
+  receptionLocation = '',
+  receptionAddress = '',
+  receptionTime = '',
 }: Props) => {
   const couple = [partner1, partner2].filter(Boolean).join(' & ') || 'Les mariés'
   const showGifts = !!(giftsUrl || cagnottePaymentUrl || (gifts && gifts.length))
+  const showProgram = !!(program && program.length) || !!(ceremonyLocation || receptionLocation)
+  const gmaps = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
+
   return (
     <Html lang="fr">
       <Head />

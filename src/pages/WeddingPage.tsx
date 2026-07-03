@@ -321,13 +321,13 @@ export default function WeddingPage() {
                 <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, transparent 40%, ${s.paper}18 50%, transparent 60%)`, clipPath: "polygon(0 0, 100% 0, 50% 100%)" }} />
               </div>
 
-              {/* Small wax seal — decorative, non-blocking */}
-              <div className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+              {/* Small wax seal — tucked in the bottom-right corner so it never covers the names */}
+              <div className="absolute right-4 bottom-4 pointer-events-none"
                 style={{ filter: `drop-shadow(0 4px 10px #000000aa)` }}>
-                <div className="relative w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center"
+                <div className="relative w-9 h-9 md:w-11 md:h-11 rounded-full flex items-center justify-center"
                   style={{ background: `radial-gradient(circle at 30% 25%, ${s.paper}dd 0%, ${s.accent} 45%, #6a1420 100%)`,
                     boxShadow: `inset -3px -4px 8px rgba(0,0,0,0.55), inset 3px 3px 6px rgba(255,255,255,0.25), 0 4px 12px #000000aa` }}>
-                  <div className="text-base md:text-lg" style={{ color: "#F5E6C8", textShadow: "1px 2px 3px rgba(0,0,0,0.6)" }}>♥</div>
+                  <div className="text-[11px] md:text-sm" style={{ color: "#F5E6C8", textShadow: "1px 2px 3px rgba(0,0,0,0.6)" }}>♥</div>
                 </div>
               </div>
             </div>

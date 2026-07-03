@@ -132,18 +132,21 @@ export default function WeddingPage() {
     // The envelope should follow the wedding's primary palette color so it
     // matches the curtains and overall theme (e.g. deep bordeaux when the site
     // primary is red). Secondary color is used as a subtle gradient partner.
+    // Palette-first: the wedding's primary color ALWAYS wins so the envelope
+    // matches the site theme (bordeaux, emerald, midnight, ...). We keep the
+    // per-envelope override only when no palette primary color is defined.
     const paletteBg     = wedding.primary_color   || baseStyle.bg;
     const paletteFlap   = wedding.primary_color   || baseStyle.flap;
     const paletteAccent = wedding.secondary_color || baseStyle.accent;
     const s = {
-      bg:    wedding.envelope_flap_color  || paletteBg,
-      flap:  wedding.envelope_flap_color  || paletteFlap,
-      accent: wedding.envelope_seal_color || paletteAccent,
+      bg:    wedding.primary_color   ? paletteBg   : (wedding.envelope_flap_color || paletteBg),
+      flap:  wedding.primary_color   ? paletteFlap : (wedding.envelope_flap_color || paletteFlap),
+      accent: wedding.secondary_color ? paletteAccent : (wedding.envelope_seal_color || paletteAccent),
       paper: wedding.envelope_paper_color || "#FFFDF8",
     };
     const customMessage = wedding.envelope_message || envelope.message;
-    const i1 = (wedding.envelope_monogram?.[0] || wedding.partner1_name || "?")[0].toUpperCase();
-    const i2 = (wedding.envelope_monogram?.split("&")[1]?.trim()[0] || wedding.partner2_name || "?")[0].toUpperCase();
+    const coupleFull = `${wedding.partner1_name || ""} & ${wedding.partner2_name || ""}`.trim();
+
     return (
       <div className="min-h-screen flex items-center justify-center p-4 md:p-6"
         style={{ background: `radial-gradient(ellipse at center, ${s.bg} 0%, ${s.flap} 100%)` }}>

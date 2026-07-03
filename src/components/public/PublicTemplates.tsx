@@ -1,4 +1,5 @@
-import { ReactNode, useEffect, useRef } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 import { Calendar, Clock, MapPin, Heart, Gift, Mail, Hotel, Sparkles, Palette as PaletteIcon, Shirt } from "lucide-react";
 import { Countdown } from "@/components/Countdown";
@@ -1170,6 +1171,10 @@ export function PublicTemplate(props: TplProps) {
         </section>
       )}
 
+      <MoodboardSection weddingId={wedding.id} accent={accentReal} headingFont={headingFont} dark={dark} />
+
+
+
       {sections.accommodations !== false && wedding.accommodations?.length > 0 && (
         <section className="py-20 md:py-28 px-6">
           <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Où dormir</SectionTitle>
@@ -1223,5 +1228,30 @@ export function PublicTemplate(props: TplProps) {
       <FloatingRsvp wedding={wedding} primary={primary} />
       <Footer wedding={wedding} accent={accentReal} headingFont={headingFont} />
     </Wrap>
+  );
+}
+
+function MoodboardSection({ weddingId, accent, headingFont, dark }: { weddingId: string; accent: string; headingFont: string; dark: boolean }) {
+  const [items, setItems] = useState<any[]>([]);
+  useEffect(() => {
+    supabase
+      .from("moodboard_items")
+      .select("id,image_url,category")
+      .eq("wedding_id", weddingId)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => setItems(data || []));
+  }, [weddingId]);
+  if (!items.length) return null;
+  return (
+    <section className="py-20 md:py-28 px-6" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.015)' }}>
+      <SectionTitle accent={accent} headingFont={headingFont} light={dark}>Notre moodboard</SectionTitle>
+      <div className="max-w-6xl mx-auto columns-2 md:columns-3 lg:columns-4 gap-4">
+        {items.map(it => (
+          <div key={it.id} className="mb-4 break-inside-avoid overflow-hidden" style={{ border: `1px solid ${accent}22` }}>
+            <img src={it.image_url} alt={it.category || ""} className="w-full block" loading="lazy" />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

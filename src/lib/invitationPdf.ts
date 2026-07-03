@@ -205,8 +205,9 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     line("Adresse", d.ceremonyAddress);
     line("Heure", d.ceremonyTime);
     if (d.ceremonyAddress || d.ceremonyLocation) {
-      button("📍 Y ALLER", gmapsUrl([d.ceremonyLocation, d.ceremonyAddress].filter(Boolean).join(" ")), M, y + 4);
-      y += 10;
+      y += 3;
+      button("📍 Y ALLER", gmapsUrl([d.ceremonyLocation, d.ceremonyAddress].filter(Boolean).join(" ")), M, y + 4, 34);
+      y += 12;
     }
     y += 2;
   }
@@ -217,11 +218,13 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     line("Adresse", d.receptionAddress);
     line("Heure", d.receptionTime);
     if (d.receptionAddress || d.receptionLocation) {
-      button("📍 Y ALLER", gmapsUrl([d.receptionLocation, d.receptionAddress].filter(Boolean).join(" ")), M, y + 4);
-      y += 10;
+      y += 3;
+      button("📍 Y ALLER", gmapsUrl([d.receptionLocation, d.receptionAddress].filter(Boolean).join(" ")), M, y + 4, 34);
+      y += 12;
     }
     y += 2;
   }
+
 
   if (d.dressCode) {
     section("Dress code");

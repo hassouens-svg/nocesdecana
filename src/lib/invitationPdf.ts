@@ -248,22 +248,24 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
 
     for (const p of d.program) {
       const imgObj = p.image_url ? await loadImage(p.image_url) : null;
-      const blockHeight = imgObj ? 42 : 22;
-      y = ensureSpace(blockHeight + 4, y);
+      const imgSize = 30; // square thumb
+      const hasGo = !!(p.address || p.location);
+      // Reserve enough room for image + text + button on its own row
+      const minBlock = (imgObj ? imgSize : 20) + (hasGo ? 12 : 4);
+      y = ensureSpace(minBlock + 6, y);
 
       const startY = y;
       let textX = M;
       const textWidth = W - 2 * M;
 
       if (imgObj) {
-        const boxW = 34, boxH = 34;
-        const { w, h, offsetX, offsetY } = fitInto(imgObj.w, imgObj.h, boxW, boxH);
+        const { w, h, offsetX, offsetY } = fitInto(imgObj.w, imgObj.h, imgSize, imgSize);
         try {
           pdf.addImage(imgObj.dataUrl, "JPEG", M + offsetX, startY + offsetY, w, h, undefined, "FAST");
         } catch {
           try { pdf.addImage(imgObj.dataUrl, "PNG", M + offsetX, startY + offsetY, w, h, undefined, "FAST"); } catch {}
         }
-        textX = M + boxW + 6;
+        textX = M + imgSize + 6;
       }
 
       const remainingW = W - M - textX;
@@ -297,14 +299,25 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
         ty += desc.length * 4;
       }
 
-      if (p.address || p.location) {
-        button("📍 Y ALLER", gmapsUrl([p.location, p.address].filter(Boolean).join(" ")), textX, ty + 3, 30);
-        ty += 8;
+      // Place the "Y aller" button on its own row, BELOW the entire block
+      // (past the image AND the text), aligned left under the image.
+      const bottomOfBlock = Math.max(startY + (imgObj ? imgSize : 0), ty) + 4;
+      if (hasGo) {
+        button("📍 Y ALLER", gmapsUrl([p.location, p.address].filter(Boolean).join(" ")), M, bottomOfBlock + 5, 34);
+        y = bottomOfBlock + 10;
+      } else {
+        y = bottomOfBlock;
       }
+      y += 4;
 
-      y = Math.max(startY + (imgObj ? 38 : 0), ty) + 5;
+      // Elegant divider between programme items
+      pdf.setDrawColor(200, 190, 170);
+      pdf.setLineWidth(0.2);
+      pdf.line(M, y - 2, W - M, y - 2);
+      y += 2;
     }
   }
+
 
   // ============ Hébergements ============
   if (d.accommodations && d.accommodations.length > 0) {

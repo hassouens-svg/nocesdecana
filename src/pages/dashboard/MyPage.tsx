@@ -140,12 +140,12 @@ export default function MyPage() {
     <DashboardLayout title="Ma page publique">
       <div className="flex gap-2 mb-6 flex-wrap">
         <button onClick={nativeShare} className="px-4 py-2 bg-gold-dark text-ivory text-sm flex items-center gap-2"><Share2 className="w-4 h-4" /> Partager (photo + appli native)</button>
-        <button onClick={copyShareLink} className="px-4 py-2 border border-gold-dark bg-card text-sm flex items-center gap-2 text-gold-dark"><Copy className="w-4 h-4" /> Lien à partager (avec photo)</button>
-        <button onClick={() => copyLink(`/${wedding.slug}`)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Copy className="w-4 h-4" /> Lien page</button>
+        <button onClick={copyShareLink} className="px-4 py-2 border border-gold-dark bg-card text-sm flex items-center gap-2 text-gold-dark"><Copy className="w-4 h-4" /> Lien à partager (avec photo des mariés)</button>
         <button onClick={() => copyLink(`/${wedding.slug}/rsvp`)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Copy className="w-4 h-4" /> Lien RSVP</button>
         <a href={`/${wedding.slug}`} target="_blank" rel="noreferrer" className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><ExternalLink className="w-4 h-4" /> Ouvrir</a>
         <button onClick={save} className="ml-auto px-6 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2 uppercase tracking-widest"><Save className="w-4 h-4" /> Enregistrer</button>
       </div>
+      <p className="text-xs text-foreground/60 mb-4 -mt-2">💡 Pour un aperçu WhatsApp/SMS avec la photo des mariés, utilisez le bouton doré « Lien à partager ». Le lien direct <code>nocesdecana.app/{wedding.slug}</code> affichera le logo Noces de Cana.</p>
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
         <div>

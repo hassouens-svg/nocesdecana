@@ -9,6 +9,15 @@ interface GiftItem {
   external_url?: string
 }
 
+interface ProgramItem {
+  time?: string
+  title?: string
+  location?: string
+  address?: string
+  description?: string
+  image_url?: string
+}
+
 interface Props {
   guestName?: string
   partner1?: string
@@ -24,7 +33,15 @@ interface Props {
   giftsTitle?: string
   gifts?: GiftItem[]
   cagnottePaymentUrl?: string
+  program?: ProgramItem[]
+  ceremonyLocation?: string
+  ceremonyAddress?: string
+  ceremonyTime?: string
+  receptionLocation?: string
+  receptionAddress?: string
+  receptionTime?: string
 }
+
 
 const gold = '#C9A961'
 const ivory = '#FAF7F2'

@@ -1140,7 +1140,7 @@ export function PublicTemplate(props: TplProps) {
                   </div>
                 );
               })()}
-              <p className="text-lg md:text-xl text-center md:text-left leading-relaxed opacity-90" style={{ fontFamily: bodyFont }}>{wedding.story_text || wedding.welcome_message}</p>
+              <p className="text-lg md:text-xl text-center md:text-left leading-relaxed opacity-90" style={{ fontFamily: headingFont }}>{wedding.story_text || wedding.welcome_message}</p>
             </div>
           </div>
         </section>

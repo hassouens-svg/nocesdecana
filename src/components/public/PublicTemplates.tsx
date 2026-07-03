@@ -1242,16 +1242,31 @@ function MoodboardSection({ weddingId, accent, headingFont, dark }: { weddingId:
       .then(({ data }) => setItems(data || []));
   }, [weddingId]);
   if (!items.length) return null;
+  const single = items.length === 1;
   return (
     <section className="py-20 md:py-28 px-6" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.015)' }}>
       <SectionTitle accent={accent} headingFont={headingFont} light={dark}>Notre moodboard</SectionTitle>
-      <div className="max-w-6xl mx-auto columns-2 md:columns-3 lg:columns-4 gap-4">
-        {items.map(it => (
-          <div key={it.id} className="mb-4 break-inside-avoid overflow-hidden" style={{ border: `1px solid ${accent}22` }}>
-            <img src={it.image_url} alt={it.category || ""} className="w-full block" loading="lazy" />
+      {single ? (
+        <div className="max-w-4xl mx-auto">
+          <div className="w-full overflow-hidden" style={{ border: `1px solid ${accent}22` }}>
+            <img
+              src={items[0].image_url}
+              alt={items[0].category || ""}
+              className="w-full block object-cover"
+              style={{ aspectRatio: '16 / 9' }}
+              loading="lazy"
+            />
           </div>
-        ))}
-      </div>
+        </div>
+      ) : (
+        <div className="max-w-6xl mx-auto columns-2 md:columns-3 lg:columns-4 gap-4">
+          {items.map(it => (
+            <div key={it.id} className="mb-4 break-inside-avoid overflow-hidden" style={{ border: `1px solid ${accent}22` }}>
+              <img src={it.image_url} alt={it.category || ""} className="w-full block" loading="lazy" />
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

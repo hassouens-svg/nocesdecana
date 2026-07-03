@@ -348,9 +348,10 @@ function MusicPlayer({ url, autoplay, loop, title }: { url: string; autoplay: bo
     <>
       <audio ref={ref} src={url} loop={loop} />
       <button onClick={toggle}
-        title={title || "Musique"}
-        className="fixed bottom-4 right-4 z-50 w-12 h-12 rounded-full bg-soft-black/80 text-ivory flex items-center justify-center shadow-lg backdrop-blur hover:scale-105 transition">
-        {playing ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+        title={playing ? "Couper le son" : "Activer le son"}
+        aria-label={playing ? "Couper le son" : "Activer le son"}
+        className="fixed top-3 right-3 z-[100] w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center shadow-md backdrop-blur-sm hover:scale-110 transition text-sm leading-none">
+        <span aria-hidden>{playing ? "🔊" : "🔇"}</span>
       </button>
     </>
   );

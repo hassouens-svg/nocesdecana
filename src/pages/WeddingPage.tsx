@@ -167,15 +167,6 @@ export default function WeddingPage() {
             </defs>
             <rect width="100%" height="100%" fill="url(#floral)" />
           </svg>
-          {/* Local keyframes for background motion */}
-          <style>{`
-            @keyframes drift-up { 0%{transform:translate3d(0,20vh,0) rotate(0deg);opacity:0} 10%{opacity:.7} 90%{opacity:.7} 100%{transform:translate3d(var(--dx,10px),-110vh,0) rotate(var(--rot,360deg));opacity:0} }
-            @keyframes sway { 0%,100%{transform:translateX(-8px) rotate(-6deg)} 50%{transform:translateX(8px) rotate(6deg)} }
-            @keyframes twinkle { 0%,100%{opacity:.15;transform:scale(.8)} 50%{opacity:.9;transform:scale(1.2)} }
-            @keyframes ring-pulse { 0%{transform:scale(.6);opacity:.55} 100%{transform:scale(1.6);opacity:0} }
-            @keyframes ribbon-wave { 0%,100%{transform:translateY(0) rotate(-4deg)} 50%{transform:translateY(-14px) rotate(4deg)} }
-          `}</style>
-
           {/* Blurred bokeh flowers */}
           {[
             { l: "8%",  t: "12%", s: 140, o: 0.22 },
@@ -187,75 +178,21 @@ export default function WeddingPage() {
               style={{ left: b.l, top: b.t, width: b.s, height: b.s,
                 background: `radial-gradient(circle, ${s.accent} 0%, transparent 70%)`, opacity: b.o }} />
           ))}
-
-          {/* Silky ribbons swaying */}
+          {/* Floating hearts & petals */}
           {[
-            { l: "-6%", t: "10%", w: 220, h: 40, d: "0s",   rot: -20 },
-            { l: "82%", t: "72%", w: 260, h: 46, d: "1.4s", rot: 18 },
-            { l: "10%", t: "78%", w: 180, h: 34, d: "2.2s", rot: 12 },
-          ].map((r, i) => (
-            <div key={`rb-${i}`} className="absolute blur-[2px]"
-              style={{ left: r.l, top: r.t, width: r.w, height: r.h,
-                background: `linear-gradient(90deg, transparent, ${s.paper}55, ${s.accent}66, ${s.paper}33, transparent)`,
-                borderRadius: 999, transform: `rotate(${r.rot}deg)`,
-                animation: `ribbon-wave 7s ease-in-out ${r.d} infinite`, opacity: 0.55 }} />
-          ))}
-
-          {/* Twinkling sparkles */}
-          {Array.from({ length: 26 }).map((_, i) => {
-            const l = (i * 37) % 100, t = (i * 53) % 100, dl = (i % 8) * 0.4, sz = 2 + (i % 4);
-            return (
-              <span key={`sp-${i}`} className="absolute rounded-full"
-                style={{ left: `${l}%`, top: `${t}%`, width: sz, height: sz,
-                  background: s.paper, boxShadow: `0 0 8px ${s.paper}`,
-                  animation: `twinkle 3.5s ease-in-out ${dl}s infinite` }} />
-            );
-          })}
-
-          {/* Drifting petals & hearts rising */}
-          {Array.from({ length: 18 }).map((_, i) => {
-            const chars = ["❀","❁","✿","❋","♥","❦","✤"];
-            const ch = chars[i % chars.length];
-            const l = (i * 53 + 7) % 100;
-            const dur = 14 + (i % 7) * 2;
-            const dl = (i % 9) * 1.2;
-            const sz = 12 + (i % 5) * 3;
-            const dx = ((i % 2 === 0 ? 1 : -1) * (30 + (i % 5) * 15)) + "px";
-            const rot = ((i % 2 === 0 ? 1 : -1) * (180 + (i % 4) * 90)) + "deg";
-            return (
-              <span key={`pt-${i}`} className="absolute select-none"
-                style={{ left: `${l}%`, top: "100%", color: s.paper, fontSize: sz,
-                  opacity: 0.6, filter: `drop-shadow(0 2px 8px ${s.accent}aa)`,
-                  ["--dx" as any]: dx, ["--rot" as any]: rot,
-                  animation: `drift-up ${dur}s linear ${dl}s infinite` }}>
-                {ch}
-              </span>
-            );
-          })}
-
-          {/* Gentle sway florals on sides */}
-          {[
-            { l: "2%",  t: "40%", sz: 28, d: "0s" },
-            { l: "94%", t: "34%", sz: 32, d: "1.2s" },
-            { l: "6%",  t: "84%", sz: 24, d: "2.0s" },
-            { l: "90%", t: "12%", sz: 26, d: "0.8s" },
-          ].map((f, i) => (
-            <span key={`sw-${i}`} className="absolute select-none"
-              style={{ left: f.l, top: f.t, fontSize: f.sz, color: s.paper, opacity: 0.5,
-                filter: `drop-shadow(0 2px 10px ${s.accent}aa)`,
-                animation: `sway 5.5s ease-in-out ${f.d} infinite` }}>❀</span>
-          ))}
-
-          {/* Expanding rings — soft romantic pulse */}
-          {[
-            { l: "20%", t: "30%", d: "0s"   },
-            { l: "78%", t: "62%", d: "1.6s" },
-            { l: "40%", t: "85%", d: "3.2s" },
-          ].map((r, i) => (
-            <div key={`rg-${i}`} className="absolute rounded-full border"
-              style={{ left: r.l, top: r.t, width: 120, height: 120,
-                borderColor: `${s.paper}66`,
-                animation: `ring-pulse 5s ease-out ${r.d} infinite` }} />
+            { l: "6%",  t: "18%", d: "0s",   sz: 18, ch: "❀" },
+            { l: "90%", t: "22%", d: "0.6s", sz: 20, ch: "❁" },
+            { l: "3%",  t: "62%", d: "1.2s", sz: 16, ch: "♥" },
+            { l: "94%", t: "70%", d: "1.8s", sz: 18, ch: "❀" },
+            { l: "48%", t: "4%",  d: "2.2s", sz: 14, ch: "♥" },
+            { l: "52%", t: "92%", d: "2.6s", sz: 14, ch: "❁" },
+            { l: "18%", t: "88%", d: "3.0s", sz: 16, ch: "❀" },
+            { l: "78%", t: "48%", d: "3.4s", sz: 12, ch: "♥" },
+          ].map((h, i) => (
+            <span key={i} className="absolute select-none animate-[float_6s_ease-in-out_infinite]"
+              style={{ left: h.l, top: h.t, animationDelay: h.d, color: s.paper, fontSize: h.sz, opacity: 0.55, filter: `drop-shadow(0 2px 8px ${s.accent}88)` }}>
+              {h.ch}
+            </span>
           ))}
         </div>
 
@@ -321,13 +258,13 @@ export default function WeddingPage() {
                 <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, transparent 40%, ${s.paper}18 50%, transparent 60%)`, clipPath: "polygon(0 0, 100% 0, 50% 100%)" }} />
               </div>
 
-              {/* Small wax seal — tucked in the bottom-right corner so it never covers the names */}
-              <div className="absolute right-4 bottom-4 pointer-events-none"
+              {/* Small wax seal — decorative, non-blocking */}
+              <div className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 pointer-events-none"
                 style={{ filter: `drop-shadow(0 4px 10px #000000aa)` }}>
-                <div className="relative w-9 h-9 md:w-11 md:h-11 rounded-full flex items-center justify-center"
+                <div className="relative w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center"
                   style={{ background: `radial-gradient(circle at 30% 25%, ${s.paper}dd 0%, ${s.accent} 45%, #6a1420 100%)`,
                     boxShadow: `inset -3px -4px 8px rgba(0,0,0,0.55), inset 3px 3px 6px rgba(255,255,255,0.25), 0 4px 12px #000000aa` }}>
-                  <div className="text-[11px] md:text-sm" style={{ color: "#F5E6C8", textShadow: "1px 2px 3px rgba(0,0,0,0.6)" }}>♥</div>
+                  <div className="text-base md:text-lg" style={{ color: "#F5E6C8", textShadow: "1px 2px 3px rgba(0,0,0,0.6)" }}>♥</div>
                 </div>
               </div>
             </div>

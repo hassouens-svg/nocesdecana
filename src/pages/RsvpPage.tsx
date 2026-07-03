@@ -162,16 +162,14 @@ const RsvpPage = () => {
           }
         } catch {}
 
-        // Programme + cérémonie/réception pour l'email
+        // Programme (stored as JSON on the wedding row)
         let programList: any[] = [];
         try {
-          const { data: pgm } = await supabase
-            .from("program_items")
-            .select("time,title,description,location,address,image_url")
-            .eq("wedding_id", wedding.id)
-            .order("time", { ascending: true });
-          programList = pgm || [];
+          const raw = (wedding as any).program_items;
+          if (Array.isArray(raw)) programList = raw;
+          else if (typeof raw === "string") programList = JSON.parse(raw || "[]");
         } catch {}
+
 
         supabase.functions.invoke("send-transactional-email", {
           body: {

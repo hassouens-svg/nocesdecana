@@ -304,9 +304,9 @@ export default function MyPage() {
 
           {tab === "ambiance" && (
             <div className="space-y-5">
-              <Section title="🎵 Musique de fond (MP3, max 1 minute)">
+              <Section title="🎵 Musique de fond (MP3 ou MP4, max 50 Mo)">
                 <p className="text-xs text-foreground/60 mb-3">
-                  Importez un court extrait audio (≤ 60 s, ≤ 2 Mo). Il sera joué en boucle automatiquement à l'ouverture de la page. Les invités peuvent couper le son depuis le bouton en bas à droite.
+                  Importez un extrait audio ou vidéo (≤ 60 s, ≤ 50 Mo). Formats acceptés : MP3, MP4 (la piste audio de la vidéo sera lue). Il sera joué en boucle automatiquement à l'ouverture de la page. Les invités peuvent couper le son depuis le bouton en bas à droite.
                 </p>
 
                 <label className="flex items-center gap-2 text-sm mb-3">
@@ -322,22 +322,26 @@ export default function MyPage() {
                 ) : (
                   <label className="w-full h-24 border-2 border-dashed border-border flex flex-col items-center justify-center gap-1 text-sm text-foreground/60 hover:border-gold-dark cursor-pointer">
                     <Upload className="w-5 h-5" />
-                    <span>Importer un fichier MP3</span>
-                    <input type="file" accept="audio/mpeg,audio/mp3,audio/*" hidden onChange={async e => {
+                    <span>Importer un fichier MP3 ou MP4</span>
+                    <input type="file" accept="audio/mpeg,audio/mp3,audio/mp4,video/mp4,.mp3,.mp4" hidden onChange={async e => {
                       const file = e.target.files?.[0]; if (!file) return;
-                      if (file.size > 2 * 1024 * 1024) { toast.error("Fichier trop lourd (max 2 Mo)"); return; }
-                      // Validate duration ≤ 60s
+                      const isMp4 = /\.mp4$/i.test(file.name) || file.type.includes("mp4");
+                      const isMp3 = /\.mp3$/i.test(file.name) || file.type.includes("mpeg") || file.type === "audio/mp3";
+                      if (!isMp3 && !isMp4) { toast.error("Format non supporté (MP3 ou MP4 uniquement)"); return; }
+                      if (file.size > 50 * 1024 * 1024) { toast.error("Fichier trop lourd (max 50 Mo)"); return; }
+                      // Validate duration ≤ 60s — use <video> for mp4 so we get metadata reliably
                       const url = URL.createObjectURL(file);
                       const ok = await new Promise<boolean>(resolve => {
-                        const a = document.createElement("audio");
-                        a.preload = "metadata"; a.src = url;
-                        a.onloadedmetadata = () => resolve(a.duration <= 61);
-                        a.onerror = () => resolve(false);
+                        const el: HTMLMediaElement = isMp4 ? document.createElement("video") : document.createElement("audio");
+                        el.preload = "metadata"; el.src = url;
+                        el.onloadedmetadata = () => resolve(el.duration <= 61);
+                        el.onerror = () => resolve(false);
                       });
                       URL.revokeObjectURL(url);
                       if (!ok) { toast.error("Durée trop longue : 60 secondes maximum"); return; }
                       const path = `${wedding.id}/music-${Date.now()}-${file.name}`;
-                      const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true, contentType: file.type });
+                      const contentType = isMp4 ? "video/mp4" : (file.type || "audio/mpeg");
+                      const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true, contentType });
                       if (error) { toast.error(error.message); return; }
                       const publicUrl = supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl;
                       setF({ ...f, music_url: publicUrl, music_enabled: true });
@@ -345,6 +349,7 @@ export default function MyPage() {
                     }} />
                   </label>
                 )}
+
 
                 <div className="grid grid-cols-2 gap-3 mt-3">
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.music_autoplay !== false} onChange={e => setF({ ...f, music_autoplay: e.target.checked })} /> Lecture auto à l'ouverture</label>

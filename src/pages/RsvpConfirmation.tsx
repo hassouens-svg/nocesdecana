@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Download, Loader2, Sparkles, Gift, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { generateInvitationPdf, generateQrDataUrl } from "@/lib/invitationPdf";
+import { generateInvitationPdf } from "@/lib/invitationPdf";
 import { toast } from "sonner";
 
 const formatDate = (iso?: string | null) => {

@@ -37,6 +37,60 @@ export default function MyPage() {
   const [previewMode, setPreviewMode] = useState<"site" | "envelope">("site");
   const [previewKey, setPreviewKey] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [recording, setRecording] = useState(false);
+  const [recSeconds, setRecSeconds] = useState(0);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recTimerRef = useRef<any>(null);
+
+  const uploadMusicBlob = async (blob: Blob, filename: string, contentType: string) => {
+    if (!wedding) return;
+    if (blob.size > 50 * 1024 * 1024) { toast.error("Fichier trop lourd (max 50 Mo)"); return; }
+    const path = `${wedding.id}/music-${Date.now()}-${filename}`;
+    const { error } = await supabase.storage.from("couple-photos").upload(path, blob, { upsert: true, contentType });
+    if (error) { toast.error(error.message); return; }
+    const publicUrl = supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl;
+    setF((prev: any) => ({ ...prev, music_url: publicUrl, music_enabled: true }));
+    toast.success("Musique importée");
+  };
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm"
+        : MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "";
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      const chunks: BlobPart[] = [];
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        clearInterval(recTimerRef.current);
+        setRecording(false);
+        setRecSeconds(0);
+        const type = rec.mimeType || "audio/webm";
+        const ext = type.includes("mp4") ? "m4a" : "webm";
+        const blob = new Blob(chunks, { type });
+        await uploadMusicBlob(blob, `enregistrement.${ext}`, type);
+      };
+      recorderRef.current = rec;
+      rec.start();
+      setRecording(true);
+      setRecSeconds(0);
+      recTimerRef.current = setInterval(() => {
+        setRecSeconds(s => {
+          const n = s + 1;
+          if (n >= 15) { try { rec.state !== "inactive" && rec.stop(); } catch {} }
+          return n;
+        });
+      }, 1000);
+    } catch (err: any) {
+      toast.error("Accès micro refusé");
+    }
+  };
+
+  const stopRecording = () => {
+    const rec = recorderRef.current;
+    if (rec && rec.state !== "inactive") rec.stop();
+  };
 
   useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [], palette_colors: wedding.palette_colors || [] }); }, [wedding]);
 

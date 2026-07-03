@@ -162,6 +162,15 @@ const RsvpPage = () => {
           }
         } catch {}
 
+        // Programme (stored as JSON on the wedding row)
+        let programList: any[] = [];
+        try {
+          const raw = (wedding as any).program_items;
+          if (Array.isArray(raw)) programList = raw;
+          else if (typeof raw === "string") programList = JSON.parse(raw || "[]");
+        } catch {}
+
+
         supabase.functions.invoke("send-transactional-email", {
           body: {
             templateName: "rsvp-noces-confirmation",
@@ -182,10 +191,18 @@ const RsvpPage = () => {
               giftsTitle,
               gifts: giftsList,
               cagnottePaymentUrl,
+              program: programList,
+              ceremonyLocation: (wedding as any).ceremony_location || (wedding as any).venue_name,
+              ceremonyAddress: (wedding as any).ceremony_address || (wedding as any).venue_address,
+              ceremonyTime: (wedding as any).ceremony_time,
+              receptionLocation: (wedding as any).reception_location,
+              receptionAddress: (wedding as any).reception_address,
+              receptionTime: (wedding as any).reception_time,
             },
           },
         }).catch(() => {});
       }
+
 
       const params = new URLSearchParams({ name: form.first_name });
       if (savedId && status === "yes") params.set("guest", savedId);

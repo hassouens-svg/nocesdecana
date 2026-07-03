@@ -9,6 +9,15 @@ interface GiftItem {
   external_url?: string
 }
 
+interface ProgramItem {
+  time?: string
+  title?: string
+  location?: string
+  address?: string
+  description?: string
+  image_url?: string
+}
+
 interface Props {
   guestName?: string
   partner1?: string
@@ -24,7 +33,15 @@ interface Props {
   giftsTitle?: string
   gifts?: GiftItem[]
   cagnottePaymentUrl?: string
+  program?: ProgramItem[]
+  ceremonyLocation?: string
+  ceremonyAddress?: string
+  ceremonyTime?: string
+  receptionLocation?: string
+  receptionAddress?: string
+  receptionTime?: string
 }
+
 
 const gold = '#C9A961'
 const ivory = '#FAF7F2'
@@ -45,9 +62,19 @@ export const RsvpNocesConfirmation = ({
   giftsTitle = '',
   gifts = [],
   cagnottePaymentUrl = '',
+  program = [],
+  ceremonyLocation = '',
+  ceremonyAddress = '',
+  ceremonyTime = '',
+  receptionLocation = '',
+  receptionAddress = '',
+  receptionTime = '',
 }: Props) => {
   const couple = [partner1, partner2].filter(Boolean).join(' & ') || 'Les mariés'
   const showGifts = !!(giftsUrl || cagnottePaymentUrl || (gifts && gifts.length))
+  const showProgram = !!(program && program.length) || !!(ceremonyLocation || receptionLocation)
+  const gmaps = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
+
   return (
     <Html lang="fr">
       <Head />
@@ -86,6 +113,65 @@ export const RsvpNocesConfirmation = ({
               </div>
             )}
           </Section>
+
+          {showProgram && (
+            <>
+              <Hr style={{ borderColor: `${gold}44`, margin: '0 32px' }} />
+              <Section style={{ padding: '28px 32px 8px', textAlign: 'center' as const }}>
+                <Text style={{ color: gold, fontSize: '11px', letterSpacing: '4px', textTransform: 'uppercase' as const, margin: '0 0 8px' }}>Programme</Text>
+                <Heading style={{ fontSize: '22px', color: soft, margin: '0 0 12px', fontWeight: 400, fontStyle: 'italic' as const }}>Le déroulé du jour J</Heading>
+              </Section>
+              <Section style={{ padding: '0 32px 12px' }}>
+                {(ceremonyLocation || ceremonyAddress) && (
+                  <div style={{ padding: '12px 0', borderBottom: `1px solid ${gold}22` }}>
+                    <Text style={{ margin: 0, fontSize: '11px', color: gold, letterSpacing: '3px', textTransform: 'uppercase' as const }}>Cérémonie{ceremonyTime ? ` — ${ceremonyTime}` : ''}</Text>
+                    {ceremonyLocation && <Text style={{ margin: '4px 0 0', fontSize: '15px', color: soft }}>{ceremonyLocation}</Text>}
+                    {ceremonyAddress && <Text style={{ margin: '2px 0 0', fontSize: '13px', color: '#666' }}>{ceremonyAddress}</Text>}
+                    <Text style={{ margin: '8px 0 0' }}>
+                      <a href={gmaps([ceremonyLocation, ceremonyAddress].filter(Boolean).join(' '))} style={{ fontSize: '11px', color: soft, backgroundColor: gold, padding: '6px 12px', textDecoration: 'none', letterSpacing: '2px', textTransform: 'uppercase' as const }}>📍 Y aller</a>
+                    </Text>
+                  </div>
+                )}
+                {(receptionLocation || receptionAddress) && (
+                  <div style={{ padding: '12px 0', borderBottom: `1px solid ${gold}22` }}>
+                    <Text style={{ margin: 0, fontSize: '11px', color: gold, letterSpacing: '3px', textTransform: 'uppercase' as const }}>Réception{receptionTime ? ` — ${receptionTime}` : ''}</Text>
+                    {receptionLocation && <Text style={{ margin: '4px 0 0', fontSize: '15px', color: soft }}>{receptionLocation}</Text>}
+                    {receptionAddress && <Text style={{ margin: '2px 0 0', fontSize: '13px', color: '#666' }}>{receptionAddress}</Text>}
+                    <Text style={{ margin: '8px 0 0' }}>
+                      <a href={gmaps([receptionLocation, receptionAddress].filter(Boolean).join(' '))} style={{ fontSize: '11px', color: soft, backgroundColor: gold, padding: '6px 12px', textDecoration: 'none', letterSpacing: '2px', textTransform: 'uppercase' as const }}>📍 Y aller</a>
+                    </Text>
+                  </div>
+                )}
+                {program.map((p, i) => (
+                  <div key={i} style={{ padding: '14px 0', borderBottom: `1px solid ${gold}22` }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse' as const }}>
+                      <tbody>
+                        <tr>
+                          {p.image_url && (
+                            <td style={{ width: '80px', verticalAlign: 'top', paddingRight: '12px' }}>
+                              <Img src={p.image_url} alt={p.title || ''} width="76" height="76" style={{ objectFit: 'cover', borderRadius: '4px', display: 'block' }} />
+                            </td>
+                          )}
+                          <td style={{ verticalAlign: 'top' }}>
+                            <Text style={{ margin: 0, fontSize: '11px', color: gold, letterSpacing: '3px', textTransform: 'uppercase' as const }}>{p.time || ''}</Text>
+                            <Text style={{ margin: '2px 0 0', fontSize: '15px', color: soft, fontStyle: 'italic' as const }}>{p.title || ''}</Text>
+                            {p.location && <Text style={{ margin: '2px 0 0', fontSize: '13px', color: '#666' }}>{p.location}</Text>}
+                            {p.description && <Text style={{ margin: '4px 0 0', fontSize: '13px', color: '#666', lineHeight: 1.5 }}>{p.description}</Text>}
+                            {(p.address || p.location) && (
+                              <Text style={{ margin: '8px 0 0' }}>
+                                <a href={gmaps([p.location, p.address].filter(Boolean).join(' '))} style={{ fontSize: '11px', color: soft, backgroundColor: gold, padding: '6px 12px', textDecoration: 'none', letterSpacing: '2px', textTransform: 'uppercase' as const }}>📍 Y aller</a>
+                              </Text>
+                            )}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
+              </Section>
+            </>
+          )}
+
 
           {showGifts && (
             <>

@@ -132,27 +132,60 @@ export default function WeddingPage() {
     // The envelope should follow the wedding's primary palette color so it
     // matches the curtains and overall theme (e.g. deep bordeaux when the site
     // primary is red). Secondary color is used as a subtle gradient partner.
+    // Palette-first: the wedding's primary color ALWAYS wins so the envelope
+    // matches the site theme (bordeaux, emerald, midnight, ...). We keep the
+    // per-envelope override only when no palette primary color is defined.
     const paletteBg     = wedding.primary_color   || baseStyle.bg;
     const paletteFlap   = wedding.primary_color   || baseStyle.flap;
     const paletteAccent = wedding.secondary_color || baseStyle.accent;
     const s = {
-      bg:    wedding.envelope_flap_color  || paletteBg,
-      flap:  wedding.envelope_flap_color  || paletteFlap,
-      accent: wedding.envelope_seal_color || paletteAccent,
+      bg:    wedding.primary_color   ? paletteBg   : (wedding.envelope_flap_color || paletteBg),
+      flap:  wedding.primary_color   ? paletteFlap : (wedding.envelope_flap_color || paletteFlap),
+      accent: wedding.secondary_color ? paletteAccent : (wedding.envelope_seal_color || paletteAccent),
       paper: wedding.envelope_paper_color || "#FFFDF8",
     };
     const customMessage = wedding.envelope_message || envelope.message;
-    const i1 = (wedding.envelope_monogram?.[0] || wedding.partner1_name || "?")[0].toUpperCase();
-    const i2 = (wedding.envelope_monogram?.split("&")[1]?.trim()[0] || wedding.partner2_name || "?")[0].toUpperCase();
+    const coupleFull = `${wedding.partner1_name || ""} & ${wedding.partner2_name || ""}`.trim();
+
     return (
       <div className="min-h-screen flex items-center justify-center p-4 md:p-6"
         style={{ background: `radial-gradient(ellipse at center, ${s.bg} 0%, ${s.flap} 100%)` }}>
-        <div className="text-center w-full max-w-xl">
+        <div className="text-center w-full max-w-xl relative">
+          {/* Floating hearts / petals around the envelope */}
+          <div className="pointer-events-none absolute inset-0 -m-10 overflow-visible" aria-hidden>
+            {[
+              { l: "8%",  t: "10%", d: "0s",   sz: 14 },
+              { l: "88%", t: "18%", d: "0.6s", sz: 16 },
+              { l: "4%",  t: "70%", d: "1.2s", sz: 12 },
+              { l: "92%", t: "78%", d: "1.8s", sz: 14 },
+              { l: "50%", t: "-4%", d: "2.2s", sz: 12 },
+              { l: "50%", t: "104%", d: "2.6s", sz: 12 },
+            ].map((h, i) => (
+              <span key={i} className="absolute select-none animate-[float_5s_ease-in-out_infinite]"
+                style={{ left: h.l, top: h.t, animationDelay: h.d, color: s.accent, fontSize: h.sz, opacity: 0.75, filter: `drop-shadow(0 2px 6px ${s.accent}55)` }}>
+                ♥
+              </span>
+            ))}
+          </div>
+
           <div className="text-[10px] md:text-xs uppercase tracking-[0.5em] mb-6 md:mb-8" style={{ color: s.accent }}>Une invitation pour vous</div>
           <div className="relative w-full aspect-[1.5/1] mx-auto select-none" style={{ perspective: "1500px" }}>
             {/* Envelope body */}
             <div className="absolute inset-0 shadow-elegant overflow-hidden" style={{ backgroundColor: s.bg, border: `1px solid ${s.accent}55`, boxShadow: `0 25px 60px -15px #00000040, inset 0 0 80px ${s.accent}15` }}>
               <div className="absolute inset-0 opacity-15" style={{ backgroundImage: `repeating-linear-gradient(45deg, ${s.accent}22 0 1px, transparent 1px 8px)` }} />
+              {/* Couple names written on the envelope front (visible before opening) */}
+              {!envOpened && (
+                <div className="absolute inset-x-0 bottom-[18%] flex flex-col items-center gap-1 pointer-events-none">
+                  <div className="text-[9px] md:text-[10px] uppercase tracking-[0.4em]" style={{ color: `${s.paper}` , opacity: 0.75 }}>De la part de</div>
+                  <div className="italiana text-lg md:text-2xl leading-tight" style={{ color: s.paper, textShadow: `0 1px 6px ${s.accent}88` }}>{coupleFull}</div>
+                  <div className="w-10 h-px mt-1" style={{ background: s.paper, opacity: 0.6 }} />
+                </div>
+              )}
+              {/* Small floral corners */}
+              <div className="absolute top-2 left-2 text-[14px]" style={{ color: s.paper, opacity: 0.55 }}>❦</div>
+              <div className="absolute top-2 right-2 text-[14px]" style={{ color: s.paper, opacity: 0.55 }}>❦</div>
+              <div className="absolute bottom-2 left-2 text-[14px]" style={{ color: s.paper, opacity: 0.55 }}>❦</div>
+              <div className="absolute bottom-2 right-2 text-[14px]" style={{ color: s.paper, opacity: 0.55 }}>❦</div>
               {/* Letter inside */}
               <div className={`absolute inset-3 md:inset-5 transition-all duration-1000 flex flex-col items-center justify-center px-4 py-6 text-center ${envOpened ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`} style={{ backgroundColor: "#fff" }}>
                 <div className="absolute inset-2 border" style={{ borderColor: s.accent + "55" }} />
@@ -177,11 +210,12 @@ export default function WeddingPage() {
               style={{ height: "55%", backgroundColor: s.flap, clipPath: "polygon(0 0, 100% 0, 50% 100%)",
                 transform: envOpened ? "rotateX(-180deg)" : "rotateX(0deg)",
                 boxShadow: envOpened ? "none" : `0 4px 20px ${s.accent}30`, zIndex: envOpened ? 0 : 2 }} />
-            {/* Wax seal — clickable */}
+            {/* Wax seal — clickable, no initials, small heart instead */}
             {!envOpened && (
               <button onClick={() => setEnvOpened(true)}
                 className="absolute left-1/2 top-[50%] -translate-x-1/2 -translate-y-1/2 z-10 transition-transform duration-500 hover:scale-110 cursor-pointer animate-[fadeUp_1.2s_ease-out]"
-                style={{ filter: `drop-shadow(0 4px 8px ${s.accent}aa)` }}>
+                style={{ filter: `drop-shadow(0 4px 8px ${s.accent}aa)` }}
+                aria-label="Ouvrir l'enveloppe">
                 <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center"
                   style={{ background: `radial-gradient(circle at 35% 35%, ${s.accent}ee, ${s.accent})`,
                     boxShadow: `inset -3px -3px 8px rgba(0,0,0,0.4), inset 3px 3px 8px rgba(255,255,255,0.15)` }}>
@@ -189,14 +223,15 @@ export default function WeddingPage() {
                     background: `radial-gradient(circle at 70% 70%, transparent 60%, ${s.accent}cc 70%)`,
                     clipPath: "polygon(50% 0%, 65% 5%, 80% 12%, 92% 25%, 100% 42%, 98% 58%, 92% 75%, 80% 88%, 62% 96%, 45% 100%, 28% 96%, 14% 88%, 5% 72%, 0% 55%, 3% 38%, 12% 22%, 25% 10%, 38% 3%)",
                   }} />
-                  <div className="relative italiana text-xl md:text-2xl tracking-tight" style={{ color: "#F5E6C8", textShadow: "1px 1px 2px rgba(0,0,0,0.5)" }}>
-                    {i1}<span style={{ opacity: 0.7, margin: "0 1px" }}>&</span>{i2}
+                  <div className="relative text-xl md:text-2xl" style={{ color: "#F5E6C8", textShadow: "1px 1px 2px rgba(0,0,0,0.5)" }}>
+                    ♥
                   </div>
                 </div>
               </button>
             )}
           </div>
           {!envOpened && <p className="mt-6 md:mt-8 text-xs md:text-sm uppercase tracking-[0.3em] animate-pulse" style={{ color: s.accent }}>Cliquez sur le sceau pour ouvrir</p>}
+
           {envOpened && (
             <button onClick={() => setShowEnvelope(false)} className="inline-block mt-8 md:mt-10 px-8 md:px-10 py-3 md:py-4 text-xs md:text-sm uppercase tracking-[0.3em] transition-all hover:scale-105 shadow-lg" style={{ backgroundColor: s.accent, color: s.bg }}>
               Découvrir notre site →

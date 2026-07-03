@@ -20,7 +20,6 @@ const RsvpConfirmation = () => {
 
   const [wedding, setWedding] = useState<any>(null);
   const [guest, setGuest] = useState<any>(null);
-  const [qrImg, setQrImg] = useState<string>("");
   const [downloading, setDownloading] = useState(false);
   const [cagnotte, setCagnotte] = useState<any>(null);
   const [gifts, setGifts] = useState<any[]>([]);
@@ -33,10 +32,6 @@ const RsvpConfirmation = () => {
       if (guestId) {
         const { data: g } = await supabase.from("guests").select("*").eq("id", guestId).maybeSingle();
         setGuest(g);
-        if (g && w?.checkin_token) {
-          const url = `${window.location.origin}/checkin/${w.checkin_token}?g=${g.id}`;
-          setQrImg(await generateQrDataUrl(url));
-        }
       }
       if (w) {
         const { data: c } = await supabase.from("cagnotte").select("*").eq("wedding_id", w.id).maybeSingle();
@@ -48,11 +43,6 @@ const RsvpConfirmation = () => {
       }
     })();
   }, [slug, guestId]);
-
-  const qrTargetUrl = useMemo(() => {
-    if (!guest || !wedding?.checkin_token) return "";
-    return `${window.location.origin}/checkin/${wedding.checkin_token}?g=${guest.id}`;
-  }, [guest, wedding]);
 
   const handleDownload = async () => {
     if (!wedding || !guest) return;
@@ -73,8 +63,8 @@ const RsvpConfirmation = () => {
         guestCount: guest.guest_count,
         menu: { starter: guest.starter_choice, main: guest.main_choice, dessert: guest.dessert_choice },
         program: (wedding.program_items as any[]) || [],
+        accommodations: (wedding.accommodations as any[]) || [],
         photoUrl: wedding.couple_photo_url || wedding.hero_image_url,
-        qrUrl: qrTargetUrl,
         primaryColor: wedding.primary_color,
       });
       const url = URL.createObjectURL(blob);

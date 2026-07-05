@@ -7,6 +7,7 @@ import { TemplateCard } from "@/components/dashboard/TemplateCard";
 import { ImageUploadField } from "@/components/dashboard/ImageUploadField";
 import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw, MapPin, Upload, Share2, Mic, Square } from "lucide-react";
 import { toast } from "sonner";
+import { extractPaletteFromImage, nameFromHex } from "@/lib/colorNames";
 
 const SECTIONS = [
   { key: "story", label: "Notre histoire" },

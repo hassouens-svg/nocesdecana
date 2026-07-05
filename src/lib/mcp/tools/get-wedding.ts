@@ -6,7 +6,7 @@ export default defineTool({
   name: "get_wedding",
   title: "Get public wedding page",
   description:
-    "Fetch the public information of a wedding page by its slug (couple names, date, venue, program).",
+    "Fetch the public information of a wedding page by its public slug (couple names, date, venues, welcome message).",
   inputSchema: {
     slug: z
       .string()
@@ -23,7 +23,7 @@ export default defineTool({
     const { data, error } = await supabase
       .from("weddings")
       .select(
-        "id,slug,bride_first_name,groom_first_name,wedding_date,ceremony_venue,reception_venue,welcome_message",
+        "slug,partner1_name,partner2_name,wedding_date,ceremony_location,ceremony_address,ceremony_time,reception_location,reception_address,reception_time,dress_code,welcome_message",
       )
       .eq("slug", slug)
       .maybeSingle();

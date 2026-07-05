@@ -39,6 +39,19 @@ const RsvpPage = () => {
     })();
   }, [slug]);
 
+  // Keep the companions list length in sync with the guest count
+  useEffect(() => {
+    const additional = Math.max(0, (form.count || 1) - 1);
+    setForm((f) => {
+      if (f.companions.length === additional) return f;
+      const next = [...f.companions];
+      while (next.length < additional) next.push({ first_name: "", last_name: "" });
+      next.length = additional;
+      return { ...f, companions: next };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.count]);
+
   // Charge la 1ère photo de la galerie pour la miniature OG
   const [ogPhoto, setOgPhoto] = useState<string | undefined>();
   useEffect(() => {

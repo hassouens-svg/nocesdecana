@@ -255,3 +255,36 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
 .public-site { width: 100%; max-width: 100vw; overflow-x: hidden; }
 .public-site section, .public-site header, .public-site footer { max-width: 100vw; overflow-x: hidden; }
 
+/* Auto-contrast for hero sections that display a background photo.
+   The public template samples the photo brightness and sets data-hero-photo="dark|light"
+   so text (including tailwind-coloured helpers like the countdown) stays readable. */
+[data-hero-photo="dark"], [data-hero-photo="dark"] * {
+  color: #ffffff !important;
+}
+[data-hero-photo="dark"] { text-shadow: 0 2px 14px rgba(0,0,0,0.55); }
+[data-hero-photo="dark"]::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.55));
+  pointer-events: none;
+  z-index: 1;
+}
+[data-hero-photo="dark"] > * { position: relative; z-index: 2; }
+
+[data-hero-photo="light"], [data-hero-photo="light"] * {
+  color: #14110f !important;
+}
+[data-hero-photo="light"] { text-shadow: 0 1px 8px rgba(255,255,255,0.6); }
+[data-hero-photo="light"]::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.35), rgba(255,255,255,0.1) 45%, rgba(255,255,255,0.5));
+  pointer-events: none;
+  z-index: 1;
+}
+[data-hero-photo="light"] > * { position: relative; z-index: 2; }
+
+/* Preserve decorative accent SVG strokes/fills — they're not "text". */
+[data-hero-photo] svg { color: currentColor; }
+
+

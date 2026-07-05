@@ -260,6 +260,33 @@ const RsvpPage = () => {
                   className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none" />
               </div>
 
+              {form.companions.length > 0 && (
+                <div className="space-y-3 p-6 bg-secondary/30">
+                  <div className="eyebrow text-center">Vos accompagnant·e·s</div>
+                  <p className="text-xs text-foreground/60 text-center italic">Merci d'indiquer le nom et prénom de chaque personne qui vous accompagne — ils apparaîtront dans la liste des invités.</p>
+                  {form.companions.map((c, i) => (
+                    <div key={i} className="grid md:grid-cols-2 gap-3">
+                      <input required value={c.first_name}
+                        onChange={(e) => {
+                          const next = [...form.companions];
+                          next[i] = { ...next[i], first_name: e.target.value };
+                          setForm({ ...form, companions: next });
+                        }}
+                        placeholder={`Prénom accompagnant·e ${i + 1}`}
+                        className="w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
+                      <input required value={c.last_name}
+                        onChange={(e) => {
+                          const next = [...form.companions];
+                          next[i] = { ...next[i], last_name: e.target.value };
+                          setForm({ ...form, companions: next });
+                        }}
+                        placeholder="Nom"
+                        className="w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {dinerMenu && (
                 <div className="space-y-4 p-6 bg-secondary/30">
                   <div className="eyebrow text-center">Votre menu</div>

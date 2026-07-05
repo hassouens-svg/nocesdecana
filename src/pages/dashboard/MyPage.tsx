@@ -254,11 +254,12 @@ export default function MyPage() {
                 </div>
                 <div className="border-t border-border pt-4">
                   <div className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Palette de couleurs du mariage (s'affiche en cercles sur la page)</div>
-                  <p className="text-xs text-foreground/50 mb-3">Choisissez les couleurs de votre thème pour informer les invités. Elles apparaîtront comme des pastilles dans la section « Bon à savoir ».</p>
-                  <div className="flex flex-wrap gap-2 items-center">
+                  <p className="text-xs text-foreground/50 mb-3">Choisissez les couleurs de votre thème pour informer les invités. Elles apparaîtront comme des pastilles dans la section « Bon à savoir » avec leur nom en dessous.</p>
+                  <div className="flex flex-wrap gap-3 items-start">
                     {(f.palette_colors || []).map((c: string, i: number) => (
-                      <div key={i} className="relative group">
+                      <div key={i} className="relative group flex flex-col items-center gap-1">
                         <input type="color" value={c} onChange={e => { const arr = [...f.palette_colors]; arr[i] = e.target.value; setF({ ...f, palette_colors: arr }); }} className="w-12 h-12 rounded-full border-2 border-border cursor-pointer" style={{ backgroundColor: c }} />
+                        <span className="text-[10px] text-foreground/60 max-w-[64px] text-center leading-tight">{nameFromHex(c)}</span>
                         <button onClick={() => setF({ ...f, palette_colors: f.palette_colors.filter((_: any, j: number) => j !== i) })} className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-white rounded-full text-[10px] opacity-0 group-hover:opacity-100">×</button>
                       </div>
                     ))}
@@ -266,6 +267,31 @@ export default function MyPage() {
                       <button onClick={() => setF({ ...f, palette_colors: [...(f.palette_colors || []), "#C9A96E"] })} className="w-12 h-12 rounded-full border-2 border-dashed border-border flex items-center justify-center text-foreground/40 hover:border-gold-dark hover:text-gold-dark"><Plus className="w-4 h-4" /></button>
                     )}
                   </div>
+                  <label className="mt-4 inline-flex items-center gap-2 px-3 py-2 border border-dashed border-border hover:border-gold-dark cursor-pointer text-xs text-foreground/70">
+                    <Upload className="w-3.5 h-3.5" />
+                    Importer une photo pour extraire les couleurs
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={async e => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const url = URL.createObjectURL(file);
+                          const colors = await extractPaletteFromImage(url, 5);
+                          URL.revokeObjectURL(url);
+                          if (!colors.length) { toast.error("Aucune couleur détectée"); return; }
+                          setF({ ...f, palette_colors: colors });
+                          toast.success(`${colors.length} couleurs extraites`);
+                        } catch (err: any) {
+                          toast.error(err?.message || "Extraction impossible");
+                        } finally {
+                          e.target.value = "";
+                        }
+                      }}
+                    />
+                  </label>
                 </div>
               </Section>
 

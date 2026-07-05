@@ -1052,7 +1052,7 @@ function HeroCinema({ wedding, accent, headingFont, primary, countdown, bodyFont
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(48px, 11vw, 150px)', lineHeight: 0.95, color: '#F4EEE2', textShadow: '0 4px 30px rgba(0,0,0,0.6)' }}>
           {wedding.partner1_name}
         </h1>
-        <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-3xl sm:text-5xl my-2">et</div>
+        <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-3xl sm:text-5xl my-2">&amp;</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(48px, 11vw, 150px)', lineHeight: 0.95, color: '#F4EEE2', textShadow: '0 4px 30px rgba(0,0,0,0.6)' }}>
           {wedding.partner2_name}
         </h1>

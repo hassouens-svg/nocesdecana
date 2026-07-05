@@ -8,6 +8,7 @@ import { fr } from "date-fns/locale";
 import { getTemplate } from "@/lib/templates";
 import { PremiumStandalone } from "./PremiumStandalone";
 import { useImageBrightness } from "@/hooks/useImageBrightness";
+import { nameFromHex } from "@/lib/colorNames";
 
 /**
  * One props shape, ten very different visual implementations.

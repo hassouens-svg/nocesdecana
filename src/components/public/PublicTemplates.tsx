@@ -28,7 +28,7 @@ export interface TplProps {
 const FONT_FAMILY: Record<string, { h: string; b: string }> = {
   'playfair-inter':  { h: "'Playfair Display', serif",   b: "'Inter', sans-serif" },
   'cormorant-inter': { h: "'Cormorant Garamond', serif", b: "'Inter', sans-serif" },
-  'italiana-inter':  { h: "'Italiana', serif",           b: "'Inter', sans-serif" },
+  'italiana-inter':  { h: "inherit",           b: "'Inter', sans-serif" },
 };
 
 function useFonts(wedding: any) {
@@ -530,7 +530,7 @@ function HeroCentered({ wedding, accent, headingFont, primary, countdown, bodyFo
         )}
         <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.4em] sm:tracking-[0.5em] mb-5 sm:mb-8" style={{ color: accent }}>Save the Date</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(40px, 11vw, 160px)', lineHeight: 1, wordBreak: 'break-word' }}>{wedding.partner1_name}</h1>
-        <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-3xl sm:text-4xl md:text-6xl my-2 sm:my-4">&</div>
+        <div style={{ fontFamily: "inherit", color: accent }} className="text-3xl sm:text-4xl md:text-6xl my-2 sm:my-4">&</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(40px, 11vw, 160px)', lineHeight: 1, wordBreak: 'break-word' }}>{wedding.partner2_name}</h1>
         <div className="w-16 sm:w-20 h-px mx-auto my-6 sm:my-10" style={{ backgroundColor: accent }} />
         <div className="text-base sm:text-lg md:text-2xl capitalize opacity-90" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
@@ -551,7 +551,7 @@ function HeroSplit({ wedding, accent, headingFont, primary, countdown }: any) {
       <div className="flex items-center justify-center p-10 animate-[fadeUp_0.8s_ease-out]" style={{ backgroundColor: wedding.secondary_color }}>
         <div className="text-center max-w-md">
           <div className="text-[11px] uppercase tracking-[0.5em] mb-6" style={{ color: accent }}>Notre mariage</div>
-          <h1 style={{ fontFamily: headingFont }} className="text-5xl md:text-7xl leading-tight">{wedding.partner1_name}<br /><span style={{ color: accent, fontFamily: "'Italiana', serif" }}>&</span><br />{wedding.partner2_name}</h1>
+          <h1 style={{ fontFamily: headingFont }} className="text-5xl md:text-7xl leading-tight">{wedding.partner1_name}<br /><span style={{ color: accent, fontFamily: "inherit" }}>&</span><br />{wedding.partner2_name}</h1>
           <div className="w-16 h-px mx-auto my-8" style={{ backgroundColor: accent }} />
           <div className="text-lg capitalize">{dateFr(wedding.wedding_date)}</div>
           {countdown.target && <div className="mt-8"><Countdown date={countdown.target} /></div>}
@@ -573,7 +573,7 @@ function HeroFullPhoto({ wedding, accent, headingFont, primary, countdown }: any
       <div className="relative z-10 text-white p-10 md:p-20 max-w-4xl animate-[fadeUp_1.2s_ease-out]">
         <div className="text-[11px] uppercase tracking-[0.5em] mb-4" style={{ color: accent }}>Save the Date</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(48px, 10vw, 140px)', lineHeight: 0.95 }}>
-          {wedding.partner1_name} <span style={{ color: accent, fontFamily: "'Italiana', serif" }}>&</span> {wedding.partner2_name}
+          {wedding.partner1_name} <span style={{ color: accent, fontFamily: "inherit" }}>&</span> {wedding.partner2_name}
         </h1>
         <div className="text-lg capitalize mt-6 opacity-90">{dateFr(wedding.wedding_date)} · {wedding.ceremony_location}</div>
         {countdown.target && <div className="mt-8"><Countdown date={countdown.target} /></div>}
@@ -623,7 +623,7 @@ function HeroParallax({ wedding, accent, headingFont, primary, countdown }: any)
       <div className="absolute inset-0 bg-black/50" />
       <div className="relative z-10 text-center text-white px-6">
         <div className="text-[11px] uppercase tracking-[0.5em] mb-6" style={{ color: accent }}>Notre élopement</div>
-        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(48px, 12vw, 160px)', lineHeight: 1 }}>{wedding.partner1_name}<br /><span style={{ color: accent, fontFamily: "'Italiana', serif" }}>&</span><br />{wedding.partner2_name}</h1>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(48px, 12vw, 160px)', lineHeight: 1 }}>{wedding.partner1_name}<br /><span style={{ color: accent, fontFamily: "inherit" }}>&</span><br />{wedding.partner2_name}</h1>
         <div className="text-lg capitalize mt-8 opacity-80">{dateFr(wedding.wedding_date)}</div>
         {countdown.target && <div className="mt-8"><Countdown date={countdown.target} /></div>}
         <CtaButton to={`/${wedding.slug}/rsvp`} primary={primary}>RSVP</CtaButton>
@@ -640,7 +640,7 @@ function HeroMonogram({ wedding, accent, headingFont, primary, countdown }: any)
       <div className="relative text-center text-white px-6 animate-[scaleIn_1s_ease-out]">
         <div className="text-[11px] uppercase tracking-[0.6em] mb-8" style={{ color: accent }}>Une soirée Art Déco</div>
         <div className="relative inline-block">
-          <div style={{ fontFamily: "'Italiana', serif", color: accent, fontSize: 'clamp(120px, 30vw, 360px)', lineHeight: 0.9 }}>{i1}<span className="opacity-60">&</span>{i2}</div>
+          <div style={{ fontFamily: "inherit", color: accent, fontSize: 'clamp(120px, 30vw, 360px)', lineHeight: 0.9 }}>{i1}<span className="opacity-60">&</span>{i2}</div>
           <div className="absolute inset-0 border-2 -m-8" style={{ borderColor: accent }} />
         </div>
         <div className="mt-12" style={{ fontFamily: headingFont, fontSize: 28 }}>{wedding.partner1_name} & {wedding.partner2_name}</div>
@@ -673,7 +673,7 @@ function HeroCard({ wedding, accent, headingFont, primary, countdown }: any) {
         <div className="relative">
           <Heart className="w-7 h-7 mx-auto mb-6" style={{ color: accent }} />
           <div className="text-[11px] uppercase tracking-[0.5em] mb-6" style={{ color: accent }}>Vous êtes invité·e</div>
-          <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(40px, 8vw, 80px)', lineHeight: 1.05 }}>{wedding.partner1_name} <span style={{ color: accent, fontFamily: "'Italiana', serif" }}>&</span> {wedding.partner2_name}</h1>
+          <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(40px, 8vw, 80px)', lineHeight: 1.05 }}>{wedding.partner1_name} <span style={{ color: accent, fontFamily: "inherit" }}>&</span> {wedding.partner2_name}</h1>
           <div className="my-6 capitalize">{dateFr(wedding.wedding_date)}</div>
           {wedding.ceremony_location && <div className="text-sm opacity-70">{wedding.ceremony_location}</div>}
           {countdown.target && <div className="mt-6"><Countdown date={countdown.target} /></div>}
@@ -714,7 +714,7 @@ function HeroFilm({ wedding, accent, headingFont, primary, countdown }: any) {
       <div className="absolute bottom-0 left-0 right-0 h-10 bg-black flex items-center justify-around">{Array.from({length: 20}).map((_,i)=><div key={i} className="w-3 h-4 bg-white/10" />)}</div>
       <div className="relative z-10 text-center px-6">
         <div className="text-[10px] uppercase tracking-[0.6em] mb-6" style={{ color: accent }}>Une histoire d'amour</div>
-        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(48px, 12vw, 140px)', lineHeight: 1 }}>{wedding.partner1_name}<br /><span style={{ color: accent, fontFamily: "'Italiana', serif" }}>&</span><br />{wedding.partner2_name}</h1>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(48px, 12vw, 140px)', lineHeight: 1 }}>{wedding.partner1_name}<br /><span style={{ color: accent, fontFamily: "inherit" }}>&</span><br />{wedding.partner2_name}</h1>
         <div className="mt-8 capitalize">{dateFr(wedding.wedding_date)}</div>
         {countdown.target && <div className="mt-6"><Countdown date={countdown.target} /></div>}
         <CtaButton to={`/${wedding.slug}/rsvp`} primary={primary}>Confirmer ma présence</CtaButton>
@@ -756,7 +756,7 @@ function HeroBotanical({ wedding, accent, headingFont, primary, countdown, bodyF
       <div className="relative z-10 text-center max-w-2xl">
         <div className="text-[11px] uppercase tracking-[0.5em] mb-6" style={{ color: accent }}>Save the date · {new Date(wedding.wedding_date || Date.now()).getFullYear()}</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(46px, 10vw, 120px)', lineHeight: 1, color: primary }}>{wedding.partner1_name}</h1>
-        <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-5xl my-3">&</div>
+        <div style={{ fontFamily: "inherit", color: accent }} className="text-5xl my-3">&</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(46px, 10vw, 120px)', lineHeight: 1, color: primary }}>{wedding.partner2_name}</h1>
         <div className="flex items-center justify-center gap-3 mt-8" style={{ color: accent }}>
           <div className="h-px w-10" style={{ backgroundColor: accent }} />
@@ -787,7 +787,7 @@ function HeroArch({ wedding, accent, headingFont, primary, countdown, bodyFont }
         <div className="text-center mt-6 sm:mt-10">
           <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.4em] sm:tracking-[0.5em] mb-3 sm:mb-4" style={{ color: accent }}>Vous êtes invité·e</div>
           <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(28px, 7vw, 78px)', lineHeight: 1.05, color: primary }}>
-            {wedding.partner1_name} <span style={{ fontFamily: "'Italiana', serif", color: accent }}>&</span> {wedding.partner2_name}
+            {wedding.partner1_name} <span style={{ fontFamily: "inherit", color: accent }}>&</span> {wedding.partner2_name}
           </h1>
           <div className="capitalize mt-3 sm:mt-4 text-sm sm:text-base" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
           {countdown.target && <div className="mt-4 sm:mt-6"><Countdown date={countdown.target} /></div>}
@@ -805,7 +805,7 @@ function HeroPolaroid({ wedding, accent, headingFont, primary, countdown }: any)
     <section className="relative min-h-screen overflow-hidden px-6 py-20 flex flex-col items-center justify-center" style={{ backgroundColor: wedding.secondary_color || '#FFF9F1', backgroundImage: `radial-gradient(${accent}11 1px, transparent 1px)`, backgroundSize: '18px 18px' }}>
       <div className="text-center mb-10">
         <div className="text-[11px] uppercase tracking-[0.5em] mb-4" style={{ color: accent }}>Notre album</div>
-        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(44px, 9vw, 96px)', lineHeight: 1, color: primary }}>{wedding.partner1_name} <span style={{ fontFamily: "'Italiana', serif", color: accent }}>&</span> {wedding.partner2_name}</h1>
+        <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(44px, 9vw, 96px)', lineHeight: 1, color: primary }}>{wedding.partner1_name} <span style={{ fontFamily: "inherit", color: accent }}>&</span> {wedding.partner2_name}</h1>
         <div className="capitalize mt-3 opacity-80">{dateFr(wedding.wedding_date)}</div>
       </div>
       <div className="relative flex flex-wrap justify-center gap-6 max-w-3xl">
@@ -817,7 +817,7 @@ function HeroPolaroid({ wedding, accent, headingFont, primary, countdown }: any)
               {/* washi tape */}
               <div className="absolute -top-3 left-4 w-16 h-5 opacity-80" style={{ backgroundColor: accent + 'cc', transform: 'rotate(-8deg)' }} />
             </div>
-            <div className="text-center text-xs mt-2 opacity-70" style={{ fontFamily: "'Italiana', serif" }}>♡</div>
+            <div className="text-center text-xs mt-2 opacity-70" style={{ fontFamily: "inherit" }}>♡</div>
           </div>
         ))}
       </div>
@@ -839,13 +839,13 @@ function HeroWaxSeal({ wedding, accent, headingFont, primary, countdown, bodyFon
         <div className="relative mx-auto mb-8" style={{ width: 110, height: 110 }}>
           <div className="absolute inset-0 rounded-full shadow-lg" style={{ background: `radial-gradient(circle at 30% 30%, ${primary}ee, ${primary} 60%, #3a0e16 100%)` }} />
           <div className="absolute inset-2 rounded-full" style={{ border: `2px dashed ${accent}aa` }} />
-          <div className="absolute inset-0 flex items-center justify-center" style={{ fontFamily: "'Italiana', serif", color: accent, fontSize: 38, lineHeight: 1 }}>
+          <div className="absolute inset-0 flex items-center justify-center" style={{ fontFamily: "inherit", color: accent, fontSize: 38, lineHeight: 1 }}>
             {i1}<span className="opacity-70 mx-0.5">&</span>{i2}
           </div>
         </div>
         <div className="text-[11px] uppercase tracking-[0.5em] mb-4" style={{ color: accent }}>L'invitation</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(38px, 7vw, 72px)', lineHeight: 1.1, color: primary }}>
-          {wedding.partner1_name} <span style={{ fontFamily: "'Italiana', serif", color: accent }}>&</span> {wedding.partner2_name}
+          {wedding.partner1_name} <span style={{ fontFamily: "inherit", color: accent }}>&</span> {wedding.partner2_name}
         </h1>
         <div className="my-5 capitalize" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
         {wedding.ceremony_location && <div className="text-sm opacity-70">{wedding.ceremony_location}</div>}
@@ -881,7 +881,7 @@ function HeroBoho({ wedding, accent, headingFont, primary, countdown, bodyFont }
       <div className="relative z-10 text-center max-w-xl mt-16">
         <div className="text-[11px] uppercase tracking-[0.5em] mb-6" style={{ color: accent }}>Sous le soleil ☼</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(44px, 10vw, 110px)', lineHeight: 1, color: primary }}>{wedding.partner1_name}</h1>
-        <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-5xl my-2">&</div>
+        <div style={{ fontFamily: "inherit", color: accent }} className="text-5xl my-2">&</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(44px, 10vw, 110px)', lineHeight: 1, color: primary }}>{wedding.partner2_name}</h1>
         <div className="capitalize mt-6" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
         {countdown.target && <div className="mt-8"><Countdown date={countdown.target} /></div>}
@@ -906,7 +906,7 @@ function HeroStamp({ wedding, accent, headingFont, primary, countdown, bodyFont 
             <div className="text-[10px] uppercase tracking-[0.5em] mb-2" style={{ color: accent }}>Postal · Express</div>
             <div className="text-[10px] uppercase tracking-[0.5em] mb-6" style={{ color: primary }}>Save the date</div>
             <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(38px, 8vw, 70px)', lineHeight: 1.05, color: primary }}>
-              {wedding.partner1_name}<br /><span style={{ fontFamily: "'Italiana', serif", color: accent }}>&</span><br />{wedding.partner2_name}
+              {wedding.partner1_name}<br /><span style={{ fontFamily: "inherit", color: accent }}>&</span><br />{wedding.partner2_name}
             </h1>
             {/* Postmark */}
             <div className="absolute top-4 left-4 w-20 h-20 rounded-full flex items-center justify-center text-[9px] text-center leading-tight" style={{ border: `1.5px solid ${accent}`, color: accent, transform: 'rotate(-12deg)', opacity: 0.85 }}>
@@ -946,7 +946,7 @@ function HeroMosaic({ wedding, accent, headingFont, primary, countdown, bodyFont
         <div className="relative bg-white/85 backdrop-blur-sm p-12 md:p-16 max-w-2xl text-center" style={{ borderRadius: '50% 50% 50% 50% / 12% 12% 12% 12%', border: `2px solid ${primary}` }}>
           <div className="text-[11px] uppercase tracking-[0.5em] mb-4" style={{ color: accent }}>زفاف · Notre union</div>
           <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(40px, 9vw, 86px)', lineHeight: 1, color: primary }}>
-            {wedding.partner1_name}<br /><span style={{ fontFamily: "'Italiana', serif", color: accent }}>&</span><br />{wedding.partner2_name}
+            {wedding.partner1_name}<br /><span style={{ fontFamily: "inherit", color: accent }}>&</span><br />{wedding.partner2_name}
           </h1>
           <div className="capitalize mt-5" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
           {countdown.target && <div className="mt-6"><Countdown date={countdown.target} /></div>}
@@ -977,7 +977,7 @@ function HeroWatercolor({ wedding, accent, headingFont, primary, countdown, body
       <div className="relative z-10 text-center max-w-xl">
         <div className="text-[11px] uppercase tracking-[0.5em] mb-6" style={{ color: accent }}>Aquarelle d'amour</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(46px, 10vw, 110px)', lineHeight: 1, color: primary }}>{wedding.partner1_name}</h1>
-        <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-5xl my-3 italic">&</div>
+        <div style={{ fontFamily: "inherit", color: accent }} className="text-5xl my-3 italic">&</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(46px, 10vw, 110px)', lineHeight: 1, color: primary }}>{wedding.partner2_name}</h1>
         <div className="capitalize mt-6" style={{ fontFamily: bodyFont }}>{dateFr(wedding.wedding_date)}</div>
         {countdown.target && <div className="mt-8"><Countdown date={countdown.target} /></div>}
@@ -1015,7 +1015,7 @@ function HeroEditorial({ wedding, accent, headingFont, primary, countdown, bodyF
           <h1 style={{ fontFamily: headingFont, color: primary, fontSize: 'clamp(40px, 7vw, 96px)', lineHeight: 0.95, letterSpacing: '-0.01em' }}>
             {wedding.partner1_name}
           </h1>
-          <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-3xl md:text-5xl my-3">&</div>
+          <div style={{ fontFamily: "inherit", color: accent }} className="text-3xl md:text-5xl my-3">&</div>
           <h1 style={{ fontFamily: headingFont, color: primary, fontSize: 'clamp(40px, 7vw, 96px)', lineHeight: 0.95, letterSpacing: '-0.01em' }}>
             {wedding.partner2_name}
           </h1>
@@ -1056,7 +1056,7 @@ function HeroCinema({ wedding, accent, headingFont, primary, countdown, bodyFont
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(48px, 11vw, 150px)', lineHeight: 0.95, color: '#F4EEE2', textShadow: '0 4px 30px rgba(0,0,0,0.6)' }}>
           {wedding.partner1_name}
         </h1>
-        <div style={{ fontFamily: "'Italiana', serif", color: accent }} className="text-3xl sm:text-5xl my-2">&amp;</div>
+        <div style={{ fontFamily: "inherit", color: accent }} className="text-3xl sm:text-5xl my-2">&amp;</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(48px, 11vw, 150px)', lineHeight: 0.95, color: '#F4EEE2', textShadow: '0 4px 30px rgba(0,0,0,0.6)' }}>
           {wedding.partner2_name}
         </h1>
@@ -1091,7 +1091,7 @@ function HeroNoir({ wedding, accent, headingFont, primary, countdown, bodyFont }
         )}
         <div className="text-[10px] uppercase tracking-[0.6em] mb-6" style={{ color: accent }}>— Couture Edition —</div>
         <h1 style={{ fontFamily: headingFont, fontSize: 'clamp(36px, 9vw, 120px)', lineHeight: 1, color: '#F2EBDD', letterSpacing: '0.02em' }}>
-          {wedding.partner1_name} <span style={{ color: accent, fontFamily: "'Italiana', serif", letterSpacing: 0 }}>&</span> {wedding.partner2_name}
+          {wedding.partner1_name} <span style={{ color: accent, fontFamily: "inherit", letterSpacing: 0 }}>&</span> {wedding.partner2_name}
         </h1>
         <div className="flex items-center justify-center gap-4 my-8">
           <span className="w-16 h-px" style={{ backgroundColor: accent }} />
@@ -1251,7 +1251,7 @@ export function PublicTemplate(props: TplProps) {
           <div className="absolute inset-0 bg-black/35" />
           <div className="relative z-10 h-full flex flex-col items-center justify-center text-white px-6 text-center">
             <div className="text-[10px] uppercase tracking-[0.6em] mb-4" style={{ color: '#fff', opacity: 0.85 }}>À très bientôt</div>
-            <h2 style={{ fontFamily: headingFont, fontSize: 'clamp(36px, 7vw, 80px)' }} className="leading-tight">{wedding.partner1_name} <span style={{ fontFamily: "'Italiana', serif" }}>&</span> {wedding.partner2_name}</h2>
+            <h2 style={{ fontFamily: headingFont, fontSize: 'clamp(36px, 7vw, 80px)' }} className="leading-tight">{wedding.partner1_name} <span style={{ fontFamily: "inherit" }}>&</span> {wedding.partner2_name}</h2>
             <div className="w-16 h-px my-6 bg-white/70" />
             <div className="text-sm uppercase tracking-[0.4em] opacity-80 capitalize">{dateFr(wedding.wedding_date)}</div>
           </div>

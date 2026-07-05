@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Search, Download, Upload, Trash2, X, Users, MailCheck } from "lucide-react";
+import { Plus, Search, Download, Upload, Trash2, X, Users, MailCheck, AlertTriangle, Merge, Link2, Check } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Guests() {
@@ -136,6 +136,8 @@ export default function Guests() {
     }
   };
 
+  const conflicts = guests.filter(g => g.needs_review);
+
   return (
     <DashboardLayout title="Gestion des invités">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
@@ -144,6 +146,11 @@ export default function Guests() {
         <Stat label="Refusés ✗" value={counts.no} color="text-destructive" />
         <Stat label="Sans réponse" value={counts.pending} color="text-orange-600" />
       </div>
+
+      {conflicts.length > 0 && (
+        <ConflictsPanel conflicts={conflicts} allGuests={guests} onChanged={load} />
+      )}
+
 
       <div className="flex flex-wrap gap-3 mb-6">
         <div className="flex bg-card border border-border">

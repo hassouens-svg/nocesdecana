@@ -23,6 +23,7 @@ const RsvpPage = () => {
     allergy: "",
     message: "",
     answers: {} as Record<string, string>,
+    companions: [] as { first_name: string; last_name: string }[],
   });
 
   useEffect(() => {

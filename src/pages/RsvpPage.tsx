@@ -204,6 +204,21 @@ const RsvpPage = () => {
         }).catch(() => {});
       }
 
+      // Register the guest's companions as separate guest rows so the couple
+      // sees them in the guest list and can seat them.
+      if (savedId && status === "yes" && form.companions.length > 0) {
+        const people = form.companions
+          .map((c) => ({ first_name: c.first_name.trim(), last_name: c.last_name.trim() }))
+          .filter((c) => c.first_name || c.last_name);
+        if (people.length > 0) {
+          const { error: pErr } = await (supabase as any).rpc("rsvp_add_plus_ones", {
+            _wedding_id: wedding.id,
+            _inviter_id: savedId,
+            _people: people,
+          });
+          if (pErr) console.warn("plus-one insert failed", pErr);
+        }
+      }
 
       const params = new URLSearchParams({ name: form.first_name });
       if (savedId && status === "yes") params.set("guest", savedId);

@@ -293,7 +293,8 @@ export default function MyPage() {
                     />
                   </label>
                 </div>
-              </Section>
+
+
 
               <Section title="Polices (mises à jour en direct dans l'aperçu)">
                 <div className="grid grid-cols-3 gap-3">

@@ -519,3 +519,111 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
 function Field({ label, children }: any) {
   return <div><label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">{label}</label>{children}</div>;
 }
+
+/**
+ * Panel shown at the top of the guest list when RSVPs came in with a name
+ * that doesn't exactly match anyone in the list (same last name only,
+ * or same first name only). The couple picks the resolution per line.
+ */
+function ConflictsPanel({ conflicts, allGuests, onChanged }:
+  { conflicts: any[]; allGuests: any[]; onChanged: () => void }) {
+  const [open, setOpen] = useState(true);
+  const [linkTargets, setLinkTargets] = useState<Record<string, string>>({});
+  const byId = new Map(allGuests.map(g => [g.id, g]));
+
+  const merge = async (source: any, targetId: string) => {
+    const target = byId.get(targetId);
+    if (!target) return;
+    if (!confirm(
+      `Fusionner « ${source.first_name} ${source.last_name || ""} » (RSVP) dans « ${target.first_name} ${target.last_name || ""} » ?\n\n` +
+      `Le RSVP (statut, menu, régimes, message…) sera copié sur l'invité existant, et la fiche en doublon supprimée.`
+    )) return;
+    const { error } = await (supabase as any).rpc("guests_merge", { _source_id: source.id, _target_id: targetId });
+    if (error) toast.error(error.message);
+    else { toast.success("Fusionné avec succès"); onChanged(); }
+  };
+
+  const keepSeparate = async (source: any) => {
+    const { error } = await (supabase as any).rpc("guests_clear_review", { _id: source.id });
+    if (error) toast.error(error.message);
+    else { toast.success("Gardé comme invité séparé"); onChanged(); }
+  };
+
+  const reasonLabel = (r?: string) =>
+    r === "same_last_name" ? "même nom de famille"
+    : r === "same_first_name" ? "même prénom"
+    : "similaire";
+
+  return (
+    <div className="mb-6 border-2 border-orange-400 bg-orange-50">
+      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-3 p-4 text-left">
+        <AlertTriangle className="w-5 h-5 text-orange-600 shrink-0" />
+        <div className="flex-1">
+          <div className="text-sm font-medium text-orange-900">
+            {conflicts.length} réponse{conflicts.length > 1 ? "s" : ""} RSVP à vérifier
+          </div>
+          <div className="text-xs text-orange-800/80">
+            Ces personnes ont répondu avec un nom proche d'un invité déjà dans la liste. Vérifiez s'il s'agit du même invité.
+          </div>
+        </div>
+        <span className="text-xs uppercase tracking-widest text-orange-700">{open ? "Masquer" : "Voir"}</span>
+      </button>
+
+      {open && (
+        <div className="border-t border-orange-200 divide-y divide-orange-100">
+          {conflicts.map(source => {
+            const suggested = source.possible_match_id ? byId.get(source.possible_match_id) : null;
+            const chosen = linkTargets[source.id] || source.possible_match_id || "";
+            const others = allGuests
+              .filter(g => g.id !== source.id && !g.needs_review)
+              .sort((a, b) => `${a.first_name} ${a.last_name || ""}`.localeCompare(`${b.first_name} ${b.last_name || ""}`));
+            return (
+              <div key={source.id} className="p-4 bg-white">
+                <div className="flex flex-wrap items-center gap-2 text-sm mb-3">
+                  <span className="font-medium">{source.first_name} {source.last_name}</span>
+                  <span className="text-xs px-2 py-0.5 rounded bg-orange-100 text-orange-800">
+                    RSVP {source.rsvp_status === "yes" ? "confirmé" : source.rsvp_status === "no" ? "refusé" : "reçu"}
+                  </span>
+                  {suggested && (
+                    <span className="text-xs text-foreground/60">
+                      → suggestion : <b>{suggested.first_name} {suggested.last_name}</b> ({reasonLabel(source.duplicate_reason)})
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={chosen}
+                    onChange={e => setLinkTargets(t => ({ ...t, [source.id]: e.target.value }))}
+                    className="text-sm border border-border px-2 py-1.5 bg-white min-w-[220px]"
+                  >
+                    <option value="">— Choisir l'invité à fusionner —</option>
+                    {others.map(g => (
+                      <option key={g.id} value={g.id}>{g.first_name} {g.last_name || ""}</option>
+                    ))}
+                  </select>
+
+                  <button
+                    onClick={() => chosen && merge(source, chosen)}
+                    disabled={!chosen}
+                    className="px-3 py-1.5 bg-orange-600 text-white text-xs uppercase tracking-widest flex items-center gap-2 disabled:opacity-40"
+                  >
+                    <Merge className="w-3 h-3" /> Fusionner
+                  </button>
+
+                  <button
+                    onClick={() => keepSeparate(source)}
+                    className="px-3 py-1.5 border border-border text-xs uppercase tracking-widest flex items-center gap-2 hover:bg-secondary"
+                  >
+                    <Check className="w-3 h-3" /> Garder séparé
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+

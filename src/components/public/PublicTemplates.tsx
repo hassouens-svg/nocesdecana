@@ -410,9 +410,12 @@ function InfoChips({ wedding, accent, headingFont }: any) {
           <div className="text-[10px] uppercase tracking-widest opacity-60 mb-1">{it.label}</div>
           <div style={{ fontFamily: headingFont, fontSize: 18 }}>{it.value}</div>
           {it.colors && it.colors.length > 0 && (
-            <div className="flex justify-center gap-2 mt-3">
+            <div className="flex flex-wrap justify-center gap-3 mt-3">
               {it.colors.map((c: string, j: number) => (
-                <span key={j} className="w-6 h-6 rounded-full border" style={{ backgroundColor: c, borderColor: accent + '55' }} />
+                <div key={j} className="flex flex-col items-center gap-1">
+                  <span className="w-7 h-7 rounded-full border" style={{ backgroundColor: c, borderColor: accent + '55' }} />
+                  <span className="text-[9px] uppercase tracking-wider opacity-70">{nameFromHex(c)}</span>
+                </div>
               ))}
             </div>
           )}

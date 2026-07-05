@@ -401,6 +401,7 @@ export type Database = {
           created_at: string
           dessert_choice: string | null
           dietary: string[] | null
+          duplicate_reason: string | null
           email: string | null
           first_name: string
           group_type: string | null
@@ -411,8 +412,10 @@ export type Database = {
           last_name: string | null
           main_choice: string | null
           message: string | null
+          needs_review: boolean
           personal_code: string | null
           phone: string | null
+          possible_match_id: string | null
           rsvp_answers: Json | null
           rsvp_responded_at: string | null
           rsvp_status: string | null
@@ -431,6 +434,7 @@ export type Database = {
           created_at?: string
           dessert_choice?: string | null
           dietary?: string[] | null
+          duplicate_reason?: string | null
           email?: string | null
           first_name: string
           group_type?: string | null
@@ -441,8 +445,10 @@ export type Database = {
           last_name?: string | null
           main_choice?: string | null
           message?: string | null
+          needs_review?: boolean
           personal_code?: string | null
           phone?: string | null
+          possible_match_id?: string | null
           rsvp_answers?: Json | null
           rsvp_responded_at?: string | null
           rsvp_status?: string | null
@@ -461,6 +467,7 @@ export type Database = {
           created_at?: string
           dessert_choice?: string | null
           dietary?: string[] | null
+          duplicate_reason?: string | null
           email?: string | null
           first_name?: string
           group_type?: string | null
@@ -471,8 +478,10 @@ export type Database = {
           last_name?: string | null
           main_choice?: string | null
           message?: string | null
+          needs_review?: boolean
           personal_code?: string | null
           phone?: string | null
+          possible_match_id?: string | null
           rsvp_answers?: Json | null
           rsvp_responded_at?: string | null
           rsvp_status?: string | null
@@ -484,6 +493,13 @@ export type Database = {
           wedding_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "guests_possible_match_id_fkey"
+            columns: ["possible_match_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "guests_wedding_id_fkey"
             columns: ["wedding_id"]
@@ -1529,6 +1545,7 @@ export type Database = {
           created_at: string
           dessert_choice: string | null
           dietary: string[] | null
+          duplicate_reason: string | null
           email: string | null
           first_name: string
           group_type: string | null
@@ -1539,8 +1556,10 @@ export type Database = {
           last_name: string | null
           main_choice: string | null
           message: string | null
+          needs_review: boolean
           personal_code: string | null
           phone: string | null
+          possible_match_id: string | null
           rsvp_answers: Json | null
           rsvp_responded_at: string | null
           rsvp_status: string | null
@@ -1812,6 +1831,11 @@ export type Database = {
           slug: string
           wedding_date: string
         }[]
+      }
+      guests_clear_review: { Args: { _id: string }; Returns: undefined }
+      guests_merge: {
+        Args: { _source_id: string; _target_id: string }
+        Returns: undefined
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       move_to_dlq: {

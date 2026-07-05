@@ -1,12 +1,13 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
-import { Calendar, Clock, MapPin, Heart, Gift, Mail, Hotel, Sparkles, Palette as PaletteIcon, Shirt } from "lucide-react";
+import { Calendar, Clock, MapPin, Heart, Gift, Mail, Hotel, Sparkles, Palette as PaletteIcon, Shirt, ChevronDown } from "lucide-react";
 import { Countdown } from "@/components/Countdown";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { getTemplate } from "@/lib/templates";
 import { PremiumStandalone } from "./PremiumStandalone";
+import { useImageBrightness } from "@/hooks/useImageBrightness";
 
 /**
  * One props shape, ten very different visual implementations.
@@ -1124,9 +1125,16 @@ export function PublicTemplate(props: TplProps) {
 
   const heroProps = { wedding, accent: accentReal, primary, headingFont, bodyFont, countdown: props.countdown };
 
+  // Auto contrast on hero when there's a background photo.
+  const { isDark: heroIsDark, isLight: heroIsLight } = useImageBrightness(wedding.hero_image_url);
+  const heroPhoto = wedding.hero_image_url ? (heroIsDark ? "dark" : heroIsLight ? "light" : undefined) : undefined;
+
   return (
     <Wrap bg={bg} dark={dark} bodyFont={bodyFont}>
-      <Hero {...heroProps} />
+      <div data-hero-photo={heroPhoto} style={heroPhoto ? { position: "relative" } : undefined}>
+        <Hero {...heroProps} />
+      </div>
+
 
       {sections.story !== false && (wedding.story_text || wedding.welcome_message || wedding.story_image_url) && (
         <section className="py-20 md:py-28 px-6">

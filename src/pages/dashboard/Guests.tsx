@@ -213,7 +213,7 @@ export default function Guests() {
                   checked={filtered.length > 0 && filtered.every(g => selected.has(g.id))}
                   onChange={toggleSelectAll} />
               </th>
-              {["Prénom", "Nom", "Email", "Téléphone", "Groupe", "Invitation", "RSVP", "Régimes", ""].map(h => <th key={h} className="text-left p-3 font-medium text-xs uppercase tracking-wider">{h}</th>)}
+              {["Prénom", "Nom", "Email", "Téléphone", "Groupe", "Invitation", "RSVP", "Régimes", "Invité par", ""].map(h => <th key={h} className="text-left p-3 font-medium text-xs uppercase tracking-wider">{h}</th>)}
             </tr>
           </thead>
           <tbody>

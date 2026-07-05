@@ -369,6 +369,31 @@ function Accommodations({ items, accent, headingFont }: any) {
   );
 }
 
+function AccommodationsToggle({ items, accent, headingFont, primary }: any) {
+  const [open, setOpen] = useState(false);
+  if (!items?.length) return null;
+  return (
+    <div className="max-w-4xl mx-auto mt-12 text-center">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="inline-flex items-center gap-2 px-8 py-3 text-xs uppercase tracking-[0.3em] border transition-all hover:opacity-90"
+        style={{ borderColor: accent, color: accent }}
+      >
+        <Hotel className="w-4 h-4" />
+        {open ? "Masquer les hébergements" : "Voir les hébergements suggérés"}
+        <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="mt-10">
+          <Accommodations items={items} accent={accent} headingFont={headingFont} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+
 function InfoChips({ wedding, accent, headingFont }: any) {
   const items: any[] = [];
   if (wedding.dress_code)         items.push({ icon: Shirt,    label: "Dress code",   value: wedding.dress_code });

@@ -1169,6 +1169,10 @@ export function PublicTemplate(props: TplProps) {
           ) : (
             <ProgramList items={wedding.program_items} accent={accentReal} headingFont={headingFont} />
           )}
+
+          {sections.accommodations !== false && wedding.accommodations?.length > 0 && (
+            <AccommodationsToggle items={wedding.accommodations} accent={accentReal} headingFont={headingFont} primary={primary} />
+          )}
         </section>
       )}
 
@@ -1182,13 +1186,6 @@ export function PublicTemplate(props: TplProps) {
       <MoodboardSection weddingId={wedding.id} accent={accentReal} headingFont={headingFont} dark={dark} />
 
 
-
-      {sections.accommodations !== false && wedding.accommodations?.length > 0 && (
-        <section className="py-20 md:py-28 px-6">
-          <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Où dormir</SectionTitle>
-          <Accommodations items={wedding.accommodations} accent={accentReal} headingFont={headingFont} />
-        </section>
-      )}
 
 
       {sections.donation && wedding.donation_url && (

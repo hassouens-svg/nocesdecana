@@ -87,27 +87,14 @@ const RsvpPage = () => {
       if (form.allergy) dietary.push(`Allergie: ${form.allergy}`);
       const status = form.presence === "yes" ? "yes" : form.presence === "no" ? "no" : "no_response";
 
-      // Cherche un invité existant par email OU par (prénom + nom) pour mettre à jour son RSVP
-      let existingId: string | null = null;
-      if (form.email) {
-        const { data } = await supabase
-          .from("guests")
-          .select("id")
-          .eq("wedding_id", wedding.id)
-          .ilike("email", form.email.trim())
-          .maybeSingle();
-        if (data?.id) existingId = data.id;
-      }
-      if (!existingId && form.first_name && form.last_name) {
-        const { data } = await supabase
-          .from("guests")
-          .select("id")
-          .eq("wedding_id", wedding.id)
-          .ilike("first_name", form.first_name.trim())
-          .ilike("last_name", form.last_name.trim())
-          .maybeSingle();
-        if (data?.id) existingId = data.id;
-      }
+      // Let the secured RPC handle guest matching:
+      //  · exact (first + last) match → auto-link to that guest
+      //  · same first or same last → create a new guest flagged "needs_review"
+      //  · no match → create a new guest
+      // No frontend lookup here — the couple doesn't always store guest emails
+      // in their list, so email matching would create silent duplicates.
+      const existingId: string | null = null;
+
 
       // Route all writes through the secured SECURITY DEFINER RPC.
       // It validates inputs, restricts writable columns, and prevents cross-guest tampering.

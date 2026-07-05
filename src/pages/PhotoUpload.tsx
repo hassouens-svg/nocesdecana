@@ -138,7 +138,7 @@ export default function PhotoUpload() {
         <div className="text-center max-w-md">
           <CheckCircle2 className="w-16 h-16 mx-auto text-gold-dark mb-4" strokeWidth={1} />
           <h1 className="display text-3xl mb-3">Merci {name} !</h1>
-          <p className="text-sm text-soft-black/70">{done} photo{done > 1 ? "s" : ""} envoyée{done > 1 ? "s" : ""} à {wedding.partner1_name} et {wedding.partner2_name}. Elles apparaîtront dans la galerie après validation.</p>
+          <p className="text-sm text-soft-black/70">{done} photo{done > 1 ? "s" : ""} envoyée{done > 1 ? "s" : ""} à {wedding.partner1_name} & {wedding.partner2_name}. Elles apparaîtront dans la galerie après validation.</p>
           <button onClick={clearAll} className="mt-6 px-6 py-2 border border-soft-black/20 hover:border-gold-dark text-xs uppercase tracking-widest">Envoyer d'autres photos</button>
         </div>
       </div>

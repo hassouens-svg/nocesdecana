@@ -1,12 +1,13 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
-import { Calendar, Clock, MapPin, Heart, Gift, Mail, Hotel, Sparkles, Palette as PaletteIcon, Shirt } from "lucide-react";
+import { Calendar, Clock, MapPin, Heart, Gift, Mail, Hotel, Sparkles, Palette as PaletteIcon, Shirt, ChevronDown } from "lucide-react";
 import { Countdown } from "@/components/Countdown";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { getTemplate } from "@/lib/templates";
 import { PremiumStandalone } from "./PremiumStandalone";
+import { useImageBrightness } from "@/hooks/useImageBrightness";
 
 /**
  * One props shape, ten very different visual implementations.
@@ -367,6 +368,31 @@ function Accommodations({ items, accent, headingFont }: any) {
     </div>
   );
 }
+
+function AccommodationsToggle({ items, accent, headingFont, primary }: any) {
+  const [open, setOpen] = useState(false);
+  if (!items?.length) return null;
+  return (
+    <div className="max-w-4xl mx-auto mt-12 text-center">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="inline-flex items-center gap-2 px-8 py-3 text-xs uppercase tracking-[0.3em] border transition-all hover:opacity-90"
+        style={{ borderColor: accent, color: accent }}
+      >
+        <Hotel className="w-4 h-4" />
+        {open ? "Masquer les hébergements" : "Voir les hébergements suggérés"}
+        <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="mt-10">
+          <Accommodations items={items} accent={accent} headingFont={headingFont} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 
 function InfoChips({ wedding, accent, headingFont }: any) {
   const items: any[] = [];
@@ -1124,9 +1150,16 @@ export function PublicTemplate(props: TplProps) {
 
   const heroProps = { wedding, accent: accentReal, primary, headingFont, bodyFont, countdown: props.countdown };
 
+  // Auto contrast on hero when there's a background photo.
+  const { isDark: heroIsDark, isLight: heroIsLight } = useImageBrightness(wedding.hero_image_url);
+  const heroPhoto = wedding.hero_image_url ? (heroIsDark ? "dark" : heroIsLight ? "light" : undefined) : undefined;
+
   return (
     <Wrap bg={bg} dark={dark} bodyFont={bodyFont}>
-      <Hero {...heroProps} />
+      <div data-hero-photo={heroPhoto} style={heroPhoto ? { position: "relative" } : undefined}>
+        <Hero {...heroProps} />
+      </div>
+
 
       {sections.story !== false && (wedding.story_text || wedding.welcome_message || wedding.story_image_url) && (
         <section className="py-20 md:py-28 px-6">
@@ -1161,6 +1194,10 @@ export function PublicTemplate(props: TplProps) {
           ) : (
             <ProgramList items={wedding.program_items} accent={accentReal} headingFont={headingFont} />
           )}
+
+          {sections.accommodations !== false && wedding.accommodations?.length > 0 && (
+            <AccommodationsToggle items={wedding.accommodations} accent={accentReal} headingFont={headingFont} primary={primary} />
+          )}
         </section>
       )}
 
@@ -1174,13 +1211,6 @@ export function PublicTemplate(props: TplProps) {
       <MoodboardSection weddingId={wedding.id} accent={accentReal} headingFont={headingFont} dark={dark} />
 
 
-
-      {sections.accommodations !== false && wedding.accommodations?.length > 0 && (
-        <section className="py-20 md:py-28 px-6">
-          <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Où dormir</SectionTitle>
-          <Accommodations items={wedding.accommodations} accent={accentReal} headingFont={headingFont} />
-        </section>
-      )}
 
 
       {sections.donation && wedding.donation_url && (

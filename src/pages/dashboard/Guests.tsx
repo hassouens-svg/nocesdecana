@@ -213,16 +213,25 @@ export default function Guests() {
                   checked={filtered.length > 0 && filtered.every(g => selected.has(g.id))}
                   onChange={toggleSelectAll} />
               </th>
-              {["Prénom", "Nom", "Email", "Téléphone", "Groupe", "Invitation", "RSVP", "Régimes", ""].map(h => <th key={h} className="text-left p-3 font-medium text-xs uppercase tracking-wider">{h}</th>)}
+              {["Prénom", "Nom", "Email", "Téléphone", "Groupe", "Invitation", "RSVP", "Régimes", "Invité par", ""].map(h => <th key={h} className="text-left p-3 font-medium text-xs uppercase tracking-wider">{h}</th>)}
             </tr>
           </thead>
           <tbody>
-            {filtered.map(g => (
+            {filtered.map(g => {
+              const inviter = g.invited_by_id ? guests.find(x => x.id === g.invited_by_id) : null;
+              return (
               <tr key={g.id} className={`border-t border-border hover:bg-secondary/40 cursor-pointer ${selected.has(g.id) ? "bg-gold-dark/5" : ""}`} onClick={() => setEditing(g)}>
                 <td className="p-3" onClick={e => e.stopPropagation()}>
                   <input type="checkbox" checked={selected.has(g.id)} onChange={() => toggleSelect(g.id)} />
                 </td>
-                <td className="p-3">{g.first_name}</td>
+                <td className="p-3">
+                  <span className="inline-flex items-center gap-2">
+                    {g.first_name}
+                    {g.is_plus_one && (
+                      <span title="Accompagnant·e ajouté·e lors du RSVP" className="text-[9px] uppercase tracking-widest px-1.5 py-0.5 bg-gold-dark/15 text-gold-dark border border-gold-dark/30">+1</span>
+                    )}
+                  </span>
+                </td>
                 <td className="p-3">{g.last_name}</td>
                 <td className="p-3 text-foreground/70">{g.email}</td>
                 <td className="p-3 text-foreground/70">{g.phone}</td>
@@ -234,10 +243,14 @@ export default function Guests() {
                 </td>
                 <td className="p-3" onClick={e => e.stopPropagation()}><InlineRsvp guest={g} onChanged={load} /></td>
                 <td className="p-3 text-xs">{(g.dietary || []).join(", ")}</td>
+                <td className="p-3 text-xs text-foreground/70">
+                  {inviter ? `Invité par ${inviter.first_name} ${inviter.last_name || ""}`.trim() : <span className="text-foreground/30">—</span>}
+                </td>
                 <td className="p-3"><button onClick={(e) => { e.stopPropagation(); deleteGuest(g.id, `${g.first_name} ${g.last_name || ""}`.trim()); }} title="Supprimer cet invité" className="text-foreground/40 hover:text-destructive"><Trash2 className="w-4 h-4" /></button></td>
               </tr>
-            ))}
-            {filtered.length === 0 && <tr><td colSpan={10} className="p-12 text-center text-foreground/50">Aucun invité — clique sur « Ajout en masse » pour saisir ta liste rapidement</td></tr>}
+              );
+            })}
+            {filtered.length === 0 && <tr><td colSpan={11} className="p-12 text-center text-foreground/50">Aucun invité — clique sur « Ajout en masse » pour saisir ta liste rapidement</td></tr>}
           </tbody>
         </table>
       </div>

@@ -409,6 +409,8 @@ export type Database = {
           id: string
           invitation_sent: boolean
           invitation_sent_at: string | null
+          invited_by_id: string | null
+          is_plus_one: boolean
           last_name: string | null
           main_choice: string | null
           message: string | null
@@ -442,6 +444,8 @@ export type Database = {
           id?: string
           invitation_sent?: boolean
           invitation_sent_at?: string | null
+          invited_by_id?: string | null
+          is_plus_one?: boolean
           last_name?: string | null
           main_choice?: string | null
           message?: string | null
@@ -475,6 +479,8 @@ export type Database = {
           id?: string
           invitation_sent?: boolean
           invitation_sent_at?: string | null
+          invited_by_id?: string | null
+          is_plus_one?: boolean
           last_name?: string | null
           main_choice?: string | null
           message?: string | null
@@ -493,6 +499,13 @@ export type Database = {
           wedding_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "guests_invited_by_id_fkey"
+            columns: ["invited_by_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "guests_possible_match_id_fkey"
             columns: ["possible_match_id"]
@@ -1553,6 +1566,8 @@ export type Database = {
           id: string
           invitation_sent: boolean
           invitation_sent_at: string | null
+          invited_by_id: string | null
+          is_plus_one: boolean
           last_name: string | null
           main_choice: string | null
           message: string | null
@@ -1854,6 +1869,10 @@ export type Database = {
           msg_id: number
           read_ct: number
         }[]
+      }
+      rsvp_add_plus_ones: {
+        Args: { _inviter_id: string; _people: Json; _wedding_id: string }
+        Returns: undefined
       }
       rsvp_upsert_guest: {
         Args: {

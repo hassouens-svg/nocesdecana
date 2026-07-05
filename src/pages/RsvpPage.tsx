@@ -23,6 +23,7 @@ const RsvpPage = () => {
     allergy: "",
     message: "",
     answers: {} as Record<string, string>,
+    companions: [] as { first_name: string; last_name: string }[],
   });
 
   useEffect(() => {
@@ -37,6 +38,19 @@ const RsvpPage = () => {
       setLoading(false);
     })();
   }, [slug]);
+
+  // Keep the companions list length in sync with the guest count
+  useEffect(() => {
+    const additional = Math.max(0, (form.count || 1) - 1);
+    setForm((f) => {
+      if (f.companions.length === additional) return f;
+      const next = [...f.companions];
+      while (next.length < additional) next.push({ first_name: "", last_name: "" });
+      next.length = additional;
+      return { ...f, companions: next };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.count]);
 
   // Charge la 1ère photo de la galerie pour la miniature OG
   const [ogPhoto, setOgPhoto] = useState<string | undefined>();
@@ -190,6 +204,21 @@ const RsvpPage = () => {
         }).catch(() => {});
       }
 
+      // Register the guest's companions as separate guest rows so the couple
+      // sees them in the guest list and can seat them.
+      if (savedId && status === "yes" && form.companions.length > 0) {
+        const people = form.companions
+          .map((c) => ({ first_name: c.first_name.trim(), last_name: c.last_name.trim() }))
+          .filter((c) => c.first_name || c.last_name);
+        if (people.length > 0) {
+          const { error: pErr } = await (supabase as any).rpc("rsvp_add_plus_ones", {
+            _wedding_id: wedding.id,
+            _inviter_id: savedId,
+            _people: people,
+          });
+          if (pErr) console.warn("plus-one insert failed", pErr);
+        }
+      }
 
       const params = new URLSearchParams({ name: form.first_name });
       if (savedId && status === "yes") params.set("guest", savedId);
@@ -245,6 +274,33 @@ const RsvpPage = () => {
                 <input type="number" min={1} max={10} value={form.count} onChange={(e) => setForm({ ...form, count: parseInt(e.target.value) || 1 })}
                   className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none" />
               </div>
+
+              {form.companions.length > 0 && (
+                <div className="space-y-3 p-6 bg-secondary/30">
+                  <div className="eyebrow text-center">Vos accompagnant·e·s</div>
+                  <p className="text-xs text-foreground/60 text-center italic">Merci d'indiquer le nom et prénom de chaque personne qui vous accompagne — ils apparaîtront dans la liste des invités.</p>
+                  {form.companions.map((c, i) => (
+                    <div key={i} className="grid md:grid-cols-2 gap-3">
+                      <input required value={c.first_name}
+                        onChange={(e) => {
+                          const next = [...form.companions];
+                          next[i] = { ...next[i], first_name: e.target.value };
+                          setForm({ ...form, companions: next });
+                        }}
+                        placeholder={`Prénom accompagnant·e ${i + 1}`}
+                        className="w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
+                      <input required value={c.last_name}
+                        onChange={(e) => {
+                          const next = [...form.companions];
+                          next[i] = { ...next[i], last_name: e.target.value };
+                          setForm({ ...form, companions: next });
+                        }}
+                        placeholder="Nom"
+                        className="w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {dinerMenu && (
                 <div className="space-y-4 p-6 bg-secondary/30">

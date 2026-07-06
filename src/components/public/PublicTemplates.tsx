@@ -398,8 +398,14 @@ function AccommodationsToggle({ items, accent, headingFont, primary }: any) {
 function InfoChips({ wedding, accent, headingFont }: any) {
   const items: any[] = [];
   if (wedding.dress_code)         items.push({ icon: Shirt,    label: "Dress code",   value: wedding.dress_code });
-  if (wedding.color_palette_text || (wedding.palette_colors && wedding.palette_colors.length > 0)) {
-    items.push({ icon: PaletteIcon, label: "Palette", value: wedding.color_palette_text || "Notre palette", colors: wedding.palette_colors || [] });
+  if (wedding.color_palette_text || wedding.palette_image_url || (wedding.palette_colors && wedding.palette_colors.length > 0)) {
+    items.push({
+      icon: PaletteIcon,
+      label: "Palette",
+      value: wedding.color_palette_text || "Notre palette",
+      colors: wedding.palette_colors || [],
+      paletteImage: wedding.palette_image_url || null,
+    });
   }
   if (wedding.welcome_notes)      items.push({ icon: Sparkles, label: "À savoir",     value: wedding.welcome_notes });
   if (!items.length) return null;
@@ -410,7 +416,16 @@ function InfoChips({ wedding, accent, headingFont }: any) {
           <it.icon className="w-5 h-5 mx-auto mb-3" style={{ color: accent }} />
           <div className="text-[10px] uppercase tracking-widest opacity-60 mb-1">{it.label}</div>
           <div style={{ fontFamily: headingFont, fontSize: 18 }}>{it.value}</div>
-          {it.colors && it.colors.length > 0 && (
+          {it.paletteImage ? (
+            <div className="mt-4 flex justify-center">
+              <img
+                src={it.paletteImage}
+                alt="Palette d'inspiration"
+                className="w-full max-w-[220px] aspect-square object-cover"
+                style={{ border: `1px solid ${accent}55` }}
+              />
+            </div>
+          ) : it.colors && it.colors.length > 0 && (
             <div className="flex flex-wrap justify-center gap-3 mt-3">
               {it.colors.map((c: string, j: number) => (
                 <div key={j} className="flex flex-col items-center gap-1">
@@ -1205,7 +1220,7 @@ export function PublicTemplate(props: TplProps) {
         </section>
       )}
 
-      {(wedding.dress_code || wedding.color_palette_text || (wedding.palette_colors?.length > 0) || wedding.welcome_notes) && (
+      {(wedding.dress_code || wedding.color_palette_text || wedding.palette_image_url || (wedding.palette_colors?.length > 0) || wedding.welcome_notes) && (
         <section className="py-16 px-6" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }}>
           <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Bon à savoir</SectionTitle>
           <InfoChips wedding={wedding} accent={accentReal} headingFont={headingFont} />

@@ -1298,6 +1298,7 @@ export type Database = {
           notify_tasks: boolean
           page_password: string | null
           palette_colors: Json
+          palette_image_url: string | null
           partner1_name: string
           partner2_name: string
           photo_shape: string
@@ -1395,6 +1396,7 @@ export type Database = {
           notify_tasks?: boolean
           page_password?: string | null
           palette_colors?: Json
+          palette_image_url?: string | null
           partner1_name: string
           partner2_name: string
           photo_shape?: string
@@ -1492,6 +1494,7 @@ export type Database = {
           notify_tasks?: boolean
           page_password?: string | null
           palette_colors?: Json
+          palette_image_url?: string | null
           partner1_name?: string
           partner2_name?: string
           photo_shape?: string
@@ -1793,6 +1796,7 @@ export type Database = {
           notify_tasks: boolean
           page_password: string | null
           palette_colors: Json
+          palette_image_url: string | null
           partner1_name: string
           partner2_name: string
           photo_shape: string

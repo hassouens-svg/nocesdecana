@@ -16,6 +16,7 @@ export type Accommodation = {
   distance?: string;
   price?: string;
   description?: string;
+  image_url?: string | null;
 };
 
 export type InvitationData = {
@@ -199,17 +200,31 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     pdf.link(x, yy - h + 1.5, width, h, { url });
   };
 
+  // Centered button on its own row (used inside the practical-info sections)
+  const buttonRow = (label: string, url: string, yy: number, width = 70) => {
+    const h = 9;
+    const x = (W - width) / 2;
+    pdf.setFillColor(30, 30, 30);
+    pdf.rect(x, yy, width, h, "F");
+    pdf.setTextColor(255, 253, 245);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(9);
+    pdf.text(label, W / 2, yy + h / 2 + 1.5, { align: "center" });
+    pdf.link(x, yy, width, h, { url });
+  };
+
   if (d.ceremonyLocation || d.ceremonyAddress) {
     section("Cérémonie");
     line("Lieu", d.ceremonyLocation);
     line("Adresse", d.ceremonyAddress);
     line("Heure", d.ceremonyTime);
     if (d.ceremonyAddress || d.ceremonyLocation) {
-      y += 3;
-      button("📍 Y ALLER", gmapsUrl([d.ceremonyLocation, d.ceremonyAddress].filter(Boolean).join(" ")), M, y + 4, 34);
-      y += 12;
+      y += 5;
+      y = ensureSpace(14, y);
+      buttonRow("📍 Y ALLER", gmapsUrl([d.ceremonyLocation, d.ceremonyAddress].filter(Boolean).join(" ")), y, 70);
+      y += 14;
     }
-    y += 2;
+    y += 3;
   }
 
   if (d.receptionLocation || d.receptionAddress) {
@@ -218,11 +233,12 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     line("Adresse", d.receptionAddress);
     line("Heure", d.receptionTime);
     if (d.receptionAddress || d.receptionLocation) {
-      y += 3;
-      button("📍 Y ALLER", gmapsUrl([d.receptionLocation, d.receptionAddress].filter(Boolean).join(" ")), M, y + 4, 34);
-      y += 12;
+      y += 5;
+      y = ensureSpace(14, y);
+      buttonRow("📍 Y ALLER", gmapsUrl([d.receptionLocation, d.receptionAddress].filter(Boolean).join(" ")), y, 70);
+      y += 14;
     }
-    y += 2;
+    y += 3;
   }
 
 
@@ -244,115 +260,155 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     y += 4;
   }
 
-  // ============ Programme with photos ============
+  // Helper: centered button (wider), on its own row
+  const buttonCentered = (label: string, url: string, yy: number, width = 70) => {
+    const h = 10;
+    const x = (W - width) / 2;
+    pdf.setFillColor(30, 30, 30);
+    pdf.rect(x, yy, width, h, "F");
+    pdf.setTextColor(255, 253, 245);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(9);
+    pdf.text(label, W / 2, yy + h / 2 + 1.5, { align: "center" });
+    pdf.link(x, yy, width, h, { url });
+  };
+
+  // ============ Programme with LARGE photos, one per page ============
   if (d.program && d.program.length > 0) {
-    y = ensureSpace(30, y);
-    section("Programme");
-
     for (const p of d.program) {
-      const imgObj = p.image_url ? await loadImage(p.image_url) : null;
-      const imgSize = 30; // square thumb
-      const hasGo = !!(p.address || p.location);
-      // Reserve enough room for image + text + button on its own row
-      const minBlock = (imgObj ? imgSize : 20) + (hasGo ? 12 : 4);
-      y = ensureSpace(minBlock + 6, y);
+      // New page for each program item so it fills the space
+      pdf.addPage();
+      pdf.setFillColor(245, 241, 232);
+      pdf.rect(0, 0, W, H, "F");
 
-      const startY = y;
-      let textX = M;
-      const textWidth = W - 2 * M;
+      let py = M + 5;
+      pdf.setTextColor(gold);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(9);
+      pdf.text("PROGRAMME", W / 2, py, { align: "center" });
+      py += 5;
+      pdf.setDrawColor(gold);
+      pdf.line(W / 2 - 15, py, W / 2 + 15, py);
+      py += 10;
 
-      if (imgObj) {
-        const { w, h, offsetX, offsetY } = fitInto(imgObj.w, imgObj.h, imgSize, imgSize);
-        try {
-          pdf.addImage(imgObj.dataUrl, "JPEG", M + offsetX, startY + offsetY, w, h, undefined, "FAST");
-        } catch {
-          try { pdf.addImage(imgObj.dataUrl, "PNG", M + offsetX, startY + offsetY, w, h, undefined, "FAST"); } catch {}
+      // Large image (fills width, up to ~130mm tall)
+      if (p.image_url) {
+        const imgObj = await loadImage(p.image_url);
+        if (imgObj) {
+          const boxW = W - 2 * M;
+          const boxH = 130;
+          const { w, h, offsetX, offsetY } = fitInto(imgObj.w, imgObj.h, boxW, boxH);
+          try {
+            pdf.addImage(imgObj.dataUrl, "JPEG", M + offsetX, py + offsetY, w, h, undefined, "FAST");
+          } catch {
+            try { pdf.addImage(imgObj.dataUrl, "PNG", M + offsetX, py + offsetY, w, h, undefined, "FAST"); } catch {}
+          }
+          py += boxH + 8;
         }
-        textX = M + imgSize + 6;
       }
 
-      const remainingW = W - M - textX;
-
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(9);
-      pdf.setTextColor(gold);
-      pdf.text(p.time || "", textX, startY + 4);
-
-      pdf.setFont("times", "italic");
-      pdf.setFontSize(12);
-      pdf.setTextColor(30, 30, 30);
-      const titleLines = pdf.splitTextToSize(p.title || "", remainingW - 20);
-      pdf.text(titleLines, textX + 18, startY + 4);
-
-      let ty = startY + 4 + Math.max(1, titleLines.length) * 5;
-
+      // Time + title centered
+      if (p.time) {
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(10);
+        pdf.setTextColor(gold);
+        pdf.text(p.time, W / 2, py, { align: "center" });
+        py += 6;
+      }
+      if (p.title) {
+        pdf.setFont("times", "italic");
+        pdf.setFontSize(20);
+        pdf.setTextColor(30, 30, 30);
+        const t = pdf.splitTextToSize(p.title, W - 2 * M);
+        pdf.text(t, W / 2, py, { align: "center" });
+        py += t.length * 8;
+      }
       if (p.location) {
         pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(9);
+        pdf.setFontSize(11);
         pdf.setTextColor(90, 90, 90);
-        pdf.text(p.location, textX, ty);
-        ty += 4;
+        pdf.text(p.location, W / 2, py, { align: "center" });
+        py += 6;
       }
       if (p.description) {
         pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(9);
+        pdf.setFontSize(10);
         pdf.setTextColor(110, 110, 110);
-        const desc = pdf.splitTextToSize(p.description, remainingW);
-        pdf.text(desc, textX, ty);
-        ty += desc.length * 4;
+        const desc = pdf.splitTextToSize(p.description, W - 2 * M - 20);
+        pdf.text(desc, W / 2, py, { align: "center" });
       }
 
-      // Place the "Y aller" button on its own row, BELOW the entire block
-      // (past the image AND the text), aligned left under the image.
-      const bottomOfBlock = Math.max(startY + (imgObj ? imgSize : 0), ty) + 4;
-      if (hasGo) {
-        button("📍 Y ALLER", gmapsUrl([p.location, p.address].filter(Boolean).join(" ")), M, bottomOfBlock + 5, 34);
-        y = bottomOfBlock + 10;
-      } else {
-        y = bottomOfBlock;
+      // Button pinned near the bottom of the page
+      if (p.address || p.location) {
+        buttonCentered(
+          "📍 Y ALLER",
+          gmapsUrl([p.location, p.address].filter(Boolean).join(" ")),
+          H - 30,
+          70
+        );
       }
-      y += 4;
-
-      // Elegant divider between programme items
-      pdf.setDrawColor(200, 190, 170);
-      pdf.setLineWidth(0.2);
-      pdf.line(M, y - 2, W - M, y - 2);
-      y += 2;
     }
   }
 
-
-  // ============ Hébergements ============
+  // ============ Hébergements: one large card per page ============
   if (d.accommodations && d.accommodations.length > 0) {
-    y = ensureSpace(30, y);
-    section("Où loger");
     for (const a of d.accommodations) {
-      y = ensureSpace(22, y);
-      pdf.setFont("times", "italic");
-      pdf.setFontSize(12);
-      pdf.setTextColor(30, 30, 30);
-      pdf.text(a.name || "Hébergement", M, y);
+      pdf.addPage();
+      pdf.setFillColor(245, 241, 232);
+      pdf.rect(0, 0, W, H, "F");
 
-      const meta = [a.platform, a.distance, a.price].filter(Boolean).join(" · ");
+      let py = M + 5;
+      pdf.setTextColor(gold);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(9);
+      pdf.text("OÙ LOGER", W / 2, py, { align: "center" });
+      py += 5;
+      pdf.setDrawColor(gold);
+      pdf.line(W / 2 - 15, py, W / 2 + 15, py);
+      py += 10;
+
+      if (a.image_url) {
+        const imgObj = await loadImage(a.image_url);
+        if (imgObj) {
+          const boxW = W - 2 * M;
+          const boxH = 120;
+          const { w, h, offsetX, offsetY } = fitInto(imgObj.w, imgObj.h, boxW, boxH);
+          try {
+            pdf.addImage(imgObj.dataUrl, "JPEG", M + offsetX, py + offsetY, w, h, undefined, "FAST");
+          } catch {
+            try { pdf.addImage(imgObj.dataUrl, "PNG", M + offsetX, py + offsetY, w, h, undefined, "FAST"); } catch {}
+          }
+          py += boxH + 10;
+        }
+      }
+
+      pdf.setFont("times", "italic");
+      pdf.setFontSize(22);
+      pdf.setTextColor(30, 30, 30);
+      const nm = pdf.splitTextToSize(a.name || "Hébergement", W - 2 * M);
+      pdf.text(nm, W / 2, py, { align: "center" });
+      py += nm.length * 9;
+
+      const meta = [a.platform, a.distance, a.price].filter(Boolean).join("  ·  ");
       if (meta) {
         pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(9);
+        pdf.setFontSize(10);
         pdf.setTextColor(120, 120, 120);
-        pdf.text(meta, M, y + 4);
+        pdf.text(meta, W / 2, py, { align: "center" });
+        py += 6;
       }
 
       if (a.description) {
         pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(9);
+        pdf.setFontSize(11);
         pdf.setTextColor(90, 90, 90);
-        const dd = pdf.splitTextToSize(a.description, W - 2 * M - 40);
-        pdf.text(dd, M, y + 9);
+        const dd = pdf.splitTextToSize(a.description, W - 2 * M - 20);
+        pdf.text(dd, W / 2, py + 4, { align: "center" });
       }
 
       if (a.url) {
-        button("🏨 OÙ LOGER", a.url, W - M - 36, y + 2, 36);
+        buttonCentered("🏨 RÉSERVER / VOIR", a.url, H - 30, 80);
       }
-      y += 18;
     }
   }
 

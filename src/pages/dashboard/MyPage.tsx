@@ -154,6 +154,7 @@ export default function MyPage() {
       program_items: f.program_items,
       rsvp_questions: f.rsvp_questions,
       palette_colors: f.palette_colors || [],
+      palette_image_url: f.palette_image_url || null,
       envelope_intro_enabled: !!f.envelope_intro_enabled,
       photo_shape: f.photo_shape || 'square',
       program_style: f.program_style || 'timeline',

@@ -323,27 +323,70 @@ export default function SeatingPlan() {
 
                     {/* Liste des invités assignés */}
                     <div className="space-y-1 min-h-[60px]">
-                      {occupants.map(g => (
-                        <div key={g.id} className="text-xs bg-secondary/40 px-2 py-1.5 flex items-center justify-between group">
-                          <span className="truncate">
-                            {g.first_name} {g.last_name?.[0] || ""}{g.last_name ? "." : ""}
-                            {g.rsvp_status !== "yes" && (
-                              <span className="ml-1 text-[9px] text-orange-600 uppercase">
-                                {g.rsvp_status === "no" ? "refusé" : "sans rép."}
-                              </span>
-                            )}
-                          </span>
-                          <button onClick={() => assignGuest(g.id, null)} className="text-foreground/30 hover:text-destructive opacity-0 group-hover:opacity-100">
-                            <X className="w-3 h-3" />
-                          </button>
-                        </div>
-                      ))}
+                      {occupants.map(g => {
+                        const inviter = g.invited_by_id ? guests.find(x => x.id === g.invited_by_id) : null;
+                        return (
+                          <div key={g.id} className="text-xs bg-secondary/40 px-2 py-1.5 flex items-center justify-between group">
+                            <span className="truncate flex items-center gap-1.5">
+                              {g.first_name} {g.last_name?.[0] || ""}{g.last_name ? "." : ""}
+                              {inviter && (
+                                <span title={`Invité par ${inviter.first_name} ${inviter.last_name || ""}`} className="text-[8px] px-1 py-px bg-gold-soft/60 text-gold-dark border border-gold-dark/30 uppercase tracking-wider">+1</span>
+                              )}
+                              {g.rsvp_status !== "yes" && (
+                                <span className="ml-1 text-[9px] text-orange-600 uppercase">
+                                  {g.rsvp_status === "no" ? "refusé" : "sans rép."}
+                                </span>
+                              )}
+                            </span>
+                            <button onClick={() => assignGuest(g.id, null)} className="text-foreground/30 hover:text-destructive opacity-0 group-hover:opacity-100">
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        );
+                      })}
                       {occupants.length === 0 && (
                         <div className="text-[11px] text-foreground/40 text-center py-3 border border-dashed border-border">
                           Glisse un invité ici
                         </div>
                       )}
                     </div>
+
+                    {/* Suggestions : accompagnants / invitants pas encore à cette table */}
+                    {(() => {
+                      const occSet = new Set(occupants.map(o => o.id));
+                      const suggestions: any[] = [];
+                      occupants.forEach(o => {
+                        if (o.invited_by_id && !occSet.has(o.invited_by_id)) {
+                          const inv = guests.find(x => x.id === o.invited_by_id);
+                          if (inv) suggestions.push({ who: inv, reason: `a invité ${o.first_name}` });
+                        }
+                        guests.filter(x => x.invited_by_id === o.id).forEach(pu => {
+                          if (!occSet.has(pu.id)) suggestions.push({ who: pu, reason: `invité(e) par ${o.first_name}` });
+                        });
+                      });
+                      const unique = suggestions.filter((s, i, arr) => arr.findIndex(x => x.who.id === s.who.id) === i).slice(0, 4);
+                      if (!unique.length || full) return null;
+                      return (
+                        <div className="mt-3 pt-3 border-t border-dashed border-gold-dark/30">
+                          <div className="text-[9px] uppercase tracking-widest text-gold-dark mb-1.5">Suggestions à placer ici</div>
+                          <div className="space-y-1">
+                            {unique.map(s => (
+                              <button
+                                key={s.who.id}
+                                onClick={() => assignGuest(s.who.id, t.id)}
+                                className="w-full flex items-center justify-between gap-2 text-[11px] bg-gold-soft/25 hover:bg-gold-soft/50 border border-gold-dark/20 px-2 py-1"
+                              >
+                                <span className="truncate text-left">
+                                  <strong>{s.who.first_name} {s.who.last_name || ""}</strong>
+                                  <span className="text-foreground/60 italic ml-1">— {s.reason}</span>
+                                </span>
+                                <Plus className="w-3 h-3 text-gold-dark shrink-0" />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })}

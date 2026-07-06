@@ -1220,7 +1220,7 @@ export function PublicTemplate(props: TplProps) {
         </section>
       )}
 
-      {(wedding.dress_code || wedding.color_palette_text || (wedding.palette_colors?.length > 0) || wedding.welcome_notes) && (
+      {(wedding.dress_code || wedding.color_palette_text || wedding.palette_image_url || (wedding.palette_colors?.length > 0) || wedding.welcome_notes) && (
         <section className="py-16 px-6" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }}>
           <SectionTitle accent={accentReal} headingFont={headingFont} light={dark}>Bon à savoir</SectionTitle>
           <InfoChips wedding={wedding} accent={accentReal} headingFont={headingFont} />

@@ -202,6 +202,8 @@ export default function SeatingPlan() {
           <div className="flex-1 overflow-y-auto space-y-1 pr-1">
             {filteredGuests.map((g, idx) => {
               const table = tables.find(t => t.id === g.table_id);
+              const inviter = g.invited_by_id ? guests.find(x => x.id === g.invited_by_id) : null;
+              const invitees = guests.filter(x => x.invited_by_id === g.id);
               return (
                 <div
                   key={g.id}
@@ -214,11 +216,28 @@ export default function SeatingPlan() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-foreground/40 text-xs w-6">#{idx + 1}</span>
                         <span className="truncate font-medium">{g.first_name} {g.last_name || ""}</span>
+                        {inviter && (
+                          <span title={`Invité par ${inviter.first_name} ${inviter.last_name || ""}`}
+                                className="text-[9px] px-1.5 py-0.5 bg-gold-soft/50 text-gold-dark border border-gold-dark/30 uppercase tracking-wider">
+                            +1
+                          </span>
+                        )}
+                        {!inviter && invitees.length > 0 && (
+                          <span title={`A invité ${invitees.length} personne(s)`}
+                                className="text-[9px] px-1.5 py-0.5 bg-secondary text-foreground/70 border border-border uppercase tracking-wider">
+                            hôte +{invitees.length}
+                          </span>
+                        )}
                       </div>
                       {table && <div className="text-[10px] text-green-700 ml-8 mt-0.5">→ {table.name}</div>}
+                      {inviter && (
+                        <div className="text-[10px] text-foreground/50 ml-8 mt-0.5 italic">
+                          invité par {inviter.first_name} {inviter.last_name || ""}
+                        </div>
+                      )}
                       {g.rsvp_status !== "yes" && <div className="text-[10px] text-orange-600 ml-8 mt-0.5">{g.rsvp_status === "no" ? "✗ refusé" : "Sans réponse"}</div>}
                     </div>
                     {g.table_id && (

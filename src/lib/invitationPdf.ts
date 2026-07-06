@@ -200,17 +200,31 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     pdf.link(x, yy - h + 1.5, width, h, { url });
   };
 
+  // Centered button on its own row (used inside the practical-info sections)
+  const buttonRow = (label: string, url: string, yy: number, width = 70) => {
+    const h = 9;
+    const x = (W - width) / 2;
+    pdf.setFillColor(30, 30, 30);
+    pdf.rect(x, yy, width, h, "F");
+    pdf.setTextColor(255, 253, 245);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(9);
+    pdf.text(label, W / 2, yy + h / 2 + 1.5, { align: "center" });
+    pdf.link(x, yy, width, h, { url });
+  };
+
   if (d.ceremonyLocation || d.ceremonyAddress) {
     section("Cérémonie");
     line("Lieu", d.ceremonyLocation);
     line("Adresse", d.ceremonyAddress);
     line("Heure", d.ceremonyTime);
     if (d.ceremonyAddress || d.ceremonyLocation) {
-      y += 3;
-      button("📍 Y ALLER", gmapsUrl([d.ceremonyLocation, d.ceremonyAddress].filter(Boolean).join(" ")), M, y + 4, 34);
-      y += 12;
+      y += 5;
+      y = ensureSpace(14, y);
+      buttonRow("📍 Y ALLER", gmapsUrl([d.ceremonyLocation, d.ceremonyAddress].filter(Boolean).join(" ")), y, 70);
+      y += 14;
     }
-    y += 2;
+    y += 3;
   }
 
   if (d.receptionLocation || d.receptionAddress) {
@@ -219,11 +233,12 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     line("Adresse", d.receptionAddress);
     line("Heure", d.receptionTime);
     if (d.receptionAddress || d.receptionLocation) {
-      y += 3;
-      button("📍 Y ALLER", gmapsUrl([d.receptionLocation, d.receptionAddress].filter(Boolean).join(" ")), M, y + 4, 34);
-      y += 12;
+      y += 5;
+      y = ensureSpace(14, y);
+      buttonRow("📍 Y ALLER", gmapsUrl([d.receptionLocation, d.receptionAddress].filter(Boolean).join(" ")), y, 70);
+      y += 14;
     }
-    y += 2;
+    y += 3;
   }
 
 

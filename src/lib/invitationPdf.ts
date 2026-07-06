@@ -16,6 +16,7 @@ export type Accommodation = {
   distance?: string;
   price?: string;
   description?: string;
+  image_url?: string | null;
 };
 
 export type InvitationData = {

@@ -253,23 +253,39 @@ export default function MyPage() {
                   </label>
                 </div>
                 <div className="border-t border-border pt-4">
-                  <div className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Palette de couleurs du mariage (s'affiche en cercles sur la page)</div>
-                  <p className="text-xs text-foreground/50 mb-3">Choisissez les couleurs de votre thème pour informer les invités. Elles apparaîtront comme des pastilles dans la section « Bon à savoir » avec leur nom en dessous.</p>
-                  <div className="flex flex-wrap gap-3 items-start">
-                    {(f.palette_colors || []).map((c: string, i: number) => (
-                      <div key={i} className="relative group flex flex-col items-center gap-1">
-                        <input type="color" value={c} onChange={e => { const arr = [...f.palette_colors]; arr[i] = e.target.value; setF({ ...f, palette_colors: arr }); }} className="w-12 h-12 rounded-full border-2 border-border cursor-pointer" style={{ backgroundColor: c }} />
-                        <span className="text-[10px] text-foreground/60 max-w-[64px] text-center leading-tight">{nameFromHex(c)}</span>
-                        <button onClick={() => setF({ ...f, palette_colors: f.palette_colors.filter((_: any, j: number) => j !== i) })} className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-white rounded-full text-[10px] opacity-0 group-hover:opacity-100">×</button>
+                  <div className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Palette de couleurs du mariage (s'affiche sur la page)</div>
+                  <p className="text-xs text-foreground/50 mb-3">Choisissez des pastilles de couleur <strong>ou</strong> importez une photo d'inspiration : elle remplacera les pastilles sur la page publique.</p>
+
+                  {f.palette_image_url ? (
+                    <div className="mb-4">
+                      <div className="relative inline-block">
+                        <img src={f.palette_image_url} alt="Palette" className="w-40 h-40 object-cover border border-border" />
+                        <button
+                          onClick={() => setF({ ...f, palette_image_url: null })}
+                          className="absolute -top-2 -right-2 w-6 h-6 bg-destructive text-white rounded-full text-xs"
+                          title="Retirer la photo"
+                        >×</button>
                       </div>
-                    ))}
-                    {(f.palette_colors || []).length < 6 && (
-                      <button onClick={() => setF({ ...f, palette_colors: [...(f.palette_colors || []), "#C9A96E"] })} className="w-12 h-12 rounded-full border-2 border-dashed border-border flex items-center justify-center text-foreground/40 hover:border-gold-dark hover:text-gold-dark"><Plus className="w-4 h-4" /></button>
-                    )}
-                  </div>
+                      <p className="text-[10px] text-foreground/50 mt-2">Cette photo remplace les pastilles de couleur sur la page publique.</p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-3 items-start">
+                      {(f.palette_colors || []).map((c: string, i: number) => (
+                        <div key={i} className="relative group flex flex-col items-center gap-1">
+                          <input type="color" value={c} onChange={e => { const arr = [...f.palette_colors]; arr[i] = e.target.value; setF({ ...f, palette_colors: arr }); }} className="w-12 h-12 rounded-full border-2 border-border cursor-pointer" style={{ backgroundColor: c }} />
+                          <span className="text-[10px] text-foreground/60 max-w-[64px] text-center leading-tight">{nameFromHex(c)}</span>
+                          <button onClick={() => setF({ ...f, palette_colors: f.palette_colors.filter((_: any, j: number) => j !== i) })} className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-white rounded-full text-[10px] opacity-0 group-hover:opacity-100">×</button>
+                        </div>
+                      ))}
+                      {(f.palette_colors || []).length < 6 && (
+                        <button onClick={() => setF({ ...f, palette_colors: [...(f.palette_colors || []), "#C9A96E"] })} className="w-12 h-12 rounded-full border-2 border-dashed border-border flex items-center justify-center text-foreground/40 hover:border-gold-dark hover:text-gold-dark"><Plus className="w-4 h-4" /></button>
+                      )}
+                    </div>
+                  )}
+
                   <label className="mt-4 inline-flex items-center gap-2 px-3 py-2 border border-dashed border-border hover:border-gold-dark cursor-pointer text-xs text-foreground/70">
                     <Upload className="w-3.5 h-3.5" />
-                    Importer une photo pour extraire les couleurs
+                    {f.palette_image_url ? "Remplacer la photo d'inspiration" : "Importer une photo d'inspiration (remplace les pastilles)"}
                     <input
                       type="file"
                       accept="image/*"
@@ -278,14 +294,14 @@ export default function MyPage() {
                         const file = e.target.files?.[0];
                         if (!file) return;
                         try {
-                          const url = URL.createObjectURL(file);
-                          const colors = await extractPaletteFromImage(url, 5);
-                          URL.revokeObjectURL(url);
-                          if (!colors.length) { toast.error("Aucune couleur détectée"); return; }
-                          setF({ ...f, palette_colors: colors });
-                          toast.success(`${colors.length} couleurs extraites`);
+                          const path = `${wedding.id}/palette-${Date.now()}-${file.name}`;
+                          const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true });
+                          if (error) throw error;
+                          const url = supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl;
+                          setF({ ...f, palette_image_url: url });
+                          toast.success("Photo d'inspiration importée");
                         } catch (err: any) {
-                          toast.error(err?.message || "Extraction impossible");
+                          toast.error(err?.message || "Import impossible");
                         } finally {
                           e.target.value = "";
                         }

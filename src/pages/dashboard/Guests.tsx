@@ -386,6 +386,12 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
       side,
     }));
     const { error } = await supabase.from("guests").insert(inserts);
+    if (!error) {
+      await (supabase as any).from("guest_roster").insert(inserts.map(i => ({
+        wedding_id: i.wedding_id, side: i.side, first_name: i.first_name,
+        last_name: i.last_name, email: i.email, phone: i.phone,
+      })));
+    }
     setSaving(false);
     if (error) toast.error(error.message);
     else { toast.success(`${inserts.length} invités ajoutés côté ${side === "p1" ? partner1 : partner2}`); onSaved(); }

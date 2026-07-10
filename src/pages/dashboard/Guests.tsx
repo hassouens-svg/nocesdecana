@@ -79,6 +79,12 @@ export default function Guests() {
     }).filter(g => g.first_name && g.first_name !== "Sans nom" || g.last_name);
     if (!inserts.length) { toast.error("Aucun invité valide trouvé dans le fichier"); return; }
     const { error } = await supabase.from("guests").insert(inserts);
+    if (!error) {
+      await (supabase as any).from("guest_roster").insert(inserts.map(i => ({
+        wedding_id: i.wedding_id, side: i.side, first_name: i.first_name,
+        last_name: i.last_name, email: i.email, phone: i.phone,
+      })));
+    }
     if (error) toast.error(error.message); else { toast.success(`${inserts.length} invités importés`); load(); }
     e.target.value = "";
   };

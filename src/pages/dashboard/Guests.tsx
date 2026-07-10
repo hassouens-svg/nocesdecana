@@ -8,6 +8,7 @@ import { toast } from "sonner";
 export default function Guests() {
   const { wedding } = useWedding();
   const [guests, setGuests] = useState<any[]>([]);
+  const [roster, setRoster] = useState<any[]>([]);
   const [side, setSide] = useState<string>("p1");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
@@ -18,8 +19,12 @@ export default function Guests() {
 
   const load = async () => {
     if (!wedding) return;
-    const { data } = await supabase.from("guests").select("*").eq("wedding_id", wedding.id).order("created_at");
-    setGuests(data || []);
+    const [{ data: g }, { data: r }] = await Promise.all([
+      supabase.from("guests").select("*").eq("wedding_id", wedding.id).order("created_at"),
+      (supabase as any).from("guest_roster").select("*").eq("wedding_id", wedding.id).order("created_at"),
+    ]);
+    setGuests(g || []);
+    setRoster(r || []);
   };
   useEffect(() => { load(); }, [wedding]);
 

@@ -185,7 +185,9 @@ export default function Guests() {
           <input type="file" accept=".csv" hidden onChange={importCSV} />
         </label>
         <button onClick={exportCSV} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 hover:bg-secondary"><Download className="w-4 h-4" /> Export</button>
+        <button onClick={clearUnresponded} title="Retire les invités qui n'ont pas encore répondu — les confirmés/refusés sont conservés" className="px-4 py-2 border border-destructive/40 text-destructive text-sm flex items-center gap-2 hover:bg-destructive/10"><Eraser className="w-4 h-4" /> Vider la liste</button>
         <button onClick={() => setBulkOpen(true)} className="px-4 py-2 border border-gold-dark text-gold-dark text-sm flex items-center gap-2 hover:bg-secondary"><Users className="w-4 h-4" /> Ajout en masse</button>
+        <button onClick={() => setViewListOpen(true)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 hover:bg-secondary"><ListChecks className="w-4 h-4" /> Voir liste</button>
         <button onClick={() => setEditing({ side })} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter 1</button>
       </div>
 

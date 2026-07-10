@@ -679,37 +679,119 @@ const norm = (s?: string | null) => (s || "")
   .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9]/g, "");
 
+// Split a name into normalized tokens (handles multi-word names, hyphens, spaces).
+const tokens = (s?: string | null) => (s || "")
+  .toLowerCase()
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .split(/[^a-z0-9]+/)
+  .filter(t => t.length > 0);
+
+// Levenshtein distance (small strings; typo tolerance for names like OUENSSAVI/OUENSAVI).
+function editDistance(a: string, b: string) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  const dp: number[] = new Array(n + 1);
+  for (let j = 0; j <= n; j++) dp[j] = j;
+  for (let i = 1; i <= m; i++) {
+    let prev = dp[0]; dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const tmp = dp[j];
+      dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+      prev = tmp;
+    }
+  }
+  return dp[n];
+}
+// Two tokens are "similar" if equal, one is a prefix of the other (≥3 chars), or edit distance ≤1 (≥4) / ≤2 (≥7).
+function tokenSim(a: string, b: string) {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const min = Math.min(a.length, b.length);
+  if (min >= 3 && (a.startsWith(b) || b.startsWith(a))) return true;
+  const d = editDistance(a, b);
+  if (min >= 7) return d <= 2;
+  if (min >= 4) return d <= 1;
+  return false;
+}
+// Count how many roster tokens have a fuzzy match in guest tokens.
+function coverage(rTokens: string[], gTokens: string[]) {
+  let hits = 0;
+  const used = new Set<number>();
+  for (const rt of rTokens) {
+    const idx = gTokens.findIndex((gt, i) => !used.has(i) && tokenSim(rt, gt));
+    if (idx >= 0) { hits++; used.add(idx); }
+  }
+  return hits;
+}
+
+// Score a roster entry against a guest. Returns { score, kind } where kind is:
+//   'exact'  → auto-match (all roster tokens covered, ≥2 tokens or full guest coverage)
+//   'partial'→ possible conflict (some overlap)
+//   'none'   → no meaningful overlap
+function scoreMatch(rTokens: string[], gTokens: string[]): { score: number; kind: "exact" | "partial" | "none" } {
+  if (!rTokens.length || !gTokens.length) return { score: 0, kind: "none" };
+  const rHits = coverage(rTokens, gTokens);
+  const gHits = coverage(gTokens, rTokens);
+  const rCov = rHits / rTokens.length;
+  const gCov = gHits / gTokens.length;
+  // Exact: every roster token matches AND (roster has ≥2 tokens OR every guest token also matches)
+  if (rCov === 1 && (rTokens.length >= 2 || gCov === 1)) return { score: 1, kind: "exact" };
+  if (gCov === 1 && (gTokens.length >= 2 || rCov === 1)) return { score: 1, kind: "exact" };
+  if (rHits >= 1 || gHits >= 1) return { score: (rCov + gCov) / 2, kind: "partial" };
+  return { score: 0, kind: "none" };
+}
+
 function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, onClose, onOpenGuest, onChanged }:
   { weddingId: string; guests: any[]; roster: any[]; side: string; partner1: string; partner2: string; onClose: () => void; onOpenGuest: (g: any) => void; onChanged: () => void }) {
   const [currentSide, setCurrentSide] = useState(side);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
 
   const sideRoster = roster.filter(r => (r.side || "p1") === currentSide);
   const sideGuests = guests.filter(g => (g.side || "p1") === currentSide && !g.is_plus_one);
 
-  // Match each roster entry against a guest RSVP using normalized names
+  // For each roster entry, compute exact match + list of partial (conflict) candidates.
   const rows = sideRoster
     .map((r) => {
-      const rFn = norm(r.first_name), rLn = norm(r.last_name);
-      const rFull = rFn + rLn, rSwap = rLn + rFn;
-      // Level 1: exact normalized full-name match (either order — tolerates "Roland Kamgue" stored in first_name only)
-      const exact = sideGuests.find(g => {
-        const gFull = norm(g.first_name) + norm(g.last_name);
-        return gFull && (gFull === rFull || gFull === rSwap);
-      });
-      // Level 2: partial match — same last OR same first (potential conflict)
-      const partials = exact ? [] : sideGuests.filter(g => {
-        const gFn = norm(g.first_name), gLn = norm(g.last_name);
-        return (rLn && gLn === rLn) || (rFn && gFn === rFn);
-      });
-      return { roster: r, exact, partials };
+      const rTok = [...tokens(r.first_name), ...tokens(r.last_name)];
+      const rejected: string[] = Array.isArray(r.rejected_guest_ids) ? r.rejected_guest_ids : [];
+
+      // Manual override — user validated this pair earlier.
+      if (r.matched_guest_id) {
+        const forced = sideGuests.find(g => g.id === r.matched_guest_id);
+        if (forced) return { roster: r, exact: forced, partials: [] as any[], confirmed: true };
+      }
+
+      const scored = sideGuests
+        .filter(g => !rejected.includes(g.id))
+        .map(g => {
+          const gTok = [...tokens(g.first_name), ...tokens(g.last_name)];
+          return { g, ...scoreMatch(rTok, gTok) };
+        })
+        .filter(s => s.kind !== "none")
+        .sort((a, b) => b.score - a.score);
+
+      const exacts = scored.filter(s => s.kind === "exact");
+      const partials = scored.filter(s => s.kind === "partial").map(s => s.g);
+      // If exactly one 'exact' match → auto-confirm. If multiple exacts → treat as conflict.
+      if (exacts.length === 1) return { roster: r, exact: exacts[0].g, partials, confirmed: false };
+      if (exacts.length > 1) return { roster: r, exact: null as any, partials: [...exacts.map(s => s.g), ...partials], confirmed: false };
+      return { roster: r, exact: null as any, partials, confirmed: false };
     })
     .sort((a, b) => `${a.roster.first_name} ${a.roster.last_name || ""}`.localeCompare(`${b.roster.first_name} ${b.roster.last_name || ""}`));
 
-  // Guests who replied but aren't in the master list
   const rosterIds = new Set<string>();
   rows.forEach(r => { if (r.exact) rosterIds.add(r.exact.id); r.partials.forEach(p => rosterIds.add(p.id)); });
   const unlisted = sideGuests.filter(g => !rosterIds.has(g.id) && g.rsvp_status && g.rsvp_status !== "no_response" && g.rsvp_status !== "pending");
+
+  const q = norm(search);
+  const filteredRows = q ? rows.filter(r =>
+    norm(`${r.roster.first_name} ${r.roster.last_name || ""} ${r.roster.email || ""}`).includes(q) ||
+    (r.exact && norm(`${r.exact.first_name} ${r.exact.last_name || ""} ${r.exact.email || ""}`).includes(q)) ||
+    r.partials.some(p => norm(`${p.first_name} ${p.last_name || ""} ${p.email || ""}`).includes(q))
+  ) : rows;
+  const filteredUnlisted = q ? unlisted.filter(g => norm(`${g.first_name} ${g.last_name || ""} ${g.email || ""}`).includes(q)) : unlisted;
 
   const stats = {
     total: rows.length,
@@ -739,11 +821,32 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
     if (error) toast.error(error.message); else onChanged();
   };
 
+  const confirmMatch = async (rosterId: string, guestId: string) => {
+    const { error } = await (supabase as any).from("guest_roster").update({ matched_guest_id: guestId }).eq("id", rosterId);
+    if (error) toast.error(error.message); else { toast.success("Correspondance confirmée"); onChanged(); }
+  };
+
+  const rejectMatch = async (rosterRow: any, guestId: string) => {
+    const rejected: string[] = Array.isArray(rosterRow.rejected_guest_ids) ? [...rosterRow.rejected_guest_ids] : [];
+    if (!rejected.includes(guestId)) rejected.push(guestId);
+    const patch: any = { rejected_guest_ids: rejected };
+    if (rosterRow.matched_guest_id === guestId) patch.matched_guest_id = null;
+    const { error } = await (supabase as any).from("guest_roster").update(patch).eq("id", rosterRow.id);
+    if (error) toast.error(error.message); else onChanged();
+  };
+
+  const unlinkMatch = async (rosterId: string) => {
+    const { error } = await (supabase as any).from("guest_roster").update({ matched_guest_id: null }).eq("id", rosterId);
+    if (error) toast.error(error.message); else onChanged();
+  };
+
   const rowBadge = (r: any) => {
     if (r.exact) {
-      if (r.exact.rsvp_status === "yes") return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-green-100 text-green-800 border border-green-300">✓ Confirmé</span>;
-      if (r.exact.rsvp_status === "no") return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-red-100 text-red-800 border border-red-300">✗ Refusé</span>;
-      return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-blue-100 text-blue-800 border border-blue-300">Reçu (sans réponse)</span>;
+      const s = r.exact.rsvp_status;
+      const suffix = r.confirmed ? " (validé)" : "";
+      if (s === "yes") return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-green-100 text-green-800 border border-green-300">✓ Confirmé{suffix}</span>;
+      if (s === "no") return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-red-100 text-red-800 border border-red-300">✗ Refusé{suffix}</span>;
+      return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-blue-100 text-blue-800 border border-blue-300">Reçu{suffix}</span>;
     }
     if (r.partials.length > 0) return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-orange-100 text-orange-800 border border-orange-300">⚠ Conflit possible</span>;
     return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-secondary text-foreground/60 border border-border">Pas de réponse</span>;
@@ -756,7 +859,7 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
         <div className="flex items-center justify-between p-6 border-b border-border">
           <div>
             <h2 className="display text-2xl">Liste maître des invités</h2>
-            <p className="text-xs text-foreground/60 mt-1">Ta liste initiale reste ici même si tu vides le tableau. Les réponses RSVP sont matchées automatiquement (accents/casse/ordre ignorés).</p>
+            <p className="text-xs text-foreground/60 mt-1">Ta liste initiale reste ici même si tu vides le tableau. Le matching tolère l'ordre, les accents, les fautes de frappe et les prénoms/noms multiples.</p>
           </div>
           <button onClick={onClose}><X /></button>
         </div>
@@ -773,6 +876,11 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
           <span className="text-foreground/60">— {stats.pending} sans réponse</span>
           {stats.conflicts > 0 && <span className="text-orange-700">⚠ {stats.conflicts} conflit(s)</span>}
           {stats.unlisted > 0 && <span className="text-blue-700">+ {stats.unlisted} hors liste</span>}
+        </div>
+
+        <div className="px-6 py-3 border-b border-border">
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher dans la liste maître..."
+            className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
         </div>
 
         {sideRoster.length === 0 && (
@@ -793,12 +901,13 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
               </tr>
             </thead>
             <tbody>
-              {rows.map((r, i) => {
+              {filteredRows.map((r, i) => {
                 const g = r.exact || r.partials[0];
+                const isConflict = !r.exact && r.partials.length > 0;
                 return (
                 <tr key={r.roster.id}
                   onClick={() => g && onOpenGuest(g)}
-                  className={`border-t border-border ${g ? "cursor-pointer" : ""} hover:bg-secondary/40 ${!r.exact && r.partials.length > 0 ? "bg-orange-50" : r.exact?.rsvp_status === "yes" ? "bg-green-50/40" : ""}`}>
+                  className={`border-t border-border ${g ? "cursor-pointer" : ""} hover:bg-secondary/40 ${isConflict ? "bg-orange-50" : r.exact?.rsvp_status === "yes" ? "bg-green-50/40" : ""}`}>
                   <td className="text-center text-xs text-foreground/40">{i + 1}</td>
                   <td className="p-2">{r.roster.first_name}</td>
                   <td className="p-2">{r.roster.last_name}</td>
@@ -806,21 +915,37 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
                   <td className="p-2 text-foreground/70">{r.roster.phone || (r.exact?.phone)}</td>
                   <td className="p-2">{rowBadge(r)}</td>
                   <td className="p-2 text-xs text-foreground/60">
-                    {r.exact
-                      ? `→ ${r.exact.first_name} ${r.exact.last_name || ""}`.trim()
-                      : r.partials.length > 0
-                        ? `Peut-être : ${r.partials.map(p => `${p.first_name} ${p.last_name || ""}`.trim()).join(", ")}`
-                        : ""}
+                    {r.exact ? (
+                      <div className="flex items-center gap-2">
+                        <span>→ {r.exact.first_name} {r.exact.last_name || ""}</span>
+                        {r.confirmed && (
+                          <button onClick={(e) => { e.stopPropagation(); unlinkMatch(r.roster.id); }}
+                            className="text-[10px] underline text-foreground/50 hover:text-destructive">annuler</button>
+                        )}
+                      </div>
+                    ) : isConflict ? (
+                      <div className="space-y-1">
+                        {r.partials.slice(0, 3).map(p => (
+                          <div key={p.id} className="flex items-center gap-2">
+                            <span className="flex-1">Peut-être : <strong>{p.first_name} {p.last_name || ""}</strong>{p.rsvp_status ? ` (${p.rsvp_status === "yes" ? "oui" : p.rsvp_status === "no" ? "non" : "?"})` : ""}</span>
+                            <button onClick={(e) => { e.stopPropagation(); confirmMatch(r.roster.id, p.id); }}
+                              className="px-2 py-0.5 text-[10px] uppercase tracking-widest bg-green-600 text-white hover:bg-green-700">Confirmer</button>
+                            <button onClick={(e) => { e.stopPropagation(); rejectMatch(r.roster, p.id); }}
+                              className="px-2 py-0.5 text-[10px] uppercase tracking-widest border border-border hover:bg-secondary">Rejeter</button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : ""}
                   </td>
                   <td className="p-2 text-right">
                     <button onClick={(e) => { e.stopPropagation(); removeRoster(r.roster.id); }} title="Retirer de la liste maître" className="text-foreground/30 hover:text-destructive"><Trash2 className="w-3 h-3" /></button>
                   </td>
                 </tr>
               );})}
-              {unlisted.length > 0 && (
+              {filteredUnlisted.length > 0 && (
                 <>
                   <tr><td colSpan={8} className="p-2 bg-blue-50 text-[10px] uppercase tracking-widest text-blue-800">Réponses reçues hors liste maître</td></tr>
-                  {unlisted.map((g, i) => (
+                  {filteredUnlisted.map((g, i) => (
                     <tr key={g.id} onClick={() => onOpenGuest(g)} className="border-t border-border cursor-pointer hover:bg-secondary/40 bg-blue-50/30">
                       <td className="text-center text-xs text-foreground/40">+{i + 1}</td>
                       <td className="p-2">{g.first_name}</td>
@@ -834,7 +959,7 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
                   ))}
                 </>
               )}
-              {rows.length === 0 && unlisted.length === 0 && <tr><td colSpan={8} className="p-12 text-center text-foreground/50">Aucune entrée dans la liste maître de ce côté</td></tr>}
+              {filteredRows.length === 0 && filteredUnlisted.length === 0 && <tr><td colSpan={8} className="p-12 text-center text-foreground/50">{q ? "Aucun résultat pour cette recherche" : "Aucune entrée dans la liste maître de ce côté"}</td></tr>}
             </tbody>
           </table>
         </div>

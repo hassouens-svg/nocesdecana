@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Search, Download, Upload, Trash2, X, Users, MailCheck, AlertTriangle, Merge, Link2, Check } from "lucide-react";
+import { Plus, Search, Download, Upload, Trash2, X, Users, MailCheck, AlertTriangle, Merge, Link2, Check, Eraser, ListChecks } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Guests() {
@@ -12,6 +12,7 @@ export default function Guests() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [viewListOpen, setViewListOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
@@ -138,6 +139,15 @@ export default function Guests() {
 
   const conflicts = guests.filter(g => g.needs_review);
 
+  const clearUnresponded = async () => {
+    const targets = guests.filter(g => g.side === side && (!g.rsvp_status || g.rsvp_status === "no_response" || g.rsvp_status === "pending") && !g.is_plus_one);
+    if (targets.length === 0) { toast.info("Aucun invité sans réponse à retirer de ce côté"); return; }
+    if (!confirm(`Retirer ${targets.length} invité(s) sans réponse du côté ${side === "p1" ? wedding.partner1_name : wedding.partner2_name} ?\n\nLes invités qui ont confirmé ou refusé seront conservés.\nCette action est irréversible.`)) return;
+    const { error } = await supabase.from("guests").delete().in("id", targets.map(g => g.id));
+    if (error) toast.error(error.message);
+    else { toast.success(`${targets.length} invité(s) retiré(s)`); load(); }
+  };
+
   return (
     <DashboardLayout title="Gestion des invités">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
@@ -175,7 +185,9 @@ export default function Guests() {
           <input type="file" accept=".csv" hidden onChange={importCSV} />
         </label>
         <button onClick={exportCSV} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 hover:bg-secondary"><Download className="w-4 h-4" /> Export</button>
+        <button onClick={clearUnresponded} title="Retire les invités qui n'ont pas encore répondu — les confirmés/refusés sont conservés" className="px-4 py-2 border border-destructive/40 text-destructive text-sm flex items-center gap-2 hover:bg-destructive/10"><Eraser className="w-4 h-4" /> Vider la liste</button>
         <button onClick={() => setBulkOpen(true)} className="px-4 py-2 border border-gold-dark text-gold-dark text-sm flex items-center gap-2 hover:bg-secondary"><Users className="w-4 h-4" /> Ajout en masse</button>
+        <button onClick={() => setViewListOpen(true)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 hover:bg-secondary"><ListChecks className="w-4 h-4" /> Voir liste</button>
         <button onClick={() => setEditing({ side })} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter 1</button>
       </div>
 
@@ -257,6 +269,7 @@ export default function Guests() {
 
       {editing && <GuestDrawer guest={editing} weddingId={wedding.id} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
       {bulkOpen && <BulkAddDrawer weddingId={wedding.id} defaultSide={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} onClose={() => setBulkOpen(false)} onSaved={() => { setBulkOpen(false); load(); }} />}
+      {viewListOpen && <ViewListDrawer guests={guests} side={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} conflicts={conflicts} onClose={() => setViewListOpen(false)} onOpenGuest={(g) => { setViewListOpen(false); setEditing(g); }} />}
     </DashboardLayout>
   );
 }
@@ -636,6 +649,95 @@ function ConflictsPanel({ conflicts, allGuests, onChanged }:
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  VIEW LIST — full guest list with RSVP correspondence              */
+/* ------------------------------------------------------------------ */
+
+function ViewListDrawer({ guests, side, partner1, partner2, conflicts, onClose, onOpenGuest }:
+  { guests: any[]; side: string; partner1: string; partner2: string; conflicts: any[]; onClose: () => void; onOpenGuest: (g: any) => void }) {
+  const [currentSide, setCurrentSide] = useState(side);
+  const conflictIds = new Set(conflicts.map(c => c.id));
+  const rows = guests
+    .filter(g => (g.side || "p1") === currentSide)
+    .sort((a, b) => `${a.first_name} ${a.last_name || ""}`.localeCompare(`${b.first_name} ${b.last_name || ""}`));
+  const stats = {
+    total: rows.length,
+    yes: rows.filter(g => g.rsvp_status === "yes").length,
+    no: rows.filter(g => g.rsvp_status === "no").length,
+    pending: rows.filter(g => !g.rsvp_status || g.rsvp_status === "no_response" || g.rsvp_status === "pending").length,
+    conflicts: rows.filter(g => conflictIds.has(g.id)).length,
+  };
+
+  const statusBadge = (g: any) => {
+    if (conflictIds.has(g.id)) return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-orange-100 text-orange-800 border border-orange-300">⚠ Conflit</span>;
+    if (g.rsvp_status === "yes") return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-green-100 text-green-800 border border-green-300">✓ Confirmé</span>;
+    if (g.rsvp_status === "no") return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-red-100 text-red-800 border border-red-300">✗ Refusé</span>;
+    return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-secondary text-foreground/60 border border-border">Pas de réponse</span>;
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/50" />
+      <div className="relative ml-auto w-full max-w-5xl bg-background h-full overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between p-6 border-b border-border">
+          <div>
+            <h2 className="display text-2xl">Liste des invités</h2>
+            <p className="text-xs text-foreground/60 mt-1">Correspondance avec les réponses RSVP reçues.</p>
+          </div>
+          <button onClick={onClose}><X /></button>
+        </div>
+
+        <div className="px-6 py-3 bg-secondary/50 text-xs flex flex-wrap gap-3 items-center">
+          <div className="flex bg-card border border-border">
+            {[["p1", partner1 || "Marié 1"], ["p2", partner2 || "Marié 2"]].map(([v, l]) => (
+              <button key={v} onClick={() => setCurrentSide(v)} className={`px-4 py-1.5 text-xs uppercase tracking-widest ${currentSide === v ? "bg-gradient-gold text-soft-black" : "hover:bg-secondary"}`}>{l}</button>
+            ))}
+          </div>
+          <span><strong>{stats.total}</strong> invités</span>
+          <span className="text-green-700">✓ {stats.yes} confirmés</span>
+          <span className="text-red-700">✗ {stats.no} refusés</span>
+          <span className="text-foreground/60">— {stats.pending} sans réponse</span>
+          {stats.conflicts > 0 && <span className="text-orange-700">⚠ {stats.conflicts} conflit(s)</span>}
+        </div>
+
+        <div className="flex-1 overflow-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-secondary sticky top-0">
+              <tr>
+                <th className="w-10 p-2 text-foreground/40">#</th>
+                {["Prénom", "Nom", "Email", "Téléphone", "Statut"].map(h => <th key={h} className="text-left p-2 text-xs uppercase tracking-wider">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((g, i) => (
+                <tr key={g.id} onClick={() => onOpenGuest(g)}
+                  className={`border-t border-border cursor-pointer hover:bg-secondary/40 ${conflictIds.has(g.id) ? "bg-orange-50" : g.rsvp_status === "yes" ? "bg-green-50/40" : ""}`}>
+                  <td className="text-center text-xs text-foreground/40">{i + 1}</td>
+                  <td className="p-2">
+                    <span className="inline-flex items-center gap-2">
+                      {g.first_name}
+                      {g.is_plus_one && <span className="text-[9px] uppercase px-1.5 py-0.5 bg-gold-dark/15 text-gold-dark border border-gold-dark/30">+1</span>}
+                    </span>
+                  </td>
+                  <td className="p-2">{g.last_name}</td>
+                  <td className="p-2 text-foreground/70">{g.email}</td>
+                  <td className="p-2 text-foreground/70">{g.phone}</td>
+                  <td className="p-2">{statusBadge(g)}</td>
+                </tr>
+              ))}
+              {rows.length === 0 && <tr><td colSpan={6} className="p-12 text-center text-foreground/50">Aucun invité de ce côté</td></tr>}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="p-4 border-t border-border flex justify-end">
+          <button onClick={onClose} className="px-6 py-2 bg-soft-black text-ivory text-sm uppercase tracking-widest">Fermer</button>
+        </div>
+      </div>
     </div>
   );
 }

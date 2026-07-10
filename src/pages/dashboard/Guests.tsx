@@ -12,6 +12,7 @@ export default function Guests() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [viewListOpen, setViewListOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 

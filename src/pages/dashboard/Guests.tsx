@@ -269,6 +269,7 @@ export default function Guests() {
 
       {editing && <GuestDrawer guest={editing} weddingId={wedding.id} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
       {bulkOpen && <BulkAddDrawer weddingId={wedding.id} defaultSide={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} onClose={() => setBulkOpen(false)} onSaved={() => { setBulkOpen(false); load(); }} />}
+      {viewListOpen && <ViewListDrawer guests={guests} side={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} conflicts={conflicts} onClose={() => setViewListOpen(false)} onOpenGuest={(g) => { setViewListOpen(false); setEditing(g); }} />}
     </DashboardLayout>
   );
 }

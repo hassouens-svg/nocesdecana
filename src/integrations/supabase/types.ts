@@ -1878,6 +1878,7 @@ export type Database = {
         Args: { _inviter_id: string; _people: Json; _wedding_id: string }
         Returns: undefined
       }
+      rsvp_norm: { Args: { _s: string }; Returns: string }
       rsvp_upsert_guest: {
         Args: {
           _dessert_choice: string

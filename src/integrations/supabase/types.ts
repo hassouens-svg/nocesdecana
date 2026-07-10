@@ -358,7 +358,9 @@ export type Database = {
           first_name: string
           id: string
           last_name: string | null
+          matched_guest_id: string | null
           phone: string | null
+          rejected_guest_ids: string[]
           side: string
           wedding_id: string
         }
@@ -368,7 +370,9 @@ export type Database = {
           first_name: string
           id?: string
           last_name?: string | null
+          matched_guest_id?: string | null
           phone?: string | null
+          rejected_guest_ids?: string[]
           side?: string
           wedding_id: string
         }
@@ -378,11 +382,20 @@ export type Database = {
           first_name?: string
           id?: string
           last_name?: string | null
+          matched_guest_id?: string | null
           phone?: string | null
+          rejected_guest_ids?: string[]
           side?: string
           wedding_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "guest_roster_matched_guest_id_fkey"
+            columns: ["matched_guest_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "guest_roster_wedding_id_fkey"
             columns: ["wedding_id"]

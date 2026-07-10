@@ -8,6 +8,7 @@ import { toast } from "sonner";
 export default function Guests() {
   const { wedding } = useWedding();
   const [guests, setGuests] = useState<any[]>([]);
+  const [roster, setRoster] = useState<any[]>([]);
   const [side, setSide] = useState<string>("p1");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
@@ -18,8 +19,12 @@ export default function Guests() {
 
   const load = async () => {
     if (!wedding) return;
-    const { data } = await supabase.from("guests").select("*").eq("wedding_id", wedding.id).order("created_at");
-    setGuests(data || []);
+    const [{ data: g }, { data: r }] = await Promise.all([
+      supabase.from("guests").select("*").eq("wedding_id", wedding.id).order("created_at"),
+      (supabase as any).from("guest_roster").select("*").eq("wedding_id", wedding.id).order("created_at"),
+    ]);
+    setGuests(g || []);
+    setRoster(r || []);
   };
   useEffect(() => { load(); }, [wedding]);
 
@@ -74,6 +79,12 @@ export default function Guests() {
     }).filter(g => g.first_name && g.first_name !== "Sans nom" || g.last_name);
     if (!inserts.length) { toast.error("Aucun invité valide trouvé dans le fichier"); return; }
     const { error } = await supabase.from("guests").insert(inserts);
+    if (!error) {
+      await (supabase as any).from("guest_roster").insert(inserts.map(i => ({
+        wedding_id: i.wedding_id, side: i.side, first_name: i.first_name,
+        last_name: i.last_name, email: i.email, phone: i.phone,
+      })));
+    }
     if (error) toast.error(error.message); else { toast.success(`${inserts.length} invités importés`); load(); }
     e.target.value = "";
   };
@@ -269,7 +280,7 @@ export default function Guests() {
 
       {editing && <GuestDrawer guest={editing} weddingId={wedding.id} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
       {bulkOpen && <BulkAddDrawer weddingId={wedding.id} defaultSide={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} onClose={() => setBulkOpen(false)} onSaved={() => { setBulkOpen(false); load(); }} />}
-      {viewListOpen && <ViewListDrawer guests={guests} side={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} conflicts={conflicts} onClose={() => setViewListOpen(false)} onOpenGuest={(g) => { setViewListOpen(false); setEditing(g); }} />}
+      {viewListOpen && <ViewListDrawer weddingId={wedding.id} guests={guests} roster={roster} side={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} onClose={() => setViewListOpen(false)} onOpenGuest={(g) => { setViewListOpen(false); setEditing(g); }} onChanged={load} />}
     </DashboardLayout>
   );
 }
@@ -375,6 +386,12 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
       side,
     }));
     const { error } = await supabase.from("guests").insert(inserts);
+    if (!error) {
+      await (supabase as any).from("guest_roster").insert(inserts.map(i => ({
+        wedding_id: i.wedding_id, side: i.side, first_name: i.first_name,
+        last_name: i.last_name, email: i.email, phone: i.phone,
+      })));
+    }
     setSaving(false);
     if (error) toast.error(error.message);
     else { toast.success(`${inserts.length} invités ajoutés côté ${side === "p1" ? partner1 : partner2}`); onSaved(); }
@@ -657,25 +674,78 @@ function ConflictsPanel({ conflicts, allGuests, onChanged }:
 /*  VIEW LIST — full guest list with RSVP correspondence              */
 /* ------------------------------------------------------------------ */
 
-function ViewListDrawer({ guests, side, partner1, partner2, conflicts, onClose, onOpenGuest }:
-  { guests: any[]; side: string; partner1: string; partner2: string; conflicts: any[]; onClose: () => void; onOpenGuest: (g: any) => void }) {
+const norm = (s?: string | null) => (s || "")
+  .toLowerCase()
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]/g, "");
+
+function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, onClose, onOpenGuest, onChanged }:
+  { weddingId: string; guests: any[]; roster: any[]; side: string; partner1: string; partner2: string; onClose: () => void; onOpenGuest: (g: any) => void; onChanged: () => void }) {
   const [currentSide, setCurrentSide] = useState(side);
-  const conflictIds = new Set(conflicts.map(c => c.id));
-  const rows = guests
-    .filter(g => (g.side || "p1") === currentSide)
-    .sort((a, b) => `${a.first_name} ${a.last_name || ""}`.localeCompare(`${b.first_name} ${b.last_name || ""}`));
+  const [saving, setSaving] = useState(false);
+
+  const sideRoster = roster.filter(r => (r.side || "p1") === currentSide);
+  const sideGuests = guests.filter(g => (g.side || "p1") === currentSide && !g.is_plus_one);
+
+  // Match each roster entry against a guest RSVP using normalized names
+  const rows = sideRoster
+    .map((r) => {
+      const rFn = norm(r.first_name), rLn = norm(r.last_name);
+      const rFull = rFn + rLn, rSwap = rLn + rFn;
+      // Level 1: exact normalized full-name match (either order — tolerates "Roland Kamgue" stored in first_name only)
+      const exact = sideGuests.find(g => {
+        const gFull = norm(g.first_name) + norm(g.last_name);
+        return gFull && (gFull === rFull || gFull === rSwap);
+      });
+      // Level 2: partial match — same last OR same first (potential conflict)
+      const partials = exact ? [] : sideGuests.filter(g => {
+        const gFn = norm(g.first_name), gLn = norm(g.last_name);
+        return (rLn && gLn === rLn) || (rFn && gFn === rFn);
+      });
+      return { roster: r, exact, partials };
+    })
+    .sort((a, b) => `${a.roster.first_name} ${a.roster.last_name || ""}`.localeCompare(`${b.roster.first_name} ${b.roster.last_name || ""}`));
+
+  // Guests who replied but aren't in the master list
+  const rosterIds = new Set<string>();
+  rows.forEach(r => { if (r.exact) rosterIds.add(r.exact.id); r.partials.forEach(p => rosterIds.add(p.id)); });
+  const unlisted = sideGuests.filter(g => !rosterIds.has(g.id) && g.rsvp_status && g.rsvp_status !== "no_response" && g.rsvp_status !== "pending");
+
   const stats = {
     total: rows.length,
-    yes: rows.filter(g => g.rsvp_status === "yes").length,
-    no: rows.filter(g => g.rsvp_status === "no").length,
-    pending: rows.filter(g => !g.rsvp_status || g.rsvp_status === "no_response" || g.rsvp_status === "pending").length,
-    conflicts: rows.filter(g => conflictIds.has(g.id)).length,
+    yes: rows.filter(r => r.exact?.rsvp_status === "yes").length,
+    no: rows.filter(r => r.exact?.rsvp_status === "no").length,
+    pending: rows.filter(r => !r.exact && r.partials.length === 0).length,
+    conflicts: rows.filter(r => !r.exact && r.partials.length > 0).length,
+    unlisted: unlisted.length,
   };
 
-  const statusBadge = (g: any) => {
-    if (conflictIds.has(g.id)) return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-orange-100 text-orange-800 border border-orange-300">⚠ Conflit</span>;
-    if (g.rsvp_status === "yes") return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-green-100 text-green-800 border border-green-300">✓ Confirmé</span>;
-    if (g.rsvp_status === "no") return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-red-100 text-red-800 border border-red-300">✗ Refusé</span>;
+  const seedFromGuests = async () => {
+    if (!confirm("Copier les invités actuels de ce côté dans la liste maître ?")) return;
+    setSaving(true);
+    const payload = sideGuests.map(g => ({
+      wedding_id: weddingId, side: currentSide,
+      first_name: g.first_name, last_name: g.last_name, email: g.email, phone: g.phone,
+    }));
+    const { error } = await (supabase as any).from("guest_roster").insert(payload);
+    setSaving(false);
+    if (error) toast.error(error.message);
+    else { toast.success(`${payload.length} invités enregistrés dans la liste maître`); onChanged(); }
+  };
+
+  const removeRoster = async (id: string) => {
+    if (!confirm("Retirer cette entrée de la liste maître ? (les réponses RSVP reçues restent intactes)")) return;
+    const { error } = await (supabase as any).from("guest_roster").delete().eq("id", id);
+    if (error) toast.error(error.message); else onChanged();
+  };
+
+  const rowBadge = (r: any) => {
+    if (r.exact) {
+      if (r.exact.rsvp_status === "yes") return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-green-100 text-green-800 border border-green-300">✓ Confirmé</span>;
+      if (r.exact.rsvp_status === "no") return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-red-100 text-red-800 border border-red-300">✗ Refusé</span>;
+      return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-blue-100 text-blue-800 border border-blue-300">Reçu (sans réponse)</span>;
+    }
+    if (r.partials.length > 0) return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-orange-100 text-orange-800 border border-orange-300">⚠ Conflit possible</span>;
     return <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-secondary text-foreground/60 border border-border">Pas de réponse</span>;
   };
 
@@ -685,8 +755,8 @@ function ViewListDrawer({ guests, side, partner1, partner2, conflicts, onClose, 
       <div className="relative ml-auto w-full max-w-5xl bg-background h-full overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-6 border-b border-border">
           <div>
-            <h2 className="display text-2xl">Liste des invités</h2>
-            <p className="text-xs text-foreground/60 mt-1">Correspondance avec les réponses RSVP reçues.</p>
+            <h2 className="display text-2xl">Liste maître des invités</h2>
+            <p className="text-xs text-foreground/60 mt-1">Ta liste initiale reste ici même si tu vides le tableau. Les réponses RSVP sont matchées automatiquement (accents/casse/ordre ignorés).</p>
           </div>
           <button onClick={onClose}><X /></button>
         </div>
@@ -697,39 +767,74 @@ function ViewListDrawer({ guests, side, partner1, partner2, conflicts, onClose, 
               <button key={v} onClick={() => setCurrentSide(v)} className={`px-4 py-1.5 text-xs uppercase tracking-widest ${currentSide === v ? "bg-gradient-gold text-soft-black" : "hover:bg-secondary"}`}>{l}</button>
             ))}
           </div>
-          <span><strong>{stats.total}</strong> invités</span>
+          <span><strong>{stats.total}</strong> dans la liste maître</span>
           <span className="text-green-700">✓ {stats.yes} confirmés</span>
           <span className="text-red-700">✗ {stats.no} refusés</span>
           <span className="text-foreground/60">— {stats.pending} sans réponse</span>
           {stats.conflicts > 0 && <span className="text-orange-700">⚠ {stats.conflicts} conflit(s)</span>}
+          {stats.unlisted > 0 && <span className="text-blue-700">+ {stats.unlisted} hors liste</span>}
         </div>
+
+        {sideRoster.length === 0 && (
+          <div className="px-6 py-4 bg-gold-dark/10 border-b border-gold-dark/30 text-sm flex items-center justify-between gap-4">
+            <span>La liste maître de ce côté est vide. Tu peux la remplir avec tes invités actuels pour démarrer le matching.</span>
+            <button onClick={seedFromGuests} disabled={saving || sideGuests.length === 0} className="px-4 py-2 bg-soft-black text-ivory text-xs uppercase tracking-widest disabled:opacity-50">
+              {saving ? "…" : `Utiliser mes ${sideGuests.length} invités`}
+            </button>
+          </div>
+        )}
 
         <div className="flex-1 overflow-auto">
           <table className="w-full text-sm">
             <thead className="bg-secondary sticky top-0">
               <tr>
                 <th className="w-10 p-2 text-foreground/40">#</th>
-                {["Prénom", "Nom", "Email", "Téléphone", "Statut"].map(h => <th key={h} className="text-left p-2 text-xs uppercase tracking-wider">{h}</th>)}
+                {["Prénom", "Nom", "Email", "Téléphone", "Statut", "Détail", ""].map(h => <th key={h} className="text-left p-2 text-xs uppercase tracking-wider">{h}</th>)}
               </tr>
             </thead>
             <tbody>
-              {rows.map((g, i) => (
-                <tr key={g.id} onClick={() => onOpenGuest(g)}
-                  className={`border-t border-border cursor-pointer hover:bg-secondary/40 ${conflictIds.has(g.id) ? "bg-orange-50" : g.rsvp_status === "yes" ? "bg-green-50/40" : ""}`}>
+              {rows.map((r, i) => {
+                const g = r.exact || r.partials[0];
+                return (
+                <tr key={r.roster.id}
+                  onClick={() => g && onOpenGuest(g)}
+                  className={`border-t border-border ${g ? "cursor-pointer" : ""} hover:bg-secondary/40 ${!r.exact && r.partials.length > 0 ? "bg-orange-50" : r.exact?.rsvp_status === "yes" ? "bg-green-50/40" : ""}`}>
                   <td className="text-center text-xs text-foreground/40">{i + 1}</td>
-                  <td className="p-2">
-                    <span className="inline-flex items-center gap-2">
-                      {g.first_name}
-                      {g.is_plus_one && <span className="text-[9px] uppercase px-1.5 py-0.5 bg-gold-dark/15 text-gold-dark border border-gold-dark/30">+1</span>}
-                    </span>
+                  <td className="p-2">{r.roster.first_name}</td>
+                  <td className="p-2">{r.roster.last_name}</td>
+                  <td className="p-2 text-foreground/70">{r.roster.email || (r.exact?.email)}</td>
+                  <td className="p-2 text-foreground/70">{r.roster.phone || (r.exact?.phone)}</td>
+                  <td className="p-2">{rowBadge(r)}</td>
+                  <td className="p-2 text-xs text-foreground/60">
+                    {r.exact
+                      ? `→ ${r.exact.first_name} ${r.exact.last_name || ""}`.trim()
+                      : r.partials.length > 0
+                        ? `Peut-être : ${r.partials.map(p => `${p.first_name} ${p.last_name || ""}`.trim()).join(", ")}`
+                        : ""}
                   </td>
-                  <td className="p-2">{g.last_name}</td>
-                  <td className="p-2 text-foreground/70">{g.email}</td>
-                  <td className="p-2 text-foreground/70">{g.phone}</td>
-                  <td className="p-2">{statusBadge(g)}</td>
+                  <td className="p-2 text-right">
+                    <button onClick={(e) => { e.stopPropagation(); removeRoster(r.roster.id); }} title="Retirer de la liste maître" className="text-foreground/30 hover:text-destructive"><Trash2 className="w-3 h-3" /></button>
+                  </td>
                 </tr>
-              ))}
-              {rows.length === 0 && <tr><td colSpan={6} className="p-12 text-center text-foreground/50">Aucun invité de ce côté</td></tr>}
+              );})}
+              {unlisted.length > 0 && (
+                <>
+                  <tr><td colSpan={8} className="p-2 bg-blue-50 text-[10px] uppercase tracking-widest text-blue-800">Réponses reçues hors liste maître</td></tr>
+                  {unlisted.map((g, i) => (
+                    <tr key={g.id} onClick={() => onOpenGuest(g)} className="border-t border-border cursor-pointer hover:bg-secondary/40 bg-blue-50/30">
+                      <td className="text-center text-xs text-foreground/40">+{i + 1}</td>
+                      <td className="p-2">{g.first_name}</td>
+                      <td className="p-2">{g.last_name}</td>
+                      <td className="p-2 text-foreground/70">{g.email}</td>
+                      <td className="p-2 text-foreground/70">{g.phone}</td>
+                      <td className="p-2"><span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-blue-100 text-blue-800 border border-blue-300">Hors liste</span></td>
+                      <td className="p-2 text-xs text-foreground/60">A répondu {g.rsvp_status === "yes" ? "oui" : g.rsvp_status === "no" ? "non" : ""}</td>
+                      <td></td>
+                    </tr>
+                  ))}
+                </>
+              )}
+              {rows.length === 0 && unlisted.length === 0 && <tr><td colSpan={8} className="p-12 text-center text-foreground/50">Aucune entrée dans la liste maître de ce côté</td></tr>}
             </tbody>
           </table>
         </div>
@@ -741,4 +846,5 @@ function ViewListDrawer({ guests, side, partner1, partner2, conflicts, onClose, 
     </div>
   );
 }
+
 

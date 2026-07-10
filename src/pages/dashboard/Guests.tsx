@@ -139,6 +139,15 @@ export default function Guests() {
 
   const conflicts = guests.filter(g => g.needs_review);
 
+  const clearUnresponded = async () => {
+    const targets = guests.filter(g => g.side === side && (!g.rsvp_status || g.rsvp_status === "no_response" || g.rsvp_status === "pending") && !g.is_plus_one);
+    if (targets.length === 0) { toast.info("Aucun invité sans réponse à retirer de ce côté"); return; }
+    if (!confirm(`Retirer ${targets.length} invité(s) sans réponse du côté ${side === "p1" ? wedding.partner1_name : wedding.partner2_name} ?\n\nLes invités qui ont confirmé ou refusé seront conservés.\nCette action est irréversible.`)) return;
+    const { error } = await supabase.from("guests").delete().in("id", targets.map(g => g.id));
+    if (error) toast.error(error.message);
+    else { toast.success(`${targets.length} invité(s) retiré(s)`); load(); }
+  };
+
   return (
     <DashboardLayout title="Gestion des invités">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">

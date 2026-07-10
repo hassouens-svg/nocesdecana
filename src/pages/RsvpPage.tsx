@@ -220,6 +220,21 @@ const RsvpPage = () => {
         }
       }
 
+      // Notify the wedding owner (push) whenever a guest responds
+      if (wedding.user_id) {
+        const label = status === "yes" ? "a confirmé sa présence 🎉" : status === "no" ? "ne pourra pas venir" : "a répondu (peut-être)";
+        supabase.functions.invoke("push-send", {
+          body: {
+            user_ids: [wedding.user_id],
+            pref_key: "rsvp_received",
+            title: "Nouvelle réponse RSVP",
+            body: `${form.first_name} ${form.last_name} ${label}`,
+            url: `/dashboard/guests`,
+            tag: `rsvp-${savedId}`,
+          },
+        }).catch(() => {});
+      }
+
       const params = new URLSearchParams({ name: form.first_name });
       if (savedId && status === "yes") params.set("guest", savedId);
       nav(`/${slug}/rsvp/confirmation?${params.toString()}`);

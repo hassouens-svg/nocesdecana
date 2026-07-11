@@ -264,9 +264,34 @@ const RsvpPage = () => {
         </div>
 
         <form onSubmit={submit} className="bg-background p-8 md:p-10 shadow-soft space-y-6">
-          <div className="grid md:grid-cols-2 gap-4">
-            <Field label="Prénom" value={form.first_name} onChange={(v: string) => setForm({ ...form, first_name: v })} required />
-            <Field label="Nom" value={form.last_name} onChange={(v: string) => setForm({ ...form, last_name: v })} required />
+          <div>
+            <div className="grid md:grid-cols-2 gap-4 relative">
+              <NameSuggestField
+                label="Prénom"
+                value={form.first_name}
+                onChange={(v) => setForm({ ...form, first_name: v, roster_id: null })}
+                onPick={(r) => setForm({ ...form, first_name: r.first_name || "", last_name: r.last_name || "", roster_id: r.id })}
+                roster={roster}
+                queryValue={`${form.first_name} ${form.last_name}`.trim()}
+                required
+              />
+              <NameSuggestField
+                label="Nom"
+                value={form.last_name}
+                onChange={(v) => setForm({ ...form, last_name: v, roster_id: null })}
+                onPick={(r) => setForm({ ...form, first_name: r.first_name || "", last_name: r.last_name || "", roster_id: r.id })}
+                roster={roster}
+                queryValue={`${form.first_name} ${form.last_name}`.trim()}
+                required
+              />
+            </div>
+            {roster.length > 0 && (
+              <p className="mt-2 text-xs text-foreground/60 italic">
+                {form.roster_id
+                  ? "✓ Vous figurez bien sur la liste des invités."
+                  : "Commencez à taper votre nom : nous vérifions s'il figure sur la liste des invités."}
+              </p>
+            )}
           </div>
           <div>
             <Field label="Email" type="email" value={form.email} onChange={(v: string) => setForm({ ...form, email: v })} required />

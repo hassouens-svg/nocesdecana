@@ -106,6 +106,49 @@ export default function SeatingPlan() {
     load();
   };
 
+  // Drop a roster entry onto a table: reuse the matched guest, otherwise create one.
+  const norm = (s?: string | null) => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+  const assignRoster = async (rosterId: string, tableId: string) => {
+    const r = roster.find(x => x.id === rosterId);
+    if (!r) return;
+    const table = tables.find(t => t.id === tableId);
+    const cap = table?.capacity ?? 999;
+    const occupied = (guestsByTable[tableId] || []).length;
+    if (occupied >= cap) { toast.error(`${table?.name} est complète`); return; }
+
+    // 1) Explicit link on the roster entry
+    let existing = r.matched_guest_id ? guests.find(g => g.id === r.matched_guest_id) : null;
+    // 2) Fallback: fuzzy name match on existing guests
+    if (!existing) {
+      const key = norm(`${r.first_name}${r.last_name || ""}`);
+      existing = guests.find(g => norm(`${g.first_name}${g.last_name || ""}`) === key);
+    }
+    if (existing) {
+      await assignGuest(existing.id, tableId);
+      return;
+    }
+    // 3) Create a new guest from the roster row
+    const { data: created, error } = await supabase
+      .from("guests")
+      .insert({
+        wedding_id: wedding.id,
+        side: r.side || "p1",
+        first_name: r.first_name || "Invité",
+        last_name: r.last_name || null,
+        email: r.email || null,
+        phone: r.phone || null,
+        table_id: tableId,
+      } as any)
+      .select("id")
+      .maybeSingle();
+    if (error) { toast.error(error.message); return; }
+    if (created?.id) {
+      await (supabase as any).from("guest_roster").update({ matched_guest_id: created.id }).eq("id", rosterId);
+      toast.success(`${r.first_name} ${r.last_name || ""} ajouté(e) à ${table?.name}`);
+    }
+    load();
+  };
+
   const autoAssignConfirmed = async () => {
     if (!tables.length) { toast.error("Ajoute d'abord au moins une table"); return; }
     if (!confirm("Affecter automatiquement tous les invités confirmés non assignés aux tables disponibles ?")) return;

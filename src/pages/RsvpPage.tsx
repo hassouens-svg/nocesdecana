@@ -243,6 +243,17 @@ const RsvpPage = () => {
         }).catch(() => {});
       }
 
+      // Link the RSVP to the guest-list entry when the guest picked from the suggestions
+      if (savedId && form.roster_id) {
+        (supabase as any).rpc("rsvp_link_roster", {
+          _wedding_id: wedding.id,
+          _roster_id: form.roster_id,
+          _guest_id: savedId,
+        }).catch(() => {});
+      }
+
+
+
       const params = new URLSearchParams({ name: form.first_name });
       if (savedId && status === "yes") params.set("guest", savedId);
       nav(`/${slug}/rsvp/confirmation?${params.toString()}`);

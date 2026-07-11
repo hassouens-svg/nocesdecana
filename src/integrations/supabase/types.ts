@@ -1932,9 +1932,25 @@ export type Database = {
         Args: { _inviter_id: string; _people: Json; _wedding_id: string }
         Returns: undefined
       }
+      rsvp_get_guest_summary: {
+        Args: { _guest_id: string; _slug: string }
+        Returns: {
+          dessert_choice: string
+          first_name: string
+          guest_count: number
+          id: string
+          last_name: string
+          main_choice: string
+          personal_code: string
+          rsvp_status: string
+          starter_choice: string
+          table_name: string
+        }[]
+      }
       rsvp_get_roster: {
         Args: { _slug: string }
         Returns: {
+          already_registered: boolean
           first_name: string
           id: string
           last_name: string

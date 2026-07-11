@@ -967,10 +967,25 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
           {stats.unlisted > 0 && <span className="text-blue-700">+ {stats.unlisted} hors liste</span>}
         </div>
 
-        <div className="px-6 py-3 border-b border-border">
+        <div className="px-6 py-3 border-b border-border space-y-2">
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher dans la liste maître..."
             className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
+          <div className="flex flex-wrap gap-1.5">
+            {([
+              ["all", `Tous (${stats.total})`],
+              ["yes", `✓ Confirmés (${stats.yes})`],
+              ["no", `✗ Refusés (${stats.no})`],
+              ["pending", `Sans réponse (${stats.pending})`],
+              ["conflict", `⚠ Conflits (${stats.conflicts})`],
+            ] as const).map(([v, l]) => (
+              <button key={v} onClick={() => setStatusFilter(v)}
+                className={`px-3 py-1 text-[10px] uppercase tracking-widest border ${statusFilter === v ? "bg-soft-black text-ivory border-soft-black" : "bg-card border-border hover:bg-secondary"}`}>
+                {l}
+              </button>
+            ))}
+          </div>
         </div>
+
 
         {sideRoster.length === 0 && (
           <div className="px-6 py-4 bg-gold-dark/10 border-b border-gold-dark/30 text-sm flex items-center justify-between gap-4">

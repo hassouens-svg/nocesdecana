@@ -8,31 +8,44 @@ import { parseISO, differenceInDays, format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
 
+const isConfirmed = (status?: string | null) => status === "yes" || status === "confirmed";
+const isDeclined = (status?: string | null) => status === "no" || status === "declined";
+const isMaybe = (status?: string | null) => status === "maybe";
+const isPending = (status?: string | null) => !status || status === "no_response" || status === "pending";
+
 export default function DashboardHome() {
   const { wedding, refresh } = useWedding();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const [stats, setStats] = useState({ guests: { total: 0, yes: 0, no: 0, pending: 0 }, budget: { total: 0, spent: 0 }, tasks: { total: 0, todo: 0, late: 0 } });
+  const statsRequestRef = useRef(0);
+  const [stats, setStats] = useState({ guests: { total: 0, yes: 0, no: 0, maybe: 0, pending: 0 }, budget: { total: 0, spent: 0 }, tasks: { total: 0, todo: 0, late: 0 } });
   const [activities, setActivities] = useState<any[]>([]);
 
   useEffect(() => {
     if (!wedding) return;
     const loadStats = async () => {
+      const requestId = ++statsRequestRef.current;
       const [g, b, t, a] = await Promise.all([
         supabase.from("guests").select("rsvp_status, guest_count").eq("wedding_id", wedding.id),
         supabase.from("budget_items").select("estimated_amount, actual_amount").eq("wedding_id", wedding.id),
         supabase.from("tasks").select("status, due_date").eq("wedding_id", wedding.id),
         supabase.from("activities").select("*").eq("wedding_id", wedding.id).order("created_at", { ascending: false }).limit(8),
       ]);
+      if (requestId !== statsRequestRef.current) return;
+      if (g.error || b.error || t.error || a.error) return;
       const guests = g.data || [];
       const tasks = t.data || [];
       const today = new Date();
+      const confirmedGuests = guests.filter(x => isConfirmed(x.rsvp_status)).reduce((s, x) => s + (x.guest_count || 1), 0);
+      const refusedGuests = guests.filter(x => isDeclined(x.rsvp_status)).reduce((s, x) => s + (x.guest_count || 1), 0);
+      const maybeGuests = guests.filter(x => isMaybe(x.rsvp_status)).reduce((s, x) => s + (x.guest_count || 1), 0);
       setStats({
         guests: {
           total: guests.reduce((s, x) => s + (x.guest_count || 1), 0),
-          yes: guests.filter(x => x.rsvp_status === "yes").length,
-          no: guests.filter(x => x.rsvp_status === "no").length,
-          pending: guests.filter(x => !x.rsvp_status || x.rsvp_status === "no_response").length,
+          yes: confirmedGuests,
+          no: refusedGuests,
+          maybe: maybeGuests,
+          pending: guests.filter(x => isPending(x.rsvp_status)).reduce((s, x) => s + (x.guest_count || 1), 0),
         },
         budget: {
           total: (b.data || []).reduce((s, x) => s + Number(x.estimated_amount || 0), 0),
@@ -79,7 +92,7 @@ export default function DashboardHome() {
   const weddingDate = wedding.wedding_date ? parseISO(wedding.wedding_date) : null;
   const daysLeft = weddingDate ? differenceInDays(weddingDate, new Date()) : null;
   const budgetPct = stats.budget.total > 0 ? Math.min(100, (stats.budget.spent / stats.budget.total) * 100) : 0;
-  const rsvpPct = stats.guests.total > 0 ? Math.round(((stats.guests.yes + stats.guests.no) / stats.guests.total) * 100) : 0;
+  const rsvpPct = stats.guests.total > 0 ? Math.round(((stats.guests.yes + stats.guests.no + stats.guests.maybe) / stats.guests.total) * 100) : 0;
   const coverPhoto = wedding.couple_photo_url || wedding.hero_image_url || null;
 
   const uploadCover = async (file: File) => {

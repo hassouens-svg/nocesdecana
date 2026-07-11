@@ -375,12 +375,16 @@ export default function SeatingPlan() {
                 const cap = t.capacity ?? 999;
                 const full = occupants.length >= cap;
                 const ratio = cap < 999 ? Math.min(1, occupants.length / cap) : 0;
-                const dragOk = draggedGuest && !occupants.some(g => g.id === draggedGuest) && !full;
+                const dragOk = (draggedGuest && !occupants.some(g => g.id === draggedGuest) && !full)
+                  || (draggedRosterId && !full);
                 return (
                   <div
                     key={t.id}
                     onDragOver={(e) => { if (dragOk) e.preventDefault(); }}
-                    onDrop={() => { if (draggedGuest) assignGuest(draggedGuest, t.id); }}
+                    onDrop={() => {
+                      if (draggedGuest) assignGuest(draggedGuest, t.id);
+                      else if (draggedRosterId) assignRoster(draggedRosterId, t.id);
+                    }}
                     className={`bg-card border-2 p-4 transition-all ${
                       dragOk ? "border-gold-dark bg-gold-dark/5"
                       : full ? "border-destructive/40"

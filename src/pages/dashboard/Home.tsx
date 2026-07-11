@@ -36,17 +36,20 @@ export default function DashboardHome() {
       const guests = g.data || [];
       const tasks = t.data || [];
       const today = new Date();
-      const confirmedGuests = guests.filter(x => isConfirmed(x.rsvp_status)).reduce((s, x) => s + (x.guest_count || 1), 0);
-      const refusedGuests = guests.filter(x => isDeclined(x.rsvp_status)).reduce((s, x) => s + (x.guest_count || 1), 0);
-      const maybeGuests = guests.filter(x => isMaybe(x.rsvp_status)).reduce((s, x) => s + (x.guest_count || 1), 0);
+      // Count rows (not guest_count) so the KPI matches the Guests list (each entry = 1 person/foyer).
+      const confirmedGuests = guests.filter(x => isConfirmed(x.rsvp_status)).length;
+      const refusedGuests = guests.filter(x => isDeclined(x.rsvp_status)).length;
+      const maybeGuests = guests.filter(x => isMaybe(x.rsvp_status)).length;
+      const pendingGuests = guests.filter(x => isPending(x.rsvp_status)).length;
       setStats({
         guests: {
-          total: guests.reduce((s, x) => s + (x.guest_count || 1), 0),
+          total: guests.length,
           yes: confirmedGuests,
           no: refusedGuests,
           maybe: maybeGuests,
-          pending: guests.filter(x => isPending(x.rsvp_status)).reduce((s, x) => s + (x.guest_count || 1), 0),
+          pending: pendingGuests,
         },
+
         budget: {
           total: (b.data || []).reduce((s, x) => s + Number(x.estimated_amount || 0), 0),
           spent: (b.data || []).reduce((s, x) => s + Number(x.actual_amount || 0), 0),

@@ -821,6 +821,8 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
   const [currentSide, setCurrentSide] = useState(side);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "yes" | "no" | "pending" | "conflict">("all");
+
 
   const sideRoster = roster.filter(r => sideKey(r.side) === currentSide);
   const sideGuests = guests.filter(g => sideKey(g.side) === currentSide && !g.is_plus_one);
@@ -860,12 +862,25 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
   const unlisted = sideGuests.filter(g => !rosterIds.has(g.id) && !isPending(g.rsvp_status));
 
   const q = norm(search);
-  const filteredRows = q ? rows.filter(r =>
+  const matchesStatus = (r: any) => {
+    if (statusFilter === "all") return true;
+    if (statusFilter === "conflict") return !r.exact && r.partials.length > 0;
+    if (statusFilter === "pending") return !r.exact && r.partials.length === 0;
+    if (statusFilter === "yes") return isConfirmed(r.exact?.rsvp_status);
+    if (statusFilter === "no") return isDeclined(r.exact?.rsvp_status);
+    return true;
+  };
+  const searchedRows = q ? rows.filter(r =>
     norm(`${r.roster.first_name} ${r.roster.last_name || ""} ${r.roster.email || ""}`).includes(q) ||
     (r.exact && norm(`${r.exact.first_name} ${r.exact.last_name || ""} ${r.exact.email || ""}`).includes(q)) ||
     r.partials.some(p => norm(`${p.first_name} ${p.last_name || ""} ${p.email || ""}`).includes(q))
   ) : rows;
-  const filteredUnlisted = q ? unlisted.filter(g => norm(`${g.first_name} ${g.last_name || ""} ${g.email || ""}`).includes(q)) : unlisted;
+  const filteredRows = searchedRows.filter(matchesStatus);
+  const filteredUnlisted = (statusFilter === "all" || statusFilter === "yes" || statusFilter === "no")
+    ? (q ? unlisted.filter(g => norm(`${g.first_name} ${g.last_name || ""} ${g.email || ""}`).includes(q)) : unlisted)
+        .filter(g => statusFilter === "all" ? true : statusFilter === "yes" ? isConfirmed(g.rsvp_status) : isDeclined(g.rsvp_status))
+    : [];
+
 
   const stats = {
     total: rows.length,
@@ -952,10 +967,25 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
           {stats.unlisted > 0 && <span className="text-blue-700">+ {stats.unlisted} hors liste</span>}
         </div>
 
-        <div className="px-6 py-3 border-b border-border">
+        <div className="px-6 py-3 border-b border-border space-y-2">
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher dans la liste maître..."
             className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
+          <div className="flex flex-wrap gap-1.5">
+            {([
+              ["all", `Tous (${stats.total})`],
+              ["yes", `✓ Confirmés (${stats.yes})`],
+              ["no", `✗ Refusés (${stats.no})`],
+              ["pending", `Sans réponse (${stats.pending})`],
+              ["conflict", `⚠ Conflits (${stats.conflicts})`],
+            ] as const).map(([v, l]) => (
+              <button key={v} onClick={() => setStatusFilter(v)}
+                className={`px-3 py-1 text-[10px] uppercase tracking-widest border ${statusFilter === v ? "bg-soft-black text-ivory border-soft-black" : "bg-card border-border hover:bg-secondary"}`}>
+                {l}
+              </button>
+            ))}
+          </div>
         </div>
+
 
         {sideRoster.length === 0 && (
           <div className="px-6 py-4 bg-gold-dark/10 border-b border-gold-dark/30 text-sm flex items-center justify-between gap-4">

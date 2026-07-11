@@ -30,8 +30,13 @@ const RsvpConfirmation = () => {
       const { data: w } = await supabase.from("weddings").select("*").eq("slug", slug).maybeSingle();
       setWedding(w);
       if (guestId) {
-        const { data: g } = await supabase.from("guests").select("*").eq("id", guestId).maybeSingle();
-        setGuest(g);
+        // Public, security-definer RPC — returns only a limited summary of the RSVP row
+        const { data: g } = await (supabase as any).rpc("rsvp_get_guest_summary", {
+          _guest_id: guestId,
+          _slug: slug,
+        });
+        const row = Array.isArray(g) ? g[0] : g;
+        if (row) setGuest(row);
       }
       if (w) {
         const { data: c } = await supabase.from("cagnotte").select("*").eq("wedding_id", w.id).maybeSingle();

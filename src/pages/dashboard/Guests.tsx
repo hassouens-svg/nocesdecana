@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,13 +18,16 @@ export default function Guests() {
   const [viewListOpen, setViewListOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const loadRequestRef = useRef(0);
 
   const load = async () => {
     if (!wedding) return;
+    const requestId = ++loadRequestRef.current;
     const [{ data: g }, { data: r }] = await Promise.all([
       supabase.from("guests").select("*").eq("wedding_id", wedding.id).order("created_at"),
       (supabase as any).from("guest_roster").select("*").eq("wedding_id", wedding.id).order("created_at"),
     ]);
+    if (requestId !== loadRequestRef.current) return;
     setGuests(g || []);
     setRoster(r || []);
   };
@@ -47,7 +50,15 @@ export default function Guests() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wedding?.id]);
 
-  if (!wedding) return null;
+  if (!wedding) {
+    return (
+      <DashboardLayout title="Gestion des invités">
+        <div className="min-h-[50vh] flex items-center justify-center">
+          <div className="w-6 h-6 border-2 border-gold-dark border-t-transparent rounded-full animate-spin" />
+        </div>
+      </DashboardLayout>
+    );
+  }
   const filtered = guests.filter(g => {
     if (g.side && g.side !== side) return false;
     if (search && !`${g.first_name} ${g.last_name} ${g.email}`.toLowerCase().includes(search.toLowerCase())) return false;
@@ -63,7 +74,7 @@ export default function Guests() {
     total: guests.length,
     yes: guests.filter(g => g.rsvp_status === "yes").length,
     no: guests.filter(g => g.rsvp_status === "no").length,
-    pending: guests.filter(g => !g.rsvp_status || g.rsvp_status === "no_response").length,
+    pending: guests.filter(g => !g.rsvp_status || g.rsvp_status === "no_response" || g.rsvp_status === "pending").length,
   };
 
   const exportCSV = () => {

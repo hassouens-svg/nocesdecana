@@ -1932,6 +1932,18 @@ export type Database = {
         Args: { _inviter_id: string; _people: Json; _wedding_id: string }
         Returns: undefined
       }
+      rsvp_get_roster: {
+        Args: { _slug: string }
+        Returns: {
+          first_name: string
+          id: string
+          last_name: string
+        }[]
+      }
+      rsvp_link_roster: {
+        Args: { _guest_id: string; _roster_id: string; _wedding_id: string }
+        Returns: undefined
+      }
       rsvp_norm: { Args: { _s: string }; Returns: string }
       rsvp_upsert_guest: {
         Args: {

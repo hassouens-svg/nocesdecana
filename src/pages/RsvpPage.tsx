@@ -7,6 +7,9 @@ import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 
 const DIETARY_OPTIONS = ["Végétarien", "Vegan", "Sans gluten", "Sans lactose", "Halal", "Kasher"];
 
+const normName = (s?: string | null) =>
+  (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+
 const RsvpPage = () => {
   const { slug } = useParams();
   const nav = useNavigate();
@@ -24,7 +27,10 @@ const RsvpPage = () => {
     message: "",
     answers: {} as Record<string, string>,
     companions: [] as { first_name: string; last_name: string }[],
+    roster_id: null as string | null,
   });
+
+  const [roster, setRoster] = useState<{ id: string; first_name: string; last_name: string | null }[]>([]);
 
   useEffect(() => {
     if (!slug) return;
@@ -34,6 +40,8 @@ const RsvpPage = () => {
       if (w) {
         const { data: m } = await supabase.from("menus").select("*").eq("wedding_id", w.id);
         setMenus(m || []);
+        const { data: r } = await (supabase as any).rpc("rsvp_get_roster", { _slug: slug });
+        if (Array.isArray(r)) setRoster(r);
       }
       setLoading(false);
     })();
@@ -235,6 +243,17 @@ const RsvpPage = () => {
         }).catch(() => {});
       }
 
+      // Link the RSVP to the guest-list entry when the guest picked from the suggestions
+      if (savedId && form.roster_id) {
+        (supabase as any).rpc("rsvp_link_roster", {
+          _wedding_id: wedding.id,
+          _roster_id: form.roster_id,
+          _guest_id: savedId,
+        }).catch(() => {});
+      }
+
+
+
       const params = new URLSearchParams({ name: form.first_name });
       if (savedId && status === "yes") params.set("guest", savedId);
       nav(`/${slug}/rsvp/confirmation?${params.toString()}`);
@@ -255,9 +274,34 @@ const RsvpPage = () => {
         </div>
 
         <form onSubmit={submit} className="bg-background p-8 md:p-10 shadow-soft space-y-6">
-          <div className="grid md:grid-cols-2 gap-4">
-            <Field label="Prénom" value={form.first_name} onChange={(v: string) => setForm({ ...form, first_name: v })} required />
-            <Field label="Nom" value={form.last_name} onChange={(v: string) => setForm({ ...form, last_name: v })} required />
+          <div>
+            <div className="grid md:grid-cols-2 gap-4 relative">
+              <NameSuggestField
+                label="Prénom"
+                value={form.first_name}
+                onChange={(v) => setForm({ ...form, first_name: v, roster_id: null })}
+                onPick={(r) => setForm({ ...form, first_name: r.first_name || "", last_name: r.last_name || "", roster_id: r.id })}
+                roster={roster}
+                queryValue={`${form.first_name} ${form.last_name}`.trim()}
+                required
+              />
+              <NameSuggestField
+                label="Nom"
+                value={form.last_name}
+                onChange={(v) => setForm({ ...form, last_name: v, roster_id: null })}
+                onPick={(r) => setForm({ ...form, first_name: r.first_name || "", last_name: r.last_name || "", roster_id: r.id })}
+                roster={roster}
+                queryValue={`${form.first_name} ${form.last_name}`.trim()}
+                required
+              />
+            </div>
+            {roster.length > 0 && (
+              <p className="mt-2 text-xs text-foreground/60 italic">
+                {form.roster_id
+                  ? "✓ Vous figurez bien sur la liste des invités."
+                  : "Commencez à taper votre nom : nous vérifions s'il figure sur la liste des invités."}
+              </p>
+            )}
           </div>
           <div>
             <Field label="Email" type="email" value={form.email} onChange={(v: string) => setForm({ ...form, email: v })} required />
@@ -395,6 +439,69 @@ const Field = ({ label, type = "text", value, onChange, required }: any) => (
       className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none transition-colors" />
   </div>
 );
+
+const NameSuggestField = ({
+  label, value, onChange, onPick, roster, queryValue, required,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  onPick: (r: { id: string; first_name: string; last_name: string | null }) => void;
+  roster: { id: string; first_name: string; last_name: string | null }[];
+  queryValue: string;
+  required?: boolean;
+}) => {
+  const [open, setOpen] = useState(false);
+  const q = normName(queryValue || value);
+  const suggestions = useMemo(() => {
+    if (!q || q.length < 2 || roster.length === 0) return [];
+    return roster
+      .map((r) => {
+        const full = normName(`${r.first_name} ${r.last_name || ""}`);
+        const swap = normName(`${r.last_name || ""} ${r.first_name}`);
+        const score = full.startsWith(q) || swap.startsWith(q) ? 2
+          : full.includes(q) || swap.includes(q) ? 1
+          : 0;
+        return { r, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
+      .map((x) => x.r);
+  }, [q, roster]);
+
+  return (
+    <div className="relative">
+      <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">{label}</label>
+      <input
+        type="text"
+        value={value}
+        required={required}
+        autoComplete="off"
+        onChange={(e) => { onChange(e.target.value); setOpen(true); }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none transition-colors"
+      />
+      {open && suggestions.length > 0 && (
+        <ul className="absolute z-20 left-0 right-0 top-full mt-1 bg-background border border-border shadow-soft max-h-64 overflow-auto">
+          {suggestions.map((r) => (
+            <li key={r.id}>
+              <button
+                type="button"
+                onMouseDown={(e) => { e.preventDefault(); onPick(r); setOpen(false); }}
+                className="w-full text-left px-4 py-2 text-sm hover:bg-secondary/60 flex items-center justify-between"
+              >
+                <span>{r.first_name} {r.last_name || ""}</span>
+                <span className="text-[10px] uppercase tracking-widest text-gold-dark">Sur la liste</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
 
 const MenuChoice = ({ label, options, value, onChange }: { label: string; options: any[]; value: string; onChange: (v: string) => void }) => {
   if (!options || options.length === 0) return null;

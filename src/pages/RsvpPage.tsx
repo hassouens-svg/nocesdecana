@@ -535,4 +535,30 @@ const MenuChoice = ({ label, options, value, onChange }: { label: string; option
   );
 };
 
+function smartSplitName(first?: string | null, last?: string | null): { first: string; last: string } {
+  const combined = `${(first || "").trim()} ${(last || "").trim()}`.replace(/\s+/g, " ").trim();
+  if (!combined) return { first: "", last: "" };
+  const tokens = combined.split(" ");
+  if (tokens.length === 1) return { first: tokens[0], last: "" };
+  // If some tokens are ALL CAPS (2+ letters), treat those as last name
+  const upperIdx: number[] = [];
+  const otherIdx: number[] = [];
+  tokens.forEach((t, i) => {
+    const letters = t.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, "");
+    if (letters.length >= 2 && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) {
+      upperIdx.push(i);
+    } else {
+      otherIdx.push(i);
+    }
+  });
+  if (upperIdx.length > 0 && otherIdx.length > 0) {
+    return {
+      first: otherIdx.map((i) => tokens[i]).join(" "),
+      last: upperIdx.map((i) => tokens[i]).join(" "),
+    };
+  }
+  // Fallback: first token = prénom, reste = nom
+  return { first: tokens[0], last: tokens.slice(1).join(" ") };
+}
+
 export default RsvpPage;

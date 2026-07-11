@@ -11,10 +11,12 @@ export function useWedding() {
   const [wedding, setWedding] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const requestId = useRef(0);
+  const weddingRef = useRef<any>(null);
 
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
+      weddingRef.current = null;
       setWedding(null);
       setLoading(false);
       nav("/connexion", { replace: true });
@@ -23,7 +25,7 @@ export function useWedding() {
     let cancelled = false;
     const fetchWedding = async (attempt = 0) => {
       const currentRequest = ++requestId.current;
-      setLoading(true);
+      if (!weddingRef.current) setLoading(true);
       const { data, error } = await supabase.from("weddings").select("*").eq("user_id", user.id).maybeSingle();
       if (cancelled) return;
 
@@ -43,6 +45,7 @@ export function useWedding() {
           if (!cancelled) fetchWedding(attempt + 1);
           return;
         }
+        weddingRef.current = null;
         setWedding(null);
         setLoading(false);
         nav("/onboarding", { replace: true });
@@ -50,6 +53,7 @@ export function useWedding() {
       }
 
       if (currentRequest !== requestId.current) return;
+      weddingRef.current = data;
       setWedding(data);
       setLoading(false);
     };
@@ -64,7 +68,10 @@ export function useWedding() {
     if (!user) return;
     const { data, error } = await supabase.from("weddings").select("*").eq("user_id", user.id).maybeSingle();
     if (error) return;
-    if (data) setWedding(data);
+    if (data) {
+      weddingRef.current = data;
+      setWedding(data);
+    }
   };
 
   return { wedding, loading: loading || authLoading, user, refresh };

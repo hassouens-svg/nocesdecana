@@ -194,8 +194,8 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     pdf.text(d.date, W / 2, 202, { align: "center" });
   }
 
-  // Palette under the date
-  drawPalette(W / 2, 208);
+
+
 
   pdf.setFont("times", "italic");
   pdf.setFontSize(14);

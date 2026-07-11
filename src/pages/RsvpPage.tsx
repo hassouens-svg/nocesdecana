@@ -27,7 +27,11 @@ const RsvpPage = () => {
     message: "",
     answers: {} as Record<string, string>,
     companions: [] as { first_name: string; last_name: string }[],
+    roster_id: null as string | null,
   });
+
+  const [roster, setRoster] = useState<{ id: string; first_name: string; last_name: string | null }[]>([]);
+  const [suggestField, setSuggestField] = useState<null | "first" | "last">(null);
 
   useEffect(() => {
     if (!slug) return;

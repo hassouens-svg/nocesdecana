@@ -7,6 +7,9 @@ import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 
 const DIETARY_OPTIONS = ["Végétarien", "Vegan", "Sans gluten", "Sans lactose", "Halal", "Kasher"];
 
+const normName = (s?: string | null) =>
+  (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+
 const RsvpPage = () => {
   const { slug } = useParams();
   const nav = useNavigate();

@@ -284,6 +284,12 @@ const RsvpPage = () => {
                 value={form.first_name}
                 onChange={(v) => setForm({ ...form, first_name: v, roster_id: null })}
                 onPick={(r) => {
+                  if (r.already_registered) {
+                    const ok = window.confirm(
+                      `Il semble que « ${r.first_name} ${r.last_name || ""} » ait déjà répondu au formulaire.\n\nSouhaitez-vous quand même envoyer une nouvelle réponse ?\n\n(Les mariés recevront votre nouvelle réponse en plus de la précédente.)`
+                    );
+                    if (!ok) return;
+                  }
                   const s = smartSplitName(r.first_name, r.last_name);
                   setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.id });
                 }}
@@ -296,6 +302,12 @@ const RsvpPage = () => {
                 value={form.last_name}
                 onChange={(v) => setForm({ ...form, last_name: v, roster_id: null })}
                 onPick={(r) => {
+                  if (r.already_registered) {
+                    const ok = window.confirm(
+                      `Il semble que « ${r.first_name} ${r.last_name || ""} » ait déjà répondu au formulaire.\n\nSouhaitez-vous quand même envoyer une nouvelle réponse ?\n\n(Les mariés recevront votre nouvelle réponse en plus de la précédente.)`
+                    );
+                    if (!ok) return;
+                  }
                   const s = smartSplitName(r.first_name, r.last_name);
                   setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.id });
                 }}
@@ -303,6 +315,7 @@ const RsvpPage = () => {
                 queryValue={`${form.first_name} ${form.last_name}`.trim()}
                 required
               />
+
             </div>
             {roster.length > 0 && (
               <div className="mt-2 flex items-center justify-between gap-3 flex-wrap">

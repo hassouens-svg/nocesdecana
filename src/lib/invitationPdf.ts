@@ -273,82 +273,114 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     pdf.link(x, yy, width, h, { url });
   };
 
-  // ============ Programme with LARGE photos, one per page ============
+  // ============ Programme: all items on the same page(s), medium-large ============
   if (d.program && d.program.length > 0) {
-    for (const p of d.program) {
-      // New page for each program item so it fills the space
+    // Start a fresh page dedicated to the programme
+    pdf.addPage();
+    pdf.setFillColor(245, 241, 232);
+    pdf.rect(0, 0, W, H, "F");
+
+    let py = M + 5;
+    pdf.setTextColor(gold);
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(9);
+    pdf.text("PROGRAMME", W / 2, py, { align: "center" });
+    py += 5;
+    pdf.setDrawColor(gold);
+    pdf.line(W / 2 - 15, py, W / 2 + 15, py);
+    py += 10;
+
+    const cardH = 70; // medium-large card
+    const imgW = 55;
+
+    const startProgramPage = () => {
       pdf.addPage();
       pdf.setFillColor(245, 241, 232);
       pdf.rect(0, 0, W, H, "F");
-
-      let py = M + 5;
+      let ny = M + 5;
       pdf.setTextColor(gold);
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(9);
-      pdf.text("PROGRAMME", W / 2, py, { align: "center" });
-      py += 5;
+      pdf.text("PROGRAMME (SUITE)", W / 2, ny, { align: "center" });
+      ny += 5;
       pdf.setDrawColor(gold);
-      pdf.line(W / 2 - 15, py, W / 2 + 15, py);
-      py += 10;
+      pdf.line(W / 2 - 15, ny, W / 2 + 15, ny);
+      return ny + 10;
+    };
 
-      // Large image (fills width, up to ~130mm tall)
+    for (const p of d.program) {
+      if (py + cardH > H - M) {
+        py = startProgramPage();
+      }
+
+      // Image on the left
       if (p.image_url) {
         const imgObj = await loadImage(p.image_url);
         if (imgObj) {
-          const boxW = W - 2 * M;
-          const boxH = 130;
-          const { w, h, offsetX, offsetY } = fitInto(imgObj.w, imgObj.h, boxW, boxH);
+          const { w, h, offsetX, offsetY } = fitInto(imgObj.w, imgObj.h, imgW, cardH);
           try {
             pdf.addImage(imgObj.dataUrl, "JPEG", M + offsetX, py + offsetY, w, h, undefined, "FAST");
           } catch {
             try { pdf.addImage(imgObj.dataUrl, "PNG", M + offsetX, py + offsetY, w, h, undefined, "FAST"); } catch {}
           }
-          py += boxH + 8;
         }
       }
 
-      // Time + title centered
+      // Text on the right
+      const textX = M + imgW + 8;
+      const textW = W - textX - M;
+      let ty = py + 6;
+
       if (p.time) {
         pdf.setFont("helvetica", "bold");
         pdf.setFontSize(10);
         pdf.setTextColor(gold);
-        pdf.text(p.time, W / 2, py, { align: "center" });
-        py += 6;
+        pdf.text(p.time, textX, ty);
+        ty += 6;
       }
       if (p.title) {
         pdf.setFont("times", "italic");
-        pdf.setFontSize(20);
+        pdf.setFontSize(15);
         pdf.setTextColor(30, 30, 30);
-        const t = pdf.splitTextToSize(p.title, W - 2 * M);
-        pdf.text(t, W / 2, py, { align: "center" });
-        py += t.length * 8;
+        const t = pdf.splitTextToSize(p.title, textW);
+        pdf.text(t, textX, ty);
+        ty += t.length * 6;
       }
       if (p.location) {
         pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(11);
+        pdf.setFontSize(9);
         pdf.setTextColor(90, 90, 90);
-        pdf.text(p.location, W / 2, py, { align: "center" });
-        py += 6;
+        const loc = pdf.splitTextToSize(p.location, textW);
+        pdf.text(loc, textX, ty);
+        ty += loc.length * 4.5 + 1;
       }
       if (p.description) {
         pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(10);
+        pdf.setFontSize(9);
         pdf.setTextColor(110, 110, 110);
-        const desc = pdf.splitTextToSize(p.description, W - 2 * M - 20);
-        pdf.text(desc, W / 2, py, { align: "center" });
+        const desc = pdf.splitTextToSize(p.description, textW);
+        const maxLines = Math.min(desc.length, 3);
+        pdf.text(desc.slice(0, maxLines), textX, ty);
+        ty += maxLines * 4.5 + 2;
       }
-
-      // Button pinned near the bottom of the page
       if (p.address || p.location) {
-        buttonCentered(
+        button(
           "📍 Y ALLER",
           gmapsUrl([p.location, p.address].filter(Boolean).join(" ")),
-          H - 30,
-          70
+          textX + 36,
+          py + cardH - 2,
+          36
         );
       }
+
+      // Divider between cards
+      py += cardH + 6;
+      pdf.setDrawColor(220, 210, 190);
+      pdf.setLineWidth(0.2);
+      pdf.line(M, py - 3, W - M, py - 3);
     }
   }
+
 
   // ============ Hébergements: one large card per page ============
   if (d.accommodations && d.accommodations.length > 0) {

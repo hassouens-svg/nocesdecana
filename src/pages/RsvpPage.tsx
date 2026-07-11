@@ -30,7 +30,7 @@ const RsvpPage = () => {
     roster_id: null as string | null,
   });
 
-  const [roster, setRoster] = useState<{ id: string; first_name: string; last_name: string | null }[]>([]);
+  const [roster, setRoster] = useState<{ id: string; first_name: string; last_name: string | null; already_registered?: boolean }[]>([]);
 
   useEffect(() => {
     if (!slug) return;

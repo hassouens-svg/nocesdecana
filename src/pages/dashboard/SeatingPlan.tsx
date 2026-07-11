@@ -15,7 +15,10 @@ export default function SeatingPlan() {
   const [mode, setMode] = useState<"list" | "3d">("list");
   const [tables, setTables] = useState<any[]>([]);
   const [guests, setGuests] = useState<any[]>([]);
+  const [roster, setRoster] = useState<any[]>([]);
+  const [source, setSource] = useState<"guests" | "roster">("guests");
   const [draggedGuest, setDraggedGuest] = useState<string | null>(null);
+  const [draggedRosterId, setDraggedRosterId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "yes" | "no_response" | "unassigned">("yes");
   const [search, setSearch] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
@@ -23,12 +26,14 @@ export default function SeatingPlan() {
 
   const load = async () => {
     if (!wedding) return;
-    const [{ data: t }, { data: g }] = await Promise.all([
+    const [{ data: t }, { data: g }, { data: r }] = await Promise.all([
       supabase.from("plan_tables").select("*").eq("wedding_id", wedding.id).order("name"),
       supabase.from("guests").select("*").eq("wedding_id", wedding.id).order("first_name"),
+      (supabase as any).from("guest_roster").select("*").eq("wedding_id", wedding.id).order("first_name"),
     ]);
     setTables(t || []);
     setGuests(g || []);
+    setRoster(r || []);
   };
   useEffect(() => { load(); }, [wedding]);
 

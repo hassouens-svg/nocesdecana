@@ -17,7 +17,7 @@ export default function DashboardHome() {
 
   useEffect(() => {
     if (!wedding) return;
-    (async () => {
+    const loadStats = async () => {
       const [g, b, t, a] = await Promise.all([
         supabase.from("guests").select("rsvp_status, guest_count").eq("wedding_id", wedding.id),
         supabase.from("budget_items").select("estimated_amount, actual_amount").eq("wedding_id", wedding.id),
@@ -45,10 +45,37 @@ export default function DashboardHome() {
         },
       });
       setActivities(a.data || []);
-    })();
-  }, [wedding]);
+    };
+    loadStats();
+    // Refresh KPIs when tab regains focus or becomes visible again
+    const onFocus = () => { loadStats(); };
+    const onVisible = () => { if (document.visibilityState === "visible") loadStats(); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    // Realtime: any change to guests/tasks/budget for this wedding refreshes stats
+    const channel = supabase
+      .channel(`home-stats-${wedding.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "guests", filter: `wedding_id=eq.${wedding.id}` }, () => loadStats())
+      .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `wedding_id=eq.${wedding.id}` }, () => loadStats())
+      .on("postgres_changes", { event: "*", schema: "public", table: "budget_items", filter: `wedding_id=eq.${wedding.id}` }, () => loadStats())
+      .subscribe();
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+      supabase.removeChannel(channel);
+    };
+  }, [wedding?.id]);
 
-  if (!wedding) return null;
+  if (!wedding) {
+    return (
+      <DashboardLayout>
+        <div className="min-h-[50vh] flex items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-gold-dark" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
   const weddingDate = wedding.wedding_date ? parseISO(wedding.wedding_date) : null;
   const daysLeft = weddingDate ? differenceInDays(weddingDate, new Date()) : null;
   const budgetPct = stats.budget.total > 0 ? Math.min(100, (stats.budget.spent / stats.budget.total) * 100) : 0;

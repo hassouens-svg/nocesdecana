@@ -12,11 +12,19 @@ export function useWedding() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) { nav("/connexion"); return; }
-    supabase.from("weddings").select("*").eq("user_id", user.id).maybeSingle().then(({ data }) => {
+    let cancelled = false;
+    const fetchWedding = async () => {
+      const { data } = await supabase.from("weddings").select("*").eq("user_id", user.id).maybeSingle();
+      if (cancelled) return;
       if (!data) { nav("/onboarding"); return; }
       setWedding(data);
       setLoading(false);
-    });
+    };
+    fetchWedding();
+    // Refetch on tab focus so KPIs stay in sync when returning to the app
+    const onFocus = () => { fetchWedding(); };
+    window.addEventListener("focus", onFocus);
+    return () => { cancelled = true; window.removeEventListener("focus", onFocus); };
   }, [user, authLoading, nav]);
 
   const refresh = async () => {

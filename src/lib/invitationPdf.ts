@@ -497,13 +497,27 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
         py += 14;
       }
 
-      // Sur la dernière page hébergement : bouton cadeaux + palette en grand
+      // Sur la dernière page hébergement : petit mot cadeaux + palette en grand
       if (isLast) {
         if (d.giftsUrl) {
+          py += 8;
+          setAccent();
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(9);
+          pdf.text("LISTE DE CADEAUX & CAGNOTTE", W / 2, py, { align: "center" });
           py += 6;
-          buttonRow("VOIR LES CADEAUX", d.giftsUrl, py, 80);
-          py += 14;
+          pdf.setFont("times", "italic");
+          pdf.setFontSize(11);
+          pdf.setTextColor(80, 80, 80);
+          const giftMsg = pdf.splitTextToSize(
+            "Votre présence est le plus beau des cadeaux. Mais si vous souhaitez nous faire plaisir, retrouvez notre liste et notre cagnotte sur votre page de confirmation.",
+            W - 2 * M - 20
+          );
+          pdf.text(giftMsg, W / 2, py, { align: "center" });
+          py += giftMsg.length * 5 + 4;
         }
+
+
 
         // Palette en grand, centrée, avec titre "NOTRE PALETTE"
         const remaining = H - 25 - py;

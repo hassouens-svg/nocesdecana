@@ -280,7 +280,10 @@ const RsvpPage = () => {
                 label="Prénom"
                 value={form.first_name}
                 onChange={(v) => setForm({ ...form, first_name: v, roster_id: null })}
-                onPick={(r) => setForm({ ...form, first_name: r.first_name || "", last_name: r.last_name || "", roster_id: r.id })}
+                onPick={(r) => {
+                  const s = smartSplitName(r.first_name, r.last_name);
+                  setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.id });
+                }}
                 roster={roster}
                 queryValue={`${form.first_name} ${form.last_name}`.trim()}
                 required
@@ -289,18 +292,32 @@ const RsvpPage = () => {
                 label="Nom"
                 value={form.last_name}
                 onChange={(v) => setForm({ ...form, last_name: v, roster_id: null })}
-                onPick={(r) => setForm({ ...form, first_name: r.first_name || "", last_name: r.last_name || "", roster_id: r.id })}
+                onPick={(r) => {
+                  const s = smartSplitName(r.first_name, r.last_name);
+                  setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.id });
+                }}
                 roster={roster}
                 queryValue={`${form.first_name} ${form.last_name}`.trim()}
                 required
               />
             </div>
             {roster.length > 0 && (
-              <p className="mt-2 text-xs text-foreground/60 italic">
-                {form.roster_id
-                  ? "✓ Vous figurez bien sur la liste des invités."
-                  : "Commencez à taper votre nom : nous vérifions s'il figure sur la liste des invités."}
-              </p>
+              <div className="mt-2 flex items-center justify-between gap-3 flex-wrap">
+                <p className="text-xs text-foreground/60 italic">
+                  {form.roster_id
+                    ? "✓ Vous figurez bien sur la liste des invités."
+                    : "Commencez à taper votre nom : nous vérifions s'il figure sur la liste des invités."}
+                </p>
+                {(form.first_name || form.last_name) && (
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, first_name: form.last_name, last_name: form.first_name })}
+                    className="text-[10px] uppercase tracking-widest text-gold-dark hover:underline"
+                  >
+                    ↔ Inverser prénom / nom
+                  </button>
+                )}
+              </div>
             )}
           </div>
           <div>
@@ -517,5 +534,31 @@ const MenuChoice = ({ label, options, value, onChange }: { label: string; option
     </div>
   );
 };
+
+function smartSplitName(first?: string | null, last?: string | null): { first: string; last: string } {
+  const combined = `${(first || "").trim()} ${(last || "").trim()}`.replace(/\s+/g, " ").trim();
+  if (!combined) return { first: "", last: "" };
+  const tokens = combined.split(" ");
+  if (tokens.length === 1) return { first: tokens[0], last: "" };
+  // If some tokens are ALL CAPS (2+ letters), treat those as last name
+  const upperIdx: number[] = [];
+  const otherIdx: number[] = [];
+  tokens.forEach((t, i) => {
+    const letters = t.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, "");
+    if (letters.length >= 2 && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) {
+      upperIdx.push(i);
+    } else {
+      otherIdx.push(i);
+    }
+  });
+  if (upperIdx.length > 0 && otherIdx.length > 0) {
+    return {
+      first: otherIdx.map((i) => tokens[i]).join(" "),
+      last: upperIdx.map((i) => tokens[i]).join(" "),
+    };
+  }
+  // Fallback: first token = prénom, reste = nom
+  return { first: tokens[0], last: tokens.slice(1).join(" ") };
+}
 
 export default RsvpPage;

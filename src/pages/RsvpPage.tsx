@@ -31,7 +31,6 @@ const RsvpPage = () => {
   });
 
   const [roster, setRoster] = useState<{ id: string; first_name: string; last_name: string | null }[]>([]);
-  const [suggestField, setSuggestField] = useState<null | "first" | "last">(null);
 
   useEffect(() => {
     if (!slug) return;

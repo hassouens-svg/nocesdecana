@@ -28,7 +28,24 @@ export default function Guests() {
     setGuests(g || []);
     setRoster(r || []);
   };
-  useEffect(() => { load(); }, [wedding]);
+  useEffect(() => {
+    load();
+    if (!wedding) return;
+    const onFocus = () => { load(); };
+    const onVisible = () => { if (document.visibilityState === "visible") load(); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    const channel = supabase
+      .channel(`guests-live-${wedding.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "guests", filter: `wedding_id=eq.${wedding.id}` }, () => load())
+      .subscribe();
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+      supabase.removeChannel(channel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wedding?.id]);
 
   if (!wedding) return null;
   const filtered = guests.filter(g => {

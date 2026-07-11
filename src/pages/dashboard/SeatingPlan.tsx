@@ -15,7 +15,10 @@ export default function SeatingPlan() {
   const [mode, setMode] = useState<"list" | "3d">("list");
   const [tables, setTables] = useState<any[]>([]);
   const [guests, setGuests] = useState<any[]>([]);
+  const [roster, setRoster] = useState<any[]>([]);
+  const [source, setSource] = useState<"guests" | "roster">("guests");
   const [draggedGuest, setDraggedGuest] = useState<string | null>(null);
+  const [draggedRosterId, setDraggedRosterId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "yes" | "no_response" | "unassigned">("yes");
   const [search, setSearch] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
@@ -23,12 +26,14 @@ export default function SeatingPlan() {
 
   const load = async () => {
     if (!wedding) return;
-    const [{ data: t }, { data: g }] = await Promise.all([
+    const [{ data: t }, { data: g }, { data: r }] = await Promise.all([
       supabase.from("plan_tables").select("*").eq("wedding_id", wedding.id).order("name"),
       supabase.from("guests").select("*").eq("wedding_id", wedding.id).order("first_name"),
+      (supabase as any).from("guest_roster").select("*").eq("wedding_id", wedding.id).order("first_name"),
     ]);
     setTables(t || []);
     setGuests(g || []);
+    setRoster(r || []);
   };
   useEffect(() => { load(); }, [wedding]);
 
@@ -98,6 +103,49 @@ export default function SeatingPlan() {
       }
     }
     await supabase.from("guests").update({ table_id: tableId, seat_number: null }).eq("id", guestId);
+    load();
+  };
+
+  // Drop a roster entry onto a table: reuse the matched guest, otherwise create one.
+  const norm = (s?: string | null) => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+  const assignRoster = async (rosterId: string, tableId: string) => {
+    const r = roster.find(x => x.id === rosterId);
+    if (!r) return;
+    const table = tables.find(t => t.id === tableId);
+    const cap = table?.capacity ?? 999;
+    const occupied = (guestsByTable[tableId] || []).length;
+    if (occupied >= cap) { toast.error(`${table?.name} est complète`); return; }
+
+    // 1) Explicit link on the roster entry
+    let existing = r.matched_guest_id ? guests.find(g => g.id === r.matched_guest_id) : null;
+    // 2) Fallback: fuzzy name match on existing guests
+    if (!existing) {
+      const key = norm(`${r.first_name}${r.last_name || ""}`);
+      existing = guests.find(g => norm(`${g.first_name}${g.last_name || ""}`) === key);
+    }
+    if (existing) {
+      await assignGuest(existing.id, tableId);
+      return;
+    }
+    // 3) Create a new guest from the roster row
+    const { data: created, error } = await supabase
+      .from("guests")
+      .insert({
+        wedding_id: wedding.id,
+        side: r.side || "p1",
+        first_name: r.first_name || "Invité",
+        last_name: r.last_name || null,
+        email: r.email || null,
+        phone: r.phone || null,
+        table_id: tableId,
+      } as any)
+      .select("id")
+      .maybeSingle();
+    if (error) { toast.error(error.message); return; }
+    if (created?.id) {
+      await (supabase as any).from("guest_roster").update({ matched_guest_id: created.id }).eq("id", rosterId);
+      toast.success(`${r.first_name} ${r.last_name || ""} ajouté(e) à ${table?.name}`);
+    }
     load();
   };
 
@@ -179,28 +227,48 @@ export default function SeatingPlan() {
         <aside className="bg-card border border-border p-4 lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-8rem)] flex flex-col">
           <h3 className="display text-lg mb-3 flex items-center gap-2"><Users className="w-4 h-4" /> Invités</h3>
 
+          <div className="grid grid-cols-2 gap-1 mb-3 text-[10px] uppercase tracking-widest">
+            <button onClick={() => setSource("guests")}
+              className={`py-1.5 px-2 border ${source === "guests" ? "bg-soft-black text-ivory border-soft-black" : "border-border bg-card hover:bg-secondary"}`}
+              title="Invités ayant répondu au formulaire RSVP">
+              Réponses ({counts.yes})
+            </button>
+            <button onClick={() => setSource("roster")}
+              className={`py-1.5 px-2 border ${source === "roster" ? "bg-soft-black text-ivory border-soft-black" : "border-border bg-card hover:bg-secondary"}`}
+              title="Ta liste maître complète — utile avant que tout le monde ait répondu">
+              Liste maître ({roster.length})
+            </button>
+          </div>
+
           <div className="relative mb-3">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40" />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher…"
               className="w-full pl-10 pr-3 py-2 bg-secondary/40 border border-border text-sm focus:border-gold-dark focus:outline-none" />
           </div>
 
-          <div className="grid grid-cols-2 gap-1 mb-3 text-[10px] uppercase tracking-widest">
-            {[
-              { k: "yes",         l: `Confirmés (${counts.yes})` },
-              { k: "no_response", l: `Sans rép. (${counts.pending})` },
-              { k: "unassigned",  l: `Non assignés (${counts.unassigned})` },
-              { k: "all",         l: `Tous (${counts.total})` },
-            ].map(o => (
-              <button key={o.k} onClick={() => setFilter(o.k as any)}
-                className={`py-1.5 px-2 border ${filter === o.k ? "bg-gold-dark text-ivory border-gold-dark" : "border-border bg-card hover:bg-secondary"}`}>
-                {o.l}
-              </button>
-            ))}
-          </div>
+          {source === "guests" && (
+            <div className="grid grid-cols-2 gap-1 mb-3 text-[10px] uppercase tracking-widest">
+              {[
+                { k: "yes",         l: `Confirmés (${counts.yes})` },
+                { k: "no_response", l: `Sans rép. (${counts.pending})` },
+                { k: "unassigned",  l: `Non assignés (${counts.unassigned})` },
+                { k: "all",         l: `Tous (${counts.total})` },
+              ].map(o => (
+                <button key={o.k} onClick={() => setFilter(o.k as any)}
+                  className={`py-1.5 px-2 border ${filter === o.k ? "bg-gold-dark text-ivory border-gold-dark" : "border-border bg-card hover:bg-secondary"}`}>
+                  {o.l}
+                </button>
+              ))}
+            </div>
+          )}
+          {source === "roster" && (
+            <p className="text-[10px] text-foreground/60 italic mb-2">
+              Glisse une entrée sur une table : si la personne a déjà répondu, on l'y place directement ; sinon on crée sa fiche.
+            </p>
+          )}
 
           <div className="flex-1 overflow-y-auto space-y-1 pr-1">
-            {filteredGuests.map((g, idx) => {
+            {source === "guests" && filteredGuests.map((g, idx) => {
               const table = tables.find(t => t.id === g.table_id);
               const inviter = g.invited_by_id ? guests.find(x => x.id === g.invited_by_id) : null;
               const invitees = guests.filter(x => x.invited_by_id === g.id);
@@ -249,9 +317,48 @@ export default function SeatingPlan() {
                 </div>
               );
             })}
-            {filteredGuests.length === 0 && (
+            {source === "guests" && filteredGuests.length === 0 && (
               <div className="text-xs text-foreground/50 text-center py-8">Aucun invité dans ce filtre.</div>
             )}
+
+            {source === "roster" && (() => {
+              const q = search.toLowerCase();
+              const rosterFiltered = roster.filter(r => !q || `${r.first_name} ${r.last_name || ""}`.toLowerCase().includes(q));
+              return (
+                <>
+                  {rosterFiltered.map((r, idx) => {
+                    const key = norm(`${r.first_name}${r.last_name || ""}`);
+                    const matched = r.matched_guest_id
+                      ? guests.find(g => g.id === r.matched_guest_id)
+                      : guests.find(g => norm(`${g.first_name}${g.last_name || ""}`) === key);
+                    const table = matched && matched.table_id ? tables.find(t => t.id === matched.table_id) : null;
+                    return (
+                      <div
+                        key={r.id}
+                        draggable
+                        onDragStart={() => setDraggedRosterId(r.id)}
+                        onDragEnd={() => setDraggedRosterId(null)}
+                        className={`px-3 py-2 bg-secondary/40 cursor-grab active:cursor-grabbing text-sm border-l-2 hover:bg-secondary transition-colors ${
+                          table ? "border-l-green-600" : "border-l-transparent"
+                        } ${draggedRosterId === r.id ? "opacity-40" : ""}`}
+                      >
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-foreground/40 text-xs w-6">#{idx + 1}</span>
+                          <span className="truncate font-medium">{r.first_name} {r.last_name || ""}</span>
+                          {matched?.rsvp_status === "yes" && <span className="text-[9px] px-1.5 py-0.5 bg-green-100 text-green-800 uppercase tracking-wider">✓</span>}
+                          {matched?.rsvp_status === "no" && <span className="text-[9px] px-1.5 py-0.5 bg-red-100 text-red-800 uppercase tracking-wider">refusé</span>}
+                          {!matched && <span className="text-[9px] px-1.5 py-0.5 bg-secondary text-foreground/60 uppercase tracking-wider">pas répondu</span>}
+                        </div>
+                        {table && <div className="text-[10px] text-green-700 ml-8 mt-0.5">→ {table.name}</div>}
+                      </div>
+                    );
+                  })}
+                  {rosterFiltered.length === 0 && (
+                    <div className="text-xs text-foreground/50 text-center py-8">La liste maître est vide.</div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </aside>
 
@@ -268,12 +375,16 @@ export default function SeatingPlan() {
                 const cap = t.capacity ?? 999;
                 const full = occupants.length >= cap;
                 const ratio = cap < 999 ? Math.min(1, occupants.length / cap) : 0;
-                const dragOk = draggedGuest && !occupants.some(g => g.id === draggedGuest) && !full;
+                const dragOk = (draggedGuest && !occupants.some(g => g.id === draggedGuest) && !full)
+                  || (draggedRosterId && !full);
                 return (
                   <div
                     key={t.id}
                     onDragOver={(e) => { if (dragOk) e.preventDefault(); }}
-                    onDrop={() => { if (draggedGuest) assignGuest(draggedGuest, t.id); }}
+                    onDrop={() => {
+                      if (draggedGuest) assignGuest(draggedGuest, t.id);
+                      else if (draggedRosterId) assignRoster(draggedRosterId, t.id);
+                    }}
                     className={`bg-card border-2 p-4 transition-all ${
                       dragOk ? "border-gold-dark bg-gold-dark/5"
                       : full ? "border-destructive/40"

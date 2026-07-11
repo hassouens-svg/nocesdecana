@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Search, Download, Upload, Trash2, X, Users, MailCheck, AlertTriangle, Merge, Link2, Check, Eraser, ListChecks } from "lucide-react";
+import { Plus, Search, Download, Upload, Trash2, X, Users, MailCheck, AlertTriangle, Merge, Link2, Check, Eraser, ListChecks, FileText } from "lucide-react";
 import { toast } from "sonner";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 export default function Guests() {
   const { wedding } = useWedding();
@@ -54,6 +56,33 @@ export default function Guests() {
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = "invites.csv"; a.click();
+  };
+
+  const exportPDF = () => {
+    const doc = new jsPDF({ orientation: "landscape" });
+    const title = `Liste des invités — ${wedding.partner1_name} & ${wedding.partner2_name}`;
+    doc.setFontSize(14); doc.text(title, 14, 15);
+    doc.setFontSize(10); doc.setTextColor(120);
+    doc.text(`Côté ${side === "p1" ? wedding.partner1_name : wedding.partner2_name} — ${filtered.length} invité(s) — ${new Date().toLocaleDateString("fr-FR")}`, 14, 22);
+    const rsvpLabel = (s?: string) => s === "yes" ? "✓ Confirmé" : s === "no" ? "✗ Refusé" : "—";
+    autoTable(doc, {
+      startY: 28,
+      head: [["Prénom", "Nom", "Email", "Téléphone", "Groupe", "RSVP", "Personnes", "Menu", "Régimes"]],
+      body: filtered.map(g => [
+        g.first_name || "",
+        g.last_name || "",
+        g.email || "",
+        g.phone || "",
+        g.group_type || "",
+        rsvpLabel(g.rsvp_status),
+        String(g.guest_count || 1),
+        [g.starter_choice, g.main_choice, g.dessert_choice].filter(Boolean).join(" / "),
+        (g.dietary || []).join(", "),
+      ]),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [30, 30, 30], textColor: 255 },
+    });
+    doc.save(`invites-${wedding.slug || "mariage"}.pdf`);
   };
 
   const importCSV = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -195,7 +224,8 @@ export default function Guests() {
           <Upload className="w-4 h-4" /> Import CSV
           <input type="file" accept=".csv" hidden onChange={importCSV} />
         </label>
-        <button onClick={exportCSV} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 hover:bg-secondary"><Download className="w-4 h-4" /> Export</button>
+        <button onClick={exportCSV} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 hover:bg-secondary"><Download className="w-4 h-4" /> Export CSV</button>
+        <button onClick={exportPDF} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 hover:bg-secondary"><FileText className="w-4 h-4" /> Export PDF</button>
         <button onClick={clearUnresponded} title="Retire les invités qui n'ont pas encore répondu — les confirmés/refusés sont conservés" className="px-4 py-2 border border-destructive/40 text-destructive text-sm flex items-center gap-2 hover:bg-destructive/10"><Eraser className="w-4 h-4" /> Vider la liste</button>
         <button onClick={() => setBulkOpen(true)} className="px-4 py-2 border border-gold-dark text-gold-dark text-sm flex items-center gap-2 hover:bg-secondary"><Users className="w-4 h-4" /> Ajout en masse</button>
         <button onClick={() => setViewListOpen(true)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 hover:bg-secondary"><ListChecks className="w-4 h-4" /> Voir liste</button>
@@ -964,7 +994,46 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
           </table>
         </div>
 
-        <div className="p-4 border-t border-border flex justify-end">
+        <div className="p-4 border-t border-border flex justify-between items-center gap-3">
+          <button
+            onClick={() => {
+              const doc = new jsPDF({ orientation: "landscape" });
+              const title = `Liste maître des invités — Côté ${currentSide === "p1" ? partner1 : partner2}`;
+              doc.setFontSize(14); doc.text(title, 14, 15);
+              doc.setFontSize(10); doc.setTextColor(120);
+              doc.text(`${rows.length} entrée(s) — ${stats.yes} confirmé(s), ${stats.no} refusé(s), ${stats.pending} sans réponse — ${new Date().toLocaleDateString("fr-FR")}`, 14, 22);
+              autoTable(doc, {
+                startY: 28,
+                head: [["Prénom", "Nom", "Email", "Téléphone", "Statut", "Correspondance"]],
+                body: rows.map(r => {
+                  const s = r.exact?.rsvp_status;
+                  const statusLabel = r.exact
+                    ? (s === "yes" ? "✓ Confirmé" : s === "no" ? "✗ Refusé" : "Reçu")
+                    : (r.partials.length > 0 ? "⚠ Conflit possible" : "Pas de réponse");
+                  const match = r.exact
+                    ? `${r.exact.first_name} ${r.exact.last_name || ""}${r.confirmed ? " (validé)" : ""}`
+                    : r.partials.length > 0
+                      ? r.partials.slice(0, 3).map(p => `? ${p.first_name} ${p.last_name || ""}`).join(" | ")
+                      : "";
+                  return [r.roster.first_name || "", r.roster.last_name || "", r.roster.email || "", r.roster.phone || "", statusLabel, match];
+                }),
+                styles: { fontSize: 8, cellPadding: 2 },
+                headStyles: { fillColor: [30, 30, 30], textColor: 255 },
+              });
+              if (unlisted.length > 0) {
+                autoTable(doc, {
+                  head: [["Réponses reçues hors liste maître"]],
+                  body: unlisted.map(g => [`${g.first_name} ${g.last_name || ""} — ${g.email || ""} — RSVP ${g.rsvp_status === "yes" ? "oui" : g.rsvp_status === "no" ? "non" : g.rsvp_status || ""}`]),
+                  styles: { fontSize: 8, cellPadding: 2 },
+                  headStyles: { fillColor: [180, 200, 220], textColor: 20 },
+                });
+              }
+              doc.save(`liste-maitre-${currentSide}.pdf`);
+            }}
+            className="px-4 py-2 border border-border text-sm flex items-center gap-2 hover:bg-secondary"
+          >
+            <FileText className="w-4 h-4" /> Exporter la liste en PDF
+          </button>
           <button onClick={onClose} className="px-6 py-2 bg-soft-black text-ivory text-sm uppercase tracking-widest">Fermer</button>
         </div>
       </div>

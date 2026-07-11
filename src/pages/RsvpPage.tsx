@@ -30,7 +30,7 @@ const RsvpPage = () => {
     roster_id: null as string | null,
   });
 
-  const [roster, setRoster] = useState<{ id: string; first_name: string; last_name: string | null }[]>([]);
+  const [roster, setRoster] = useState<{ id: string; first_name: string; last_name: string | null; already_registered?: boolean }[]>([]);
 
   useEffect(() => {
     if (!slug) return;
@@ -284,6 +284,12 @@ const RsvpPage = () => {
                 value={form.first_name}
                 onChange={(v) => setForm({ ...form, first_name: v, roster_id: null })}
                 onPick={(r) => {
+                  if (r.already_registered) {
+                    const ok = window.confirm(
+                      `Il semble que « ${r.first_name} ${r.last_name || ""} » ait déjà répondu au formulaire.\n\nSouhaitez-vous quand même envoyer une nouvelle réponse ?\n\n(Les mariés recevront votre nouvelle réponse en plus de la précédente.)`
+                    );
+                    if (!ok) return;
+                  }
                   const s = smartSplitName(r.first_name, r.last_name);
                   setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.id });
                 }}
@@ -296,6 +302,12 @@ const RsvpPage = () => {
                 value={form.last_name}
                 onChange={(v) => setForm({ ...form, last_name: v, roster_id: null })}
                 onPick={(r) => {
+                  if (r.already_registered) {
+                    const ok = window.confirm(
+                      `Il semble que « ${r.first_name} ${r.last_name || ""} » ait déjà répondu au formulaire.\n\nSouhaitez-vous quand même envoyer une nouvelle réponse ?\n\n(Les mariés recevront votre nouvelle réponse en plus de la précédente.)`
+                    );
+                    if (!ok) return;
+                  }
                   const s = smartSplitName(r.first_name, r.last_name);
                   setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.id });
                 }}
@@ -303,6 +315,7 @@ const RsvpPage = () => {
                 queryValue={`${form.first_name} ${form.last_name}`.trim()}
                 required
               />
+
             </div>
             {roster.length > 0 && (
               <div className="mt-2 flex items-center justify-between gap-3 flex-wrap">
@@ -466,8 +479,8 @@ const NameSuggestField = ({
   label: string;
   value: string;
   onChange: (v: string) => void;
-  onPick: (r: { id: string; first_name: string; last_name: string | null }) => void;
-  roster: { id: string; first_name: string; last_name: string | null }[];
+  onPick: (r: { id: string; first_name: string; last_name: string | null; already_registered?: boolean }) => void;
+  roster: { id: string; first_name: string; last_name: string | null; already_registered?: boolean }[];
   queryValue: string;
   required?: boolean;
 }) => {
@@ -510,10 +523,14 @@ const NameSuggestField = ({
               <button
                 type="button"
                 onMouseDown={(e) => { e.preventDefault(); onPick(r); setOpen(false); }}
-                className="w-full text-left px-4 py-2 text-sm hover:bg-secondary/60 flex items-center justify-between"
+                className="w-full text-left px-4 py-2 text-sm hover:bg-secondary/60 flex items-center justify-between gap-2"
               >
                 <span>{r.first_name} {r.last_name || ""}</span>
-                <span className="text-[10px] uppercase tracking-widest text-gold-dark">Sur la liste</span>
+                {r.already_registered ? (
+                  <span className="text-[10px] uppercase tracking-widest text-orange-700 bg-orange-100 border border-orange-200 px-2 py-0.5">Déjà inscrit</span>
+                ) : (
+                  <span className="text-[10px] uppercase tracking-widest text-gold-dark">Sur la liste</span>
+                )}
               </button>
             </li>
           ))}

@@ -41,6 +41,8 @@ const RsvpPage = () => {
       if (w) {
         const { data: m } = await supabase.from("menus").select("*").eq("wedding_id", w.id);
         setMenus(m || []);
+        const { data: r } = await (supabase as any).rpc("rsvp_get_roster", { _slug: slug });
+        if (Array.isArray(r)) setRoster(r);
       }
       setLoading(false);
     })();

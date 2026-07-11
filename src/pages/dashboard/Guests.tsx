@@ -58,6 +58,33 @@ export default function Guests() {
     const a = document.createElement("a"); a.href = url; a.download = "invites.csv"; a.click();
   };
 
+  const exportPDF = () => {
+    const doc = new jsPDF({ orientation: "landscape" });
+    const title = `Liste des invités — ${wedding.partner1_name} & ${wedding.partner2_name}`;
+    doc.setFontSize(14); doc.text(title, 14, 15);
+    doc.setFontSize(10); doc.setTextColor(120);
+    doc.text(`Côté ${side === "p1" ? wedding.partner1_name : wedding.partner2_name} — ${filtered.length} invité(s) — ${new Date().toLocaleDateString("fr-FR")}`, 14, 22);
+    const rsvpLabel = (s?: string) => s === "yes" ? "✓ Confirmé" : s === "no" ? "✗ Refusé" : "—";
+    autoTable(doc, {
+      startY: 28,
+      head: [["Prénom", "Nom", "Email", "Téléphone", "Groupe", "RSVP", "Personnes", "Menu", "Régimes"]],
+      body: filtered.map(g => [
+        g.first_name || "",
+        g.last_name || "",
+        g.email || "",
+        g.phone || "",
+        g.group_type || "",
+        rsvpLabel(g.rsvp_status),
+        String(g.guest_count || 1),
+        [g.starter_choice, g.main_choice, g.dessert_choice].filter(Boolean).join(" / "),
+        (g.dietary || []).join(", "),
+      ]),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [30, 30, 30], textColor: 255 },
+    });
+    doc.save(`invites-${wedding.slug || "mariage"}.pdf`);
+  };
+
   const importCSV = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
     const text = await file.text();

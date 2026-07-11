@@ -821,6 +821,8 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
   const [currentSide, setCurrentSide] = useState(side);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "yes" | "no" | "pending" | "conflict">("all");
+
 
   const sideRoster = roster.filter(r => sideKey(r.side) === currentSide);
   const sideGuests = guests.filter(g => sideKey(g.side) === currentSide && !g.is_plus_one);

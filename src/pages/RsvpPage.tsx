@@ -479,8 +479,8 @@ const NameSuggestField = ({
   label: string;
   value: string;
   onChange: (v: string) => void;
-  onPick: (r: { id: string; first_name: string; last_name: string | null }) => void;
-  roster: { id: string; first_name: string; last_name: string | null }[];
+  onPick: (r: { id: string; first_name: string; last_name: string | null; already_registered?: boolean }) => void;
+  roster: { id: string; first_name: string; last_name: string | null; already_registered?: boolean }[];
   queryValue: string;
   required?: boolean;
 }) => {
@@ -523,10 +523,14 @@ const NameSuggestField = ({
               <button
                 type="button"
                 onMouseDown={(e) => { e.preventDefault(); onPick(r); setOpen(false); }}
-                className="w-full text-left px-4 py-2 text-sm hover:bg-secondary/60 flex items-center justify-between"
+                className="w-full text-left px-4 py-2 text-sm hover:bg-secondary/60 flex items-center justify-between gap-2"
               >
                 <span>{r.first_name} {r.last_name || ""}</span>
-                <span className="text-[10px] uppercase tracking-widest text-gold-dark">Sur la liste</span>
+                {r.already_registered ? (
+                  <span className="text-[10px] uppercase tracking-widest text-orange-700 bg-orange-100 border border-orange-200 px-2 py-0.5">Déjà inscrit</span>
+                ) : (
+                  <span className="text-[10px] uppercase tracking-widest text-gold-dark">Sur la liste</span>
+                )}
               </button>
             </li>
           ))}

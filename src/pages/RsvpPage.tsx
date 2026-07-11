@@ -280,7 +280,10 @@ const RsvpPage = () => {
                 label="Prénom"
                 value={form.first_name}
                 onChange={(v) => setForm({ ...form, first_name: v, roster_id: null })}
-                onPick={(r) => setForm({ ...form, first_name: r.first_name || "", last_name: r.last_name || "", roster_id: r.id })}
+                onPick={(r) => {
+                  const s = smartSplitName(r.first_name, r.last_name);
+                  setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.id });
+                }}
                 roster={roster}
                 queryValue={`${form.first_name} ${form.last_name}`.trim()}
                 required
@@ -289,18 +292,32 @@ const RsvpPage = () => {
                 label="Nom"
                 value={form.last_name}
                 onChange={(v) => setForm({ ...form, last_name: v, roster_id: null })}
-                onPick={(r) => setForm({ ...form, first_name: r.first_name || "", last_name: r.last_name || "", roster_id: r.id })}
+                onPick={(r) => {
+                  const s = smartSplitName(r.first_name, r.last_name);
+                  setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.id });
+                }}
                 roster={roster}
                 queryValue={`${form.first_name} ${form.last_name}`.trim()}
                 required
               />
             </div>
             {roster.length > 0 && (
-              <p className="mt-2 text-xs text-foreground/60 italic">
-                {form.roster_id
-                  ? "✓ Vous figurez bien sur la liste des invités."
-                  : "Commencez à taper votre nom : nous vérifions s'il figure sur la liste des invités."}
-              </p>
+              <div className="mt-2 flex items-center justify-between gap-3 flex-wrap">
+                <p className="text-xs text-foreground/60 italic">
+                  {form.roster_id
+                    ? "✓ Vous figurez bien sur la liste des invités."
+                    : "Commencez à taper votre nom : nous vérifions s'il figure sur la liste des invités."}
+                </p>
+                {(form.first_name || form.last_name) && (
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, first_name: form.last_name, last_name: form.first_name })}
+                    className="text-[10px] uppercase tracking-widest text-gold-dark hover:underline"
+                  >
+                    ↔ Inverser prénom / nom
+                  </button>
+                )}
+              </div>
             )}
           </div>
           <div>

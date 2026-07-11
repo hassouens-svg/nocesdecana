@@ -555,8 +555,6 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
   pdf.setTextColor(30, 30, 30);
   pdf.text(`${d.partner1} & ${d.partner2}`, W / 2, H / 2 + 30, { align: "center" });
 
-  // Palette in footer of thank-you page
-  drawPalette(W / 2, H / 2 + 45);
 
   return pdf.output("blob");
 }

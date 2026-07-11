@@ -432,7 +432,10 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
 
   // ============ Hébergements: bouton juste après le texte ============
   if (d.accommodations && d.accommodations.length > 0) {
-    for (const a of d.accommodations) {
+    const accs = d.accommodations;
+    for (let i = 0; i < accs.length; i++) {
+      const a = accs[i];
+      const isLast = i === accs.length - 1;
       pdf.addPage();
       pdf.setFillColor(245, 241, 232);
       pdf.rect(0, 0, W, H, "F");
@@ -451,7 +454,7 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
         const imgObj = await loadImage(a.image_url);
         if (imgObj) {
           const boxW = W - 2 * M;
-          const boxH = 110;
+          const boxH = isLast ? 80 : 110;
           const { w, h, offsetX, offsetY } = fitInto(imgObj.w, imgObj.h, boxW, boxH);
           try {
             pdf.addImage(imgObj.dataUrl, "JPEG", M + offsetX, py + offsetY, w, h, undefined, "FAST");
@@ -491,9 +494,35 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
       if (a.url) {
         py += 4;
         buttonRow("RÉSERVER / VOIR", a.url, py, 80);
+        py += 14;
+      }
+
+      // Sur la dernière page hébergement : bouton cadeaux + palette en grand
+      if (isLast) {
+        if (d.giftsUrl) {
+          py += 6;
+          buttonRow("VOIR LES CADEAUX", d.giftsUrl, py, 80);
+          py += 14;
+        }
+
+        // Palette en grand, centrée, avec titre "NOTRE PALETTE"
+        const remaining = H - 25 - py;
+        if (remaining > 30) {
+          const paletteBlockTop = py + Math.max(6, (remaining - 60) / 2);
+          setAccent();
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(10);
+          pdf.text("NOTRE PALETTE", W / 2, paletteBlockTop, { align: "center" });
+          setAccentDraw();
+          pdf.line(W / 2 - 18, paletteBlockTop + 3, W / 2 + 18, paletteBlockTop + 3);
+          const maxW = Math.min(W - 2 * M, 150);
+          const maxH = Math.min(remaining - 20, 55);
+          drawPalette(W / 2, paletteBlockTop + 10, maxW, maxH);
+        }
       }
     }
   }
+
 
   // ============ Closing thank-you page ============
   pdf.addPage();

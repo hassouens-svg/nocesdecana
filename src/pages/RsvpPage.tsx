@@ -337,7 +337,7 @@ const RsvpPage = () => {
             )}
           </div>
           <div>
-            <Field label="Email" type="email" value={form.email} onChange={(v: string) => setForm({ ...form, email: v })} required />
+            <Field label="Email" type="email" value={form.email} onChange={(v: string) => setForm({ ...form, email: v })} />
             <p className="mt-2 text-xs text-foreground/60 italic">Pour recevoir et conserver la confirmation par mail.</p>
           </div>
           <Field label="Téléphone (optionnel)" value={form.phone} onChange={(v: string) => setForm({ ...form, phone: v })} />

@@ -11,6 +11,7 @@ const sideKey = (side?: string | null) => side === "p2" || side === "groom" ? "p
 const isConfirmed = (status?: string | null) => status === "yes" || status === "confirmed";
 const isDeclined = (status?: string | null) => status === "no" || status === "declined";
 const isPending = (status?: string | null) => !status || status === "no_response" || status === "pending";
+const rsvpKey = (status?: string | null) => isConfirmed(status) ? "yes" : isDeclined(status) ? "no" : "no_response";
 const matchesRsvpFilter = (status: string | null | undefined, filter: string) => {
   if (filter === "all") return true;
   if (filter === "yes") return isConfirmed(status);
@@ -367,21 +368,24 @@ function Stat({ label, value, color = "" }: any) {
 function RsvpBadge({ status }: { status?: string }) {
   const map: Record<string, { label: string; cls: string }> = {
     yes: { label: "Confirmé", cls: "bg-green-100 text-green-800" },
+    confirmed: { label: "Confirmé", cls: "bg-green-100 text-green-800" },
     no: { label: "Refusé", cls: "bg-red-100 text-red-800" },
+    declined: { label: "Refusé", cls: "bg-red-100 text-red-800" },
     no_response: { label: "Aucune", cls: "bg-secondary text-foreground/60" },
+    pending: { label: "Aucune", cls: "bg-secondary text-foreground/60" },
   };
   const m = map[status || "no_response"] || map.no_response;
   return <span className={`text-[10px] uppercase tracking-widest px-2 py-1 ${m.cls}`}>{m.label}</span>;
 }
 
 function InlineRsvp({ guest, onChanged }: { guest: any; onChanged: () => void }) {
-  const [val, setVal] = useState(guest.rsvp_status || "no_response");
-  useEffect(() => { setVal(guest.rsvp_status || "no_response"); }, [guest.rsvp_status]);
+  const [val, setVal] = useState(rsvpKey(guest.rsvp_status));
+  useEffect(() => { setVal(rsvpKey(guest.rsvp_status)); }, [guest.rsvp_status]);
   const update = async (next: string) => {
     setVal(next);
     const { supabase } = await import("@/integrations/supabase/client");
     const { error } = await supabase.from("guests").update({ rsvp_status: next, rsvp_responded_at: new Date().toISOString() } as any).eq("id", guest.id);
-    if (error) { toast.error(error.message); setVal(guest.rsvp_status || "no_response"); }
+    if (error) { toast.error(error.message); setVal(rsvpKey(guest.rsvp_status)); }
     else { toast.success("RSVP mis à jour"); onChanged(); }
   };
   const cls = val === "yes" ? "bg-green-100 text-green-800 border-green-300"
@@ -818,8 +822,8 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
 
-  const sideRoster = roster.filter(r => (r.side || "p1") === currentSide);
-  const sideGuests = guests.filter(g => (g.side || "p1") === currentSide && !g.is_plus_one);
+  const sideRoster = roster.filter(r => sideKey(r.side) === currentSide);
+  const sideGuests = guests.filter(g => sideKey(g.side) === currentSide && !g.is_plus_one);
 
   // For each roster entry, compute exact match + list of partial (conflict) candidates.
   const rows = sideRoster
@@ -853,7 +857,7 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
 
   const rosterIds = new Set<string>();
   rows.forEach(r => { if (r.exact) rosterIds.add(r.exact.id); r.partials.forEach(p => rosterIds.add(p.id)); });
-  const unlisted = sideGuests.filter(g => !rosterIds.has(g.id) && g.rsvp_status && g.rsvp_status !== "no_response" && g.rsvp_status !== "pending");
+  const unlisted = sideGuests.filter(g => !rosterIds.has(g.id) && !isPending(g.rsvp_status));
 
   const q = norm(search);
   const filteredRows = q ? rows.filter(r =>
@@ -865,8 +869,8 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
 
   const stats = {
     total: rows.length,
-    yes: rows.filter(r => r.exact?.rsvp_status === "yes").length,
-    no: rows.filter(r => r.exact?.rsvp_status === "no").length,
+    yes: rows.filter(r => isConfirmed(r.exact?.rsvp_status)).length,
+    no: rows.filter(r => isDeclined(r.exact?.rsvp_status)).length,
     pending: rows.filter(r => !r.exact && r.partials.length === 0).length,
     conflicts: rows.filter(r => !r.exact && r.partials.length > 0).length,
     unlisted: unlisted.length,

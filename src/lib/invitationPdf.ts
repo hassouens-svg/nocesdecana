@@ -40,6 +40,7 @@ export type InvitationData = {
   primaryColor?: string;
   paletteImageUrl?: string | null;
   paletteColors?: string[];
+  giftsUrl?: string;
 };
 
 async function loadImage(url: string): Promise<{ dataUrl: string; w: number; h: number } | null> {

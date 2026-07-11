@@ -73,6 +73,7 @@ const RsvpConfirmation = () => {
         primaryColor: wedding.primary_color,
         paletteImageUrl: (wedding as any).palette_image_url,
         paletteColors: (wedding as any).palette_colors,
+        giftsUrl: typeof window !== "undefined" ? window.location.href : undefined,
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");

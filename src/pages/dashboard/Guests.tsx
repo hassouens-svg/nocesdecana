@@ -7,6 +7,18 @@ import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
+const sideKey = (side?: string | null) => side === "p2" || side === "groom" ? "p2" : "p1";
+const isConfirmed = (status?: string | null) => status === "yes" || status === "confirmed";
+const isDeclined = (status?: string | null) => status === "no" || status === "declined";
+const isPending = (status?: string | null) => !status || status === "no_response" || status === "pending";
+const matchesRsvpFilter = (status: string | null | undefined, filter: string) => {
+  if (filter === "all") return true;
+  if (filter === "yes") return isConfirmed(status);
+  if (filter === "no") return isDeclined(status);
+  if (filter === "no_response") return isPending(status);
+  return status === filter;
+};
+
 export default function Guests() {
   const { wedding } = useWedding();
   const [guests, setGuests] = useState<any[]>([]);
@@ -60,21 +72,21 @@ export default function Guests() {
     );
   }
   const filtered = guests.filter(g => {
-    if (g.side && g.side !== side) return false;
+    if (sideKey(g.side) !== side) return false;
     if (search && !`${g.first_name} ${g.last_name} ${g.email}`.toLowerCase().includes(search.toLowerCase())) return false;
-    if (filter !== "all" && g.rsvp_status !== filter) return false;
+    if (!matchesRsvpFilter(g.rsvp_status, filter)) return false;
     return true;
   });
 
   const sideCounts = {
-    p1: guests.filter(g => g.side === "p1").length,
-    p2: guests.filter(g => g.side === "p2").length,
+    p1: guests.filter(g => sideKey(g.side) === "p1").length,
+    p2: guests.filter(g => sideKey(g.side) === "p2").length,
   };
   const counts = {
     total: guests.length,
-    yes: guests.filter(g => g.rsvp_status === "yes").length,
-    no: guests.filter(g => g.rsvp_status === "no").length,
-    pending: guests.filter(g => !g.rsvp_status || g.rsvp_status === "no_response" || g.rsvp_status === "pending").length,
+    yes: guests.filter(g => isConfirmed(g.rsvp_status)).length,
+    no: guests.filter(g => isDeclined(g.rsvp_status)).length,
+    pending: guests.filter(g => isPending(g.rsvp_status)).length,
   };
 
   const exportCSV = () => {
@@ -208,7 +220,7 @@ export default function Guests() {
   const conflicts = guests.filter(g => g.needs_review);
 
   const clearUnresponded = async () => {
-    const targets = guests.filter(g => g.side === side && (!g.rsvp_status || g.rsvp_status === "no_response" || g.rsvp_status === "pending") && !g.is_plus_one);
+    const targets = guests.filter(g => sideKey(g.side) === side && isPending(g.rsvp_status) && !g.is_plus_one);
     if (targets.length === 0) { toast.info("Aucun invité sans réponse à retirer de ce côté"); return; }
     if (!confirm(`Retirer ${targets.length} invité(s) sans réponse du côté ${side === "p1" ? wedding.partner1_name : wedding.partner2_name} ?\n\nLes invités qui ont confirmé ou refusé seront conservés.\nCette action est irréversible.`)) return;
     const { error } = await supabase.from("guests").delete().in("id", targets.map(g => g.id));

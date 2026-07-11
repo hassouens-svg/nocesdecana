@@ -8,6 +8,11 @@ import { parseISO, differenceInDays, format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
 
+const isConfirmed = (status?: string | null) => status === "yes" || status === "confirmed";
+const isDeclined = (status?: string | null) => status === "no" || status === "declined";
+const isMaybe = (status?: string | null) => status === "maybe";
+const isPending = (status?: string | null) => !status || status === "no_response" || status === "pending";
+
 export default function DashboardHome() {
   const { wedding, refresh } = useWedding();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -31,16 +36,16 @@ export default function DashboardHome() {
       const guests = g.data || [];
       const tasks = t.data || [];
       const today = new Date();
-      const confirmedGuests = guests.filter(x => x.rsvp_status === "yes").reduce((s, x) => s + (x.guest_count || 1), 0);
-      const refusedGuests = guests.filter(x => x.rsvp_status === "no").reduce((s, x) => s + (x.guest_count || 1), 0);
-      const maybeGuests = guests.filter(x => x.rsvp_status === "maybe").reduce((s, x) => s + (x.guest_count || 1), 0);
+      const confirmedGuests = guests.filter(x => isConfirmed(x.rsvp_status)).reduce((s, x) => s + (x.guest_count || 1), 0);
+      const refusedGuests = guests.filter(x => isDeclined(x.rsvp_status)).reduce((s, x) => s + (x.guest_count || 1), 0);
+      const maybeGuests = guests.filter(x => isMaybe(x.rsvp_status)).reduce((s, x) => s + (x.guest_count || 1), 0);
       setStats({
         guests: {
           total: guests.reduce((s, x) => s + (x.guest_count || 1), 0),
           yes: confirmedGuests,
           no: refusedGuests,
           maybe: maybeGuests,
-          pending: guests.filter(x => !x.rsvp_status || x.rsvp_status === "no_response" || x.rsvp_status === "pending").reduce((s, x) => s + (x.guest_count || 1), 0),
+          pending: guests.filter(x => isPending(x.rsvp_status)).reduce((s, x) => s + (x.guest_count || 1), 0),
         },
         budget: {
           total: (b.data || []).reduce((s, x) => s + Number(x.estimated_amount || 0), 0),

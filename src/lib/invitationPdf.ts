@@ -38,6 +38,8 @@ export type InvitationData = {
   photoUrl?: string | null;
   qrUrl?: string;
   primaryColor?: string;
+  paletteImageUrl?: string | null;
+  paletteColors?: string[];
 };
 
 async function loadImage(url: string): Promise<{ dataUrl: string; w: number; h: number } | null> {
@@ -105,7 +107,15 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
 
   const accent = hexToRgb(d.primaryColor || "#C9A96E");
   const accentDark = mix(accent, [0, 0, 0], 0.25);
-  const palette = buildPalette(accent);
+
+  // Palette: prefer explicit hex colors from the site, else derive from primary
+  const paletteRgb: [number, number, number][] =
+    d.paletteColors && d.paletteColors.length > 0
+      ? d.paletteColors.slice(0, 6).map((h) => hexToRgb(h))
+      : buildPalette(accent);
+
+  // Preload optional palette image (uploaded on the site)
+  const paletteImg = d.paletteImageUrl ? await loadImage(d.paletteImageUrl) : null;
 
   const setAccent = () => pdf.setTextColor(accentDark[0], accentDark[1], accentDark[2]);
   const setAccentDraw = () => pdf.setDrawColor(accentDark[0], accentDark[1], accentDark[2]);
@@ -121,15 +131,27 @@ export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
     return y;
   };
 
-  // Palette swatch strip
-  const drawPalette = (cx: number, cy: number, swatchW = 14, swatchH = 6, gap = 2) => {
-    const totalW = palette.length * swatchW + (palette.length - 1) * gap;
+  // Draws either the uploaded palette image (if any) or a swatch strip, centered at cx.
+  // Returns the total height consumed.
+  const drawPalette = (cx: number, cy: number, maxW = 90, maxH = 18) => {
+    if (paletteImg) {
+      const { w, h, offsetX } = fitInto(paletteImg.w, paletteImg.h, maxW, maxH);
+      try {
+        pdf.addImage(paletteImg.dataUrl, "JPEG", cx - maxW / 2 + offsetX, cy, w, h, undefined, "FAST");
+      } catch {
+        try { pdf.addImage(paletteImg.dataUrl, "PNG", cx - maxW / 2 + offsetX, cy, w, h, undefined, "FAST"); } catch {}
+      }
+      return h;
+    }
+    const swatchW = 14, swatchH = 6, gap = 2;
+    const totalW = paletteRgb.length * swatchW + (paletteRgb.length - 1) * gap;
     let x = cx - totalW / 2;
-    for (const c of palette) {
+    for (const c of paletteRgb) {
       pdf.setFillColor(c[0], c[1], c[2]);
       pdf.rect(x, cy, swatchW, swatchH, "F");
       x += swatchW + gap;
     }
+    return swatchH;
   };
 
   // ============ PAGE 1: Cover ============

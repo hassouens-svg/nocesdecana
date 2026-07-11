@@ -71,6 +71,8 @@ const RsvpConfirmation = () => {
         accommodations: (wedding.accommodations as any[]) || [],
         photoUrl: wedding.couple_photo_url || wedding.hero_image_url,
         primaryColor: wedding.primary_color,
+        paletteImageUrl: (wedding as any).palette_image_url,
+        paletteColors: (wedding as any).palette_colors,
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");

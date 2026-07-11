@@ -38,6 +38,8 @@ export type InvitationData = {
   photoUrl?: string | null;
   qrUrl?: string;
   primaryColor?: string;
+  paletteImageUrl?: string | null;
+  paletteColors?: string[];
 };
 
 async function loadImage(url: string): Promise<{ dataUrl: string; w: number; h: number } | null> {

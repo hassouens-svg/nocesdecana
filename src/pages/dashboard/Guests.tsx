@@ -862,12 +862,25 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
   const unlisted = sideGuests.filter(g => !rosterIds.has(g.id) && !isPending(g.rsvp_status));
 
   const q = norm(search);
-  const filteredRows = q ? rows.filter(r =>
+  const matchesStatus = (r: any) => {
+    if (statusFilter === "all") return true;
+    if (statusFilter === "conflict") return !r.exact && r.partials.length > 0;
+    if (statusFilter === "pending") return !r.exact && r.partials.length === 0;
+    if (statusFilter === "yes") return isConfirmed(r.exact?.rsvp_status);
+    if (statusFilter === "no") return isDeclined(r.exact?.rsvp_status);
+    return true;
+  };
+  const searchedRows = q ? rows.filter(r =>
     norm(`${r.roster.first_name} ${r.roster.last_name || ""} ${r.roster.email || ""}`).includes(q) ||
     (r.exact && norm(`${r.exact.first_name} ${r.exact.last_name || ""} ${r.exact.email || ""}`).includes(q)) ||
     r.partials.some(p => norm(`${p.first_name} ${p.last_name || ""} ${p.email || ""}`).includes(q))
   ) : rows;
-  const filteredUnlisted = q ? unlisted.filter(g => norm(`${g.first_name} ${g.last_name || ""} ${g.email || ""}`).includes(q)) : unlisted;
+  const filteredRows = searchedRows.filter(matchesStatus);
+  const filteredUnlisted = (statusFilter === "all" || statusFilter === "yes" || statusFilter === "no")
+    ? (q ? unlisted.filter(g => norm(`${g.first_name} ${g.last_name || ""} ${g.email || ""}`).includes(q)) : unlisted)
+        .filter(g => statusFilter === "all" ? true : statusFilter === "yes" ? isConfirmed(g.rsvp_status) : isDeclined(g.rsvp_status))
+    : [];
+
 
   const stats = {
     total: rows.length,

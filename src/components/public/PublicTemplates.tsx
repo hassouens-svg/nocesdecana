@@ -498,7 +498,12 @@ function Wrap({ children, bg, dark, bodyFont }: any) {
   // Force a single body font across the public site. Inline `style={{ fontFamily }}`
   // on headings still wins (no !important here), so titles keep their template font.
   return (
-    <div className="public-site min-h-screen" style={{ backgroundColor: bg, color: dark ? '#F5F1E8' : '#1A1A1A', fontFamily: bodyFont }}>
+    <div
+      className="public-site notranslate min-h-screen"
+      translate="no"
+      lang="fr"
+      style={{ backgroundColor: bg, color: dark ? '#F5F1E8' : '#1A1A1A', fontFamily: bodyFont }}
+    >
       <style>{`.public-site, .public-site p, .public-site span, .public-site div, .public-site li, .public-site a, .public-site button, .public-site input, .public-site textarea { font-family: inherit; }`}</style>
       {children}
     </div>

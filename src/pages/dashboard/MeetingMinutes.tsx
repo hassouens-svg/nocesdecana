@@ -286,9 +286,18 @@ export default function MeetingMinutes() {
       <div className="space-y-5">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <p className="text-foreground/70 max-w-2xl">Rédigez vos comptes rendus de réunion avec un éditeur riche (gras, listes, titres). Insérez des tâches qui se créent automatiquement, puis envoyez le CR par email à toute l'équipe concernée.</p>
-          <button onClick={createCR} className="flex items-center gap-2 px-4 py-2 bg-soft-black text-ivory text-sm hover:bg-gradient-gold hover:text-soft-black transition-all">
-            <Plus className="w-4 h-4" /> Nouveau compte rendu
-          </button>
+          <div className="flex gap-2 flex-wrap">
+            <input ref={fileInputRef} type="file" accept="application/pdf" className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) importPdf(f); }} />
+            <button onClick={() => fileInputRef.current?.click()} disabled={importing}
+              className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
+              {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Importer un PDF
+            </button>
+            <button onClick={createCR} className="flex items-center gap-2 px-4 py-2 bg-soft-black text-ivory text-sm hover:bg-gradient-gold hover:text-soft-black transition-all">
+              <Plus className="w-4 h-4" /> Nouveau compte rendu
+            </button>
+          </div>
+
         </div>
 
         {list.length === 0 ? (

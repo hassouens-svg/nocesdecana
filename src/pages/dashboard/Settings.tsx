@@ -16,7 +16,11 @@ export default function Settings() {
       partner1_name: f.partner1_name, partner2_name: f.partner2_name,
       wedding_date: f.wedding_date || null, rsvp_deadline: f.rsvp_deadline || null,
       email: f.email,
-    }).eq("id", wedding.id);
+      rsvp_children_message: f.rsvp_children_message || null,
+      rsvp_children_message_visible: !!f.rsvp_children_message_visible,
+      rsvp_companions_message: f.rsvp_companions_message || null,
+      rsvp_companions_message_visible: !!f.rsvp_companions_message_visible,
+    } as any).eq("id", wedding.id);
     if (error) toast.error(error.message); else { toast.success("Paramètres enregistrés"); refresh(); }
   };
 

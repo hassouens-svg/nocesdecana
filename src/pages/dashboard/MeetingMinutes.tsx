@@ -621,3 +621,76 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onC
     </div>
   );
 }
+
+function AddMemberModal({ weddingId, poles, defaultPoleId, initialName, onClose, onCreated }: any) {
+  const parts = String(initialName || "").trim().split(/\s+/);
+  const [firstName, setFirstName] = useState(parts[0] || "");
+  const [lastName, setLastName] = useState(parts.slice(1).join(" "));
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [poleId, setPoleId] = useState<string>(defaultPoleId || "");
+  const [role, setRole] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (!firstName.trim()) { toast.error("Prénom requis"); return; }
+    setSaving(true);
+    const { data, error } = await supabase.from("team_members").insert({
+      wedding_id: weddingId,
+      first_name: firstName.trim(),
+      last_name: lastName.trim() || null,
+      email: email.trim() || null,
+      phone: phone.trim() || null,
+      pole_id: poleId || null,
+      role_label: role.trim() || null,
+    }).select().single();
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    onCreated(data);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-background border border-border max-w-md w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h3 className="display text-xl">Ajouter à l'équipe</h3>
+          <button onClick={onClose}><X className="w-4 h-4" /></button>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs text-foreground/60">Prénom *</label>
+            <input value={firstName} onChange={(e) => setFirstName(e.target.value)} className="w-full px-3 py-2 border border-border bg-card" />
+          </div>
+          <div>
+            <label className="text-xs text-foreground/60">Nom</label>
+            <input value={lastName} onChange={(e) => setLastName(e.target.value)} className="w-full px-3 py-2 border border-border bg-card" />
+          </div>
+          <div className="col-span-2">
+            <label className="text-xs text-foreground/60">Pôle</label>
+            <select value={poleId} onChange={(e) => setPoleId(e.target.value)} className="w-full px-3 py-2 border border-border bg-card">
+              <option value="">— Aucun —</option>
+              {poles.map((p: any) => (<option key={p.id} value={p.id}>{p.name}</option>))}
+            </select>
+          </div>
+          <div className="col-span-2">
+            <label className="text-xs text-foreground/60">Rôle</label>
+            <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Responsable, chorégraphe, coordinateur…" className="w-full px-3 py-2 border border-border bg-card" />
+          </div>
+          <div>
+            <label className="text-xs text-foreground/60">Email</label>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2 border border-border bg-card" />
+          </div>
+          <div>
+            <label className="text-xs text-foreground/60">Téléphone</label>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2 border border-border bg-card" />
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <button onClick={onClose} className="px-4 py-2 text-sm border border-border">Annuler</button>
+          <button onClick={save} disabled={saving} className="px-4 py-2 text-sm bg-soft-black text-ivory disabled:opacity-50">{saving ? "…" : "Ajouter"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+

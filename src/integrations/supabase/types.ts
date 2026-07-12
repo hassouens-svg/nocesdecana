@@ -608,6 +608,7 @@ export type Database = {
           attendees: string | null
           content_html: string
           created_at: string
+          detected_entities: Json | null
           id: string
           inserted_task_ids: string[] | null
           meeting_date: string | null
@@ -620,6 +621,7 @@ export type Database = {
           attendees?: string | null
           content_html?: string
           created_at?: string
+          detected_entities?: Json | null
           id?: string
           inserted_task_ids?: string[] | null
           meeting_date?: string | null
@@ -632,6 +634,7 @@ export type Database = {
           attendees?: string | null
           content_html?: string
           created_at?: string
+          detected_entities?: Json | null
           id?: string
           inserted_task_ids?: string[] | null
           meeting_date?: string | null

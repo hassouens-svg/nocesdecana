@@ -47,6 +47,27 @@ export const MeetingMinutesEmail = ({
               dangerouslySetInnerHTML={{ __html: contentHtml || '<p><em>Aucun contenu</em></p>' }}
             />
           </Section>
+          {pdfUrl ? (
+            <Section style={{ textAlign: 'center' as const, marginTop: '28px' }}>
+              <Button
+                href={pdfUrl}
+                style={{
+                  backgroundColor: soft,
+                  color: ivory,
+                  padding: '14px 28px',
+                  fontSize: '13px',
+                  letterSpacing: '2px',
+                  textTransform: 'uppercase' as const,
+                  textDecoration: 'none',
+                  border: `1px solid ${gold}`,
+                  display: 'inline-block',
+                }}
+              >
+                Télécharger le PDF
+              </Button>
+              <Text style={{ fontSize: '11px', color: '#999', marginTop: '8px' }}>{pdfFileName}</Text>
+            </Section>
+          ) : null}
           <Text style={{ fontSize: '12px', color: '#888', textAlign: 'center' as const, marginTop: '24px' }}>Noces de Cana — Organisation de mariage</Text>
         </Container>
       </Body>

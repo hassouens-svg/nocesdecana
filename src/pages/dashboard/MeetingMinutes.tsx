@@ -98,75 +98,95 @@ export default function MeetingMinutes() {
     }
   };
 
-  // ----- Export PDF -----
-  const [exporting, setExporting] = useState(false);
-  const exportPdf = async () => {
-    if (!active || !editorRef.current) return;
-    setExporting(true);
-    try {
-      // Build a print-ready node
-      const wrapper = document.createElement("div");
-      wrapper.style.width = "794px"; // ~A4 @ 96dpi
-      wrapper.style.padding = "48px";
-      wrapper.style.background = "#ffffff";
-      wrapper.style.color = "#111";
-      wrapper.style.fontFamily = "Georgia, 'Times New Roman', serif";
-      wrapper.style.fontSize = "14px";
-      wrapper.style.lineHeight = "1.55";
-      wrapper.style.position = "fixed";
-      wrapper.style.left = "-10000px";
-      wrapper.style.top = "0";
-      const dateStr = active.meeting_date ? format(parseISO(active.meeting_date), "d MMMM yyyy", { locale: fr }) : "";
-      const pole = poles.find((p) => p.id === active.pole_id);
-      wrapper.innerHTML = `
-        <div style="border-bottom:2px solid #C9A961;padding-bottom:12px;margin-bottom:20px;">
-          <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666;">Compte rendu</div>
-          <h1 style="font-size:26px;margin:6px 0 4px;font-weight:600;">${escapeHtml(active.title || "")}</h1>
-          <div style="font-size:12px;color:#555;">${escapeHtml(dateStr)}${pole ? " · " + escapeHtml(pole.name) : ""}${active.attendees ? " · " + escapeHtml(active.attendees) : ""}</div>
-        </div>
-        <div class="cr-body">${editorRef.current.innerHTML}</div>
-      `;
-      // Style headings/lists inside body
-      const style = document.createElement("style");
-      style.textContent = `
-        .cr-body h1 { font-size:22px; margin:18px 0 8px; }
-        .cr-body h2 { font-size:18px; margin:16px 0 6px; color:#1a1a1a; }
-        .cr-body h3 { font-size:15px; margin:12px 0 4px; color:#333; }
-        .cr-body p  { margin:6px 0; }
-        .cr-body ul { padding-left:22px; margin:6px 0; list-style:disc; }
-        .cr-body ol { padding-left:22px; margin:6px 0; list-style:decimal; }
-        .cr-body li { margin:3px 0; }
-        .cr-body strong { font-weight:700; }
-      `;
-      wrapper.prepend(style);
-      document.body.appendChild(wrapper);
-
-      const canvas = await html2canvas(wrapper, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
-      document.body.removeChild(wrapper);
-
-      const pdf = new jsPDF({ unit: "pt", format: "a4" });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const imgW = pageW;
-      const imgH = (canvas.height * imgW) / canvas.width;
-      let heightLeft = imgH;
-      let position = 0;
-      const imgData = canvas.toDataURL("image/jpeg", 0.92);
+  // ----- Build PDF (jsPDF instance) -----
+  const buildPdf = async (): Promise<jsPDF | null> => {
+    if (!active || !editorRef.current) return null;
+    const wrapper = document.createElement("div");
+    wrapper.style.width = "794px";
+    wrapper.style.padding = "48px";
+    wrapper.style.background = "#ffffff";
+    wrapper.style.color = "#111";
+    wrapper.style.fontFamily = "Georgia, 'Times New Roman', serif";
+    wrapper.style.fontSize = "14px";
+    wrapper.style.lineHeight = "1.55";
+    wrapper.style.position = "fixed";
+    wrapper.style.left = "-10000px";
+    wrapper.style.top = "0";
+    const dateStr = active.meeting_date ? format(parseISO(active.meeting_date), "d MMMM yyyy", { locale: fr }) : "";
+    const pole = poles.find((p) => p.id === active.pole_id);
+    wrapper.innerHTML = `
+      <div style="border-bottom:2px solid #C9A961;padding-bottom:12px;margin-bottom:20px;">
+        <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666;">Compte rendu</div>
+        <h1 style="font-size:26px;margin:6px 0 4px;font-weight:600;">${escapeHtml(active.title || "")}</h1>
+        <div style="font-size:12px;color:#555;">${escapeHtml(dateStr)}${pole ? " · " + escapeHtml(pole.name) : ""}${active.attendees ? " · " + escapeHtml(active.attendees) : ""}</div>
+      </div>
+      <div class="cr-body">${editorRef.current.innerHTML}</div>
+    `;
+    const style = document.createElement("style");
+    style.textContent = `
+      .cr-body h1 { font-size:22px; margin:18px 0 8px; }
+      .cr-body h2 { font-size:18px; margin:16px 0 6px; color:#1a1a1a; }
+      .cr-body h3 { font-size:15px; margin:12px 0 4px; color:#333; }
+      .cr-body p  { margin:6px 0; }
+      .cr-body ul { padding-left:22px; margin:6px 0; list-style:disc; }
+      .cr-body ol { padding-left:22px; margin:6px 0; list-style:decimal; }
+      .cr-body li { margin:3px 0; }
+      .cr-body strong { font-weight:700; }
+    `;
+    wrapper.prepend(style);
+    document.body.appendChild(wrapper);
+    const canvas = await html2canvas(wrapper, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+    document.body.removeChild(wrapper);
+    const pdf = new jsPDF({ unit: "pt", format: "a4" });
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const imgW = pageW;
+    const imgH = (canvas.height * imgW) / canvas.width;
+    let heightLeft = imgH;
+    let position = 0;
+    const imgData = canvas.toDataURL("image/jpeg", 0.92);
+    pdf.addImage(imgData, "JPEG", 0, position, imgW, imgH);
+    heightLeft -= pageH;
+    while (heightLeft > 0) {
+      position -= pageH;
+      pdf.addPage();
       pdf.addImage(imgData, "JPEG", 0, position, imgW, imgH);
       heightLeft -= pageH;
-      while (heightLeft > 0) {
-        position -= pageH;
-        pdf.addPage();
-        pdf.addImage(imgData, "JPEG", 0, position, imgW, imgH);
-        heightLeft -= pageH;
-      }
-      const safeName = (active.title || "compte-rendu").replace(/[^\w\-]+/g, "_").slice(0, 60);
-      pdf.save(`${safeName}.pdf`);
+    }
+    return pdf;
+  };
+
+  const pdfFileName = () =>
+    (active?.title || "compte-rendu").replace(/[^\w\-]+/g, "_").slice(0, 60) + ".pdf";
+
+  // ----- Export PDF (download) -----
+  const [exporting, setExporting] = useState(false);
+  const exportPdf = async () => {
+    if (!active) return;
+    setExporting(true);
+    try {
+      const pdf = await buildPdf();
+      if (!pdf) return;
+      pdf.save(pdfFileName());
     } catch (e: any) {
       toast.error("Export PDF : " + (e?.message || ""));
     } finally {
       setExporting(false);
     }
+  };
+
+  // ----- Upload PDF to storage, return public URL -----
+  const uploadPdfToStorage = async (): Promise<string | null> => {
+    if (!active || !wedding) return null;
+    const pdf = await buildPdf();
+    if (!pdf) return null;
+    const blob = pdf.output("blob");
+    const path = `${wedding.id}/meeting-minutes/${active.id}-${Date.now()}.pdf`;
+    const { error: upErr } = await supabase.storage.from("gallery").upload(path, blob, {
+      contentType: "application/pdf", upsert: true,
+    });
+    if (upErr) throw upErr;
+    return supabase.storage.from("gallery").getPublicUrl(path).data.publicUrl;
   };
 
   // ----- Add detected name to team -----

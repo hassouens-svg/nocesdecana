@@ -4,11 +4,14 @@ import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Plus, Trash2, ChevronLeft, Bold, Italic, Underline, List, ListOrdered,
-  Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X, Upload
+  Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X, Upload,
+  Download, UserPlus, Users, Sparkles
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 
 
 export default function MeetingMinutes() {

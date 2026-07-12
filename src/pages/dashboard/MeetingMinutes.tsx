@@ -291,7 +291,10 @@ export default function MeetingMinutes() {
             <button onClick={() => setActive(null)} className="flex items-center gap-2 text-sm text-foreground/70 hover:text-foreground">
               <ChevronLeft className="w-4 h-4" /> Tous les comptes rendus
             </button>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
+              <button onClick={exportPdf} disabled={exporting} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
+                {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Télécharger PDF
+              </button>
               <button onClick={saveCR} disabled={saving} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Enregistrer
               </button>
@@ -300,6 +303,54 @@ export default function MeetingMinutes() {
               </button>
             </div>
           </div>
+
+          {(() => {
+            const det = active.detected_entities || {};
+            const names: string[] = det.names || [];
+            const detPoles: string[] = det.poles || [];
+            if (names.length === 0 && detPoles.length === 0) return null;
+            return (
+              <div className="bg-gradient-to-br from-[#FAF7F2] to-[#F5EFE4] border border-[#C9A961]/40 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-medium text-foreground/80">
+                  <Sparkles className="w-4 h-4 text-[#C9A961]" /> Détecté par l'IA — cliquez pour ajouter à l'équipe
+                </div>
+                {names.length > 0 && (
+                  <div>
+                    <div className="text-[11px] uppercase tracking-widest text-foreground/50 mb-1.5">Personnes</div>
+                    <div className="flex flex-wrap gap-2">
+                      {names.map((n) => (
+                        <div key={n} className="group flex items-center gap-1 bg-background border border-border rounded-full pl-3 pr-1 py-1 text-xs">
+                          <button onClick={() => setAddMember({ name: n })} className="flex items-center gap-1 hover:text-[#C9A961]">
+                            <UserPlus className="w-3 h-3" /> {n}
+                          </button>
+                          <button onClick={() => dismissDetectedName(n)} title="Ignorer" className="p-0.5 text-foreground/40 hover:text-foreground opacity-60 hover:opacity-100">
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {detPoles.length > 0 && (
+                  <div>
+                    <div className="text-[11px] uppercase tracking-widest text-foreground/50 mb-1.5">Pôles</div>
+                    <div className="flex flex-wrap gap-2">
+                      {detPoles.map((n) => (
+                        <div key={n} className="group flex items-center gap-1 bg-background border border-border rounded-full pl-3 pr-1 py-1 text-xs">
+                          <button onClick={() => createPoleFromDetected(n)} className="flex items-center gap-1 hover:text-[#C9A961]">
+                            <Users className="w-3 h-3" /> {n}
+                          </button>
+                          <button onClick={() => dismissDetectedPole(n)} title="Ignorer" className="p-0.5 text-foreground/40 hover:text-foreground opacity-60 hover:opacity-100">
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <div className="bg-card border border-border p-5 grid md:grid-cols-3 gap-4">
             <div>

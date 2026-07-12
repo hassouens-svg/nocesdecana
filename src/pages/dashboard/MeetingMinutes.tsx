@@ -58,6 +58,60 @@ export default function MeetingMinutes() {
     if (active?.id === id) setActive(null);
   };
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+
+  const importPdf = async (file: File) => {
+    if (!wedding) return;
+    setImporting(true);
+    try {
+      const buf = await file.arrayBuffer();
+      const pdf = await (pdfjsLib as any).getDocument({ data: buf }).promise;
+      let html = "";
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const tc = await page.getTextContent();
+        // Regroup by lines using Y positions
+        const lines: Record<string, string[]> = {};
+        for (const it of tc.items as any[]) {
+          const y = Math.round(it.transform[5]);
+          (lines[y] ||= []).push(it.str);
+        }
+        const ordered = Object.keys(lines)
+          .map(Number).sort((a, b) => b - a)
+          .map((y) => lines[y].join(" ").trim())
+          .filter(Boolean);
+        for (const line of ordered) {
+          const safe = escapeHtml(line);
+          if (/^\d+\.\s+/.test(line) || /^[A-ZÀ-Ý0-9][^a-z]{2,}/.test(line) && line.length < 80) {
+            html += `<h3>${safe}</h3>`;
+          } else if (/^[-•·]\s+/.test(line)) {
+            html += `<ul><li>${safe.replace(/^[-•·]\s+/, "")}</li></ul>`;
+          } else {
+            html += `<p>${safe}</p>`;
+          }
+        }
+        if (i < pdf.numPages) html += `<p><br/></p>`;
+      }
+      const title = file.name.replace(/\.pdf$/i, "").slice(0, 120) || "Compte rendu importé";
+      const today = new Date().toISOString().slice(0, 10);
+      const { data, error } = await supabase.from("meeting_minutes").insert({
+        wedding_id: wedding.id, title, meeting_date: today, content_html: html,
+      }).select().single();
+      if (error) throw error;
+      setList((l) => [data, ...l]);
+      setActive(data);
+      toast.success("PDF importé — vous pouvez modifier le contenu.");
+    } catch (e: any) {
+      console.error(e);
+      toast.error("Impossible de lire ce PDF : " + (e?.message || ""));
+    } finally {
+      setImporting(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+
   // ----- Editor commands -----
   const focusEditor = () => editorRef.current?.focus();
   const saveRange = () => {

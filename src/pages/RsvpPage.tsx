@@ -365,14 +365,24 @@ const RsvpPage = () => {
                 <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Nombre de personnes (vous inclus)</label>
                 <input type="number" min={1} max={10} value={form.count} onChange={(e) => setForm({ ...form, count: parseInt(e.target.value) || 1 })}
                   className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none" />
+                {(wedding as any).rsvp_children_message_visible && (wedding as any).rsvp_children_message && (
+                  <p className="mt-2 text-xs text-foreground/70 italic whitespace-pre-line">
+                    {(wedding as any).rsvp_children_message}
+                  </p>
+                )}
               </div>
 
               {form.companions.length > 0 && (
                 <div className="space-y-3 p-6 bg-secondary/30">
                   <div className="eyebrow text-center">Vos accompagnant·e·s</div>
                   <p className="text-xs text-foreground/60 text-center italic">Merci d'indiquer le nom et prénom de chaque personne qui vous accompagne — ils apparaîtront dans la liste des invités.</p>
+                  {(wedding as any).rsvp_companions_message_visible && (wedding as any).rsvp_companions_message && (
+                    <p className="text-xs text-foreground/80 text-center whitespace-pre-line">
+                      {(wedding as any).rsvp_companions_message}
+                    </p>
+                  )}
                   {form.companions.map((c, i) => (
-                    <div key={i} className="grid md:grid-cols-2 gap-3">
+                    <div key={i} className="grid md:grid-cols-3 gap-3">
                       <input required value={c.first_name}
                         onChange={(e) => {
                           const next = [...form.companions];
@@ -389,6 +399,25 @@ const RsvpPage = () => {
                         }}
                         placeholder="Nom"
                         className="w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
+                      <select
+                        required
+                        value={c.relation}
+                        onChange={(e) => {
+                          const next = [...form.companions];
+                          next[i] = { ...next[i], relation: e.target.value };
+                          setForm({ ...form, companions: next });
+                        }}
+                        className="w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none"
+                      >
+                        <option value="">— Relation —</option>
+                        <option value="Mari">Mari</option>
+                        <option value="Épouse">Épouse</option>
+                        <option value="Époux">Époux</option>
+                        <option value="Fiancé·e">Fiancé·e</option>
+                        <option value="Compagnon / Compagne">Compagnon / Compagne</option>
+                        <option value="Enfant">Enfant</option>
+                        <option value="Autre">Autre</option>
+                      </select>
                     </div>
                   ))}
                 </div>

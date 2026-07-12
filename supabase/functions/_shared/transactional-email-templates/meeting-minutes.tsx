@@ -1,5 +1,5 @@
 import * as React from 'npm:react@18.3.1'
-import { Body, Container, Head, Heading, Html, Img, Preview, Section, Text } from 'npm:@react-email/components@0.0.22'
+import { Body, Button, Container, Head, Heading, Html, Img, Preview, Section, Text } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
 
 const LOGO_URL = 'https://tvjeeorrjrngrleypzyn.supabase.co/storage/v1/object/public/gallery/brand%2Flogo-noces-de-cana-email.png'
@@ -15,11 +15,14 @@ interface Props {
   meetingDate?: string
   poleName?: string
   contentHtml?: string
+  pdfUrl?: string
+  pdfFileName?: string
 }
 
 export const MeetingMinutesEmail = ({
   memberName = '', partner1 = '', partner2 = '', title = 'Réunion',
   meetingDate = '', poleName = '', contentHtml = '',
+  pdfUrl = '', pdfFileName = 'compte-rendu.pdf',
 }: Props) => {
   const couple = [partner1, partner2].filter(Boolean).join(' & ') || 'Les mariés'
   return (
@@ -44,6 +47,27 @@ export const MeetingMinutesEmail = ({
               dangerouslySetInnerHTML={{ __html: contentHtml || '<p><em>Aucun contenu</em></p>' }}
             />
           </Section>
+          {pdfUrl ? (
+            <Section style={{ textAlign: 'center' as const, marginTop: '28px' }}>
+              <Button
+                href={pdfUrl}
+                style={{
+                  backgroundColor: soft,
+                  color: ivory,
+                  padding: '14px 28px',
+                  fontSize: '13px',
+                  letterSpacing: '2px',
+                  textTransform: 'uppercase' as const,
+                  textDecoration: 'none',
+                  border: `1px solid ${gold}`,
+                  display: 'inline-block',
+                }}
+              >
+                Télécharger le PDF
+              </Button>
+              <Text style={{ fontSize: '11px', color: '#999', marginTop: '8px' }}>{pdfFileName}</Text>
+            </Section>
+          ) : null}
           <Text style={{ fontSize: '12px', color: '#888', textAlign: 'center' as const, marginTop: '24px' }}>Noces de Cana — Organisation de mariage</Text>
         </Container>
       </Body>
@@ -62,5 +86,7 @@ export const template = {
     meetingDate: '15 mai 2026',
     poleName: 'Cérémonie',
     contentHtml: '<p><strong>Points abordés :</strong></p><ul><li>Confirmation du lieu</li><li>Choix des fleurs</li></ul><p>À faire pour la prochaine réunion : finaliser la playlist.</p>',
+    pdfUrl: 'https://example.com/compte-rendu.pdf',
+    pdfFileName: 'preparation-ceremonie.pdf',
   },
 } satisfies TemplateEntry

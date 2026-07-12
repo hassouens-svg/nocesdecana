@@ -8,7 +8,7 @@ const corsHeaders = {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
   try {
-    const { weddingId, minutesId, title, meetingDate, poleId, contentHtml } = await req.json()
+    const { weddingId, minutesId, title, meetingDate, poleId, contentHtml, pdfUrl, pdfFileName } = await req.json()
     if (!weddingId || !minutesId) {
       return new Response(JSON.stringify({ error: 'weddingId and minutesId required' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
@@ -42,6 +42,8 @@ Deno.serve(async (req) => {
             meetingDate: meetingDate || '',
             poleName,
             contentHtml: contentHtml || '',
+            pdfUrl: pdfUrl || '',
+            pdfFileName: pdfFileName || 'compte-rendu.pdf',
           },
         },
       })

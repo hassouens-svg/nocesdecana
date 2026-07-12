@@ -16,7 +16,11 @@ export default function Settings() {
       partner1_name: f.partner1_name, partner2_name: f.partner2_name,
       wedding_date: f.wedding_date || null, rsvp_deadline: f.rsvp_deadline || null,
       email: f.email,
-    }).eq("id", wedding.id);
+      rsvp_children_message: f.rsvp_children_message || null,
+      rsvp_children_message_visible: !!f.rsvp_children_message_visible,
+      rsvp_companions_message: f.rsvp_companions_message || null,
+      rsvp_companions_message_visible: !!f.rsvp_companions_message_visible,
+    } as any).eq("id", wedding.id);
     if (error) toast.error(error.message); else { toast.success("Paramètres enregistrés"); refresh(); }
   };
 
@@ -31,6 +35,49 @@ export default function Settings() {
         <Field label="Date limite RSVP"><input type="date" value={f.rsvp_deadline || ""} onChange={e => setF({ ...f, rsvp_deadline: e.target.value })} className="input" /></Field>
         <Field label="Email de contact"><input type="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} className="input" /></Field>
         <Field label="URL publique"><div className="text-sm text-foreground/60">nocesdecana.app/{wedding.slug}</div></Field>
+
+        <div className="border-t border-border pt-4 space-y-4">
+          <div className="text-xs uppercase tracking-widest text-foreground/60">Messages du formulaire RSVP</div>
+
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={!!f.rsvp_children_message_visible}
+                onChange={(e) => setF({ ...f, rsvp_children_message_visible: e.target.checked })}
+                className="w-4 h-4 accent-gold"
+              />
+              Afficher un message concernant les enfants
+            </label>
+            <textarea
+              rows={2}
+              value={f.rsvp_children_message || ""}
+              onChange={(e) => setF({ ...f, rsvp_children_message: e.target.value })}
+              placeholder="Ex : Pour des raisons d'organisation, les enfants ne sont malheureusement pas conviés à la cérémonie. Merci pour votre compréhension."
+              className="input"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={!!f.rsvp_companions_message_visible}
+                onChange={(e) => setF({ ...f, rsvp_companions_message_visible: e.target.checked })}
+                className="w-4 h-4 accent-gold"
+              />
+              Afficher un message précisant qui peut être accompagnant·e
+            </label>
+            <textarea
+              rows={2}
+              value={f.rsvp_companions_message || ""}
+              onChange={(e) => setF({ ...f, rsvp_companions_message: e.target.value })}
+              placeholder="Ex : Merci d'indiquer uniquement votre conjoint·e, fiancé·e ou enfant. Les autres accompagnants ne pourront pas être accueillis."
+              className="input"
+            />
+          </div>
+        </div>
+
         <div className="flex flex-wrap gap-3 pt-2">
           <button onClick={save} className="px-6 py-3 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
           <button

@@ -418,6 +418,21 @@ export default function MeetingMinutes() {
             onCreated={(task) => { setTaskModal(false); insertTaskBlock(task); }}
           />
         )}
+        {addMember && (
+          <AddMemberModal
+            weddingId={wedding!.id}
+            poles={poles}
+            defaultPoleId={active.pole_id || null}
+            initialName={addMember.name}
+            onClose={() => setAddMember(null)}
+            onCreated={(m) => {
+              setMembers((ms) => [...ms, m]);
+              dismissDetectedName(addMember.name);
+              setAddMember(null);
+              toast.success(`${m.first_name} ajouté(e) à l'équipe.`);
+            }}
+          />
+        )}
       </DashboardLayout>
     );
   }

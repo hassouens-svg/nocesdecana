@@ -26,7 +26,7 @@ const RsvpPage = () => {
     allergy: "",
     message: "",
     answers: {} as Record<string, string>,
-    companions: [] as { first_name: string; last_name: string }[],
+    companions: [] as { first_name: string; last_name: string; relation: string }[],
     roster_id: null as string | null,
   });
 
@@ -53,7 +53,7 @@ const RsvpPage = () => {
     setForm((f) => {
       if (f.companions.length === additional) return f;
       const next = [...f.companions];
-      while (next.length < additional) next.push({ first_name: "", last_name: "" });
+      while (next.length < additional) next.push({ first_name: "", last_name: "", relation: "" });
       next.length = additional;
       return { ...f, companions: next };
     });
@@ -216,7 +216,7 @@ const RsvpPage = () => {
       // sees them in the guest list and can seat them.
       if (savedId && status === "yes" && form.companions.length > 0) {
         const people = form.companions
-          .map((c) => ({ first_name: c.first_name.trim(), last_name: c.last_name.trim() }))
+          .map((c) => ({ first_name: c.first_name.trim(), last_name: c.last_name.trim(), relation: (c.relation || "").trim() }))
           .filter((c) => c.first_name || c.last_name);
         if (people.length > 0) {
           const { error: pErr } = await (supabase as any).rpc("rsvp_add_plus_ones", {

@@ -86,5 +86,7 @@ export const template = {
     meetingDate: '15 mai 2026',
     poleName: 'Cérémonie',
     contentHtml: '<p><strong>Points abordés :</strong></p><ul><li>Confirmation du lieu</li><li>Choix des fleurs</li></ul><p>À faire pour la prochaine réunion : finaliser la playlist.</p>',
+    pdfUrl: 'https://example.com/compte-rendu.pdf',
+    pdfFileName: 'preparation-ceremonie.pdf',
   },
 } satisfies TemplateEntry

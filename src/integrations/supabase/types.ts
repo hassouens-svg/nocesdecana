@@ -472,6 +472,7 @@ export type Database = {
           personal_code: string | null
           phone: string | null
           possible_match_id: string | null
+          relation: string | null
           rsvp_answers: Json | null
           rsvp_responded_at: string | null
           rsvp_status: string | null
@@ -507,6 +508,7 @@ export type Database = {
           personal_code?: string | null
           phone?: string | null
           possible_match_id?: string | null
+          relation?: string | null
           rsvp_answers?: Json | null
           rsvp_responded_at?: string | null
           rsvp_status?: string | null
@@ -542,6 +544,7 @@ export type Database = {
           personal_code?: string | null
           phone?: string | null
           possible_match_id?: string | null
+          relation?: string | null
           rsvp_answers?: Json | null
           rsvp_responded_at?: string | null
           rsvp_status?: string | null
@@ -1372,6 +1375,10 @@ export type Database = {
           room_length: number | null
           room_shape: string | null
           room_width: number | null
+          rsvp_children_message: string | null
+          rsvp_children_message_visible: boolean
+          rsvp_companions_message: string | null
+          rsvp_companions_message_visible: boolean
           rsvp_deadline: string | null
           rsvp_questions: Json | null
           secondary_color: string | null
@@ -1470,6 +1477,10 @@ export type Database = {
           room_length?: number | null
           room_shape?: string | null
           room_width?: number | null
+          rsvp_children_message?: string | null
+          rsvp_children_message_visible?: boolean
+          rsvp_companions_message?: string | null
+          rsvp_companions_message_visible?: boolean
           rsvp_deadline?: string | null
           rsvp_questions?: Json | null
           secondary_color?: string | null
@@ -1568,6 +1579,10 @@ export type Database = {
           room_length?: number | null
           room_shape?: string | null
           room_width?: number | null
+          rsvp_children_message?: string | null
+          rsvp_children_message_visible?: boolean
+          rsvp_companions_message?: string | null
+          rsvp_companions_message_visible?: boolean
           rsvp_deadline?: string | null
           rsvp_questions?: Json | null
           secondary_color?: string | null
@@ -1632,6 +1647,7 @@ export type Database = {
           personal_code: string | null
           phone: string | null
           possible_match_id: string | null
+          relation: string | null
           rsvp_answers: Json | null
           rsvp_responded_at: string | null
           rsvp_status: string | null
@@ -1870,6 +1886,10 @@ export type Database = {
           room_length: number | null
           room_shape: string | null
           room_width: number | null
+          rsvp_children_message: string | null
+          rsvp_children_message_visible: boolean
+          rsvp_companions_message: string | null
+          rsvp_companions_message_visible: boolean
           rsvp_deadline: string | null
           rsvp_questions: Json | null
           secondary_color: string | null

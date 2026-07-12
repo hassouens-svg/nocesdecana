@@ -4,11 +4,16 @@ import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Plus, Trash2, ChevronLeft, Bold, Italic, Underline, List, ListOrdered,
-  Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X
+  Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X, Upload
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
+import * as pdfjsLib from "pdfjs-dist";
+// @ts-ignore
+import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+(pdfjsLib as any).GlobalWorkerOptions.workerSrc = pdfWorker;
+
 
 export default function MeetingMinutes() {
   const { wedding } = useWedding();
@@ -52,6 +57,60 @@ export default function MeetingMinutes() {
     setList((l) => l.filter((x) => x.id !== id));
     if (active?.id === id) setActive(null);
   };
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+
+  const importPdf = async (file: File) => {
+    if (!wedding) return;
+    setImporting(true);
+    try {
+      const buf = await file.arrayBuffer();
+      const pdf = await (pdfjsLib as any).getDocument({ data: buf }).promise;
+      let html = "";
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const tc = await page.getTextContent();
+        // Regroup by lines using Y positions
+        const lines: Record<string, string[]> = {};
+        for (const it of tc.items as any[]) {
+          const y = Math.round(it.transform[5]);
+          (lines[y] ||= []).push(it.str);
+        }
+        const ordered = Object.keys(lines)
+          .map(Number).sort((a, b) => b - a)
+          .map((y) => lines[y].join(" ").trim())
+          .filter(Boolean);
+        for (const line of ordered) {
+          const safe = escapeHtml(line);
+          if (/^\d+\.\s+/.test(line) || /^[A-ZÀ-Ý0-9][^a-z]{2,}/.test(line) && line.length < 80) {
+            html += `<h3>${safe}</h3>`;
+          } else if (/^[-•·]\s+/.test(line)) {
+            html += `<ul><li>${safe.replace(/^[-•·]\s+/, "")}</li></ul>`;
+          } else {
+            html += `<p>${safe}</p>`;
+          }
+        }
+        if (i < pdf.numPages) html += `<p><br/></p>`;
+      }
+      const title = file.name.replace(/\.pdf$/i, "").slice(0, 120) || "Compte rendu importé";
+      const today = new Date().toISOString().slice(0, 10);
+      const { data, error } = await supabase.from("meeting_minutes").insert({
+        wedding_id: wedding.id, title, meeting_date: today, content_html: html,
+      }).select().single();
+      if (error) throw error;
+      setList((l) => [data, ...l]);
+      setActive(data);
+      toast.success("PDF importé — vous pouvez modifier le contenu.");
+    } catch (e: any) {
+      console.error(e);
+      toast.error("Impossible de lire ce PDF : " + (e?.message || ""));
+    } finally {
+      setImporting(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
 
   // ----- Editor commands -----
   const focusEditor = () => editorRef.current?.focus();
@@ -227,9 +286,18 @@ export default function MeetingMinutes() {
       <div className="space-y-5">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <p className="text-foreground/70 max-w-2xl">Rédigez vos comptes rendus de réunion avec un éditeur riche (gras, listes, titres). Insérez des tâches qui se créent automatiquement, puis envoyez le CR par email à toute l'équipe concernée.</p>
-          <button onClick={createCR} className="flex items-center gap-2 px-4 py-2 bg-soft-black text-ivory text-sm hover:bg-gradient-gold hover:text-soft-black transition-all">
-            <Plus className="w-4 h-4" /> Nouveau compte rendu
-          </button>
+          <div className="flex gap-2 flex-wrap">
+            <input ref={fileInputRef} type="file" accept="application/pdf" className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) importPdf(f); }} />
+            <button onClick={() => fileInputRef.current?.click()} disabled={importing}
+              className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
+              {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Importer un PDF
+            </button>
+            <button onClick={createCR} className="flex items-center gap-2 px-4 py-2 bg-soft-black text-ivory text-sm hover:bg-gradient-gold hover:text-soft-black transition-all">
+              <Plus className="w-4 h-4" /> Nouveau compte rendu
+            </button>
+          </div>
+
         </div>
 
         {list.length === 0 ? (

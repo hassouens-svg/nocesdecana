@@ -267,6 +267,13 @@ export default function MeetingMinutes() {
     if (html === null) return;
     setSending(true);
     try {
+      let pdfUrl: string | null = null;
+      try {
+        pdfUrl = await uploadPdfToStorage();
+      } catch (e: any) {
+        console.error("PDF upload failed", e);
+        toast.warning("PDF non joint (envoi sans pièce jointe)");
+      }
       const { data, error } = await supabase.functions.invoke("send-meeting-minutes", {
         body: {
           weddingId: wedding!.id,
@@ -275,6 +282,8 @@ export default function MeetingMinutes() {
           meetingDate: active.meeting_date ? format(parseISO(active.meeting_date), "d MMMM yyyy", { locale: fr }) : "",
           poleId: active.pole_id || null,
           contentHtml: html,
+          pdfUrl,
+          pdfFileName: pdfFileName(),
         },
       });
       if (error) throw error;

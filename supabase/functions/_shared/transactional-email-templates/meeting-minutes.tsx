@@ -15,11 +15,14 @@ interface Props {
   meetingDate?: string
   poleName?: string
   contentHtml?: string
+  pdfUrl?: string
+  pdfFileName?: string
 }
 
 export const MeetingMinutesEmail = ({
   memberName = '', partner1 = '', partner2 = '', title = 'Réunion',
   meetingDate = '', poleName = '', contentHtml = '',
+  pdfUrl = '', pdfFileName = 'compte-rendu.pdf',
 }: Props) => {
   const couple = [partner1, partner2].filter(Boolean).join(' & ') || 'Les mariés'
   return (

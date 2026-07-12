@@ -66,22 +66,29 @@ export default function MeetingMinutes() {
     try {
       if (file.size > 15 * 1024 * 1024) throw new Error("PDF trop volumineux (15 Mo maximum)");
       const fileBase64 = await fileToBase64(file);
+      toast.info("Analyse IA en cours…");
       const { data: extracted, error: extractionError } = await supabase.functions.invoke("extract-pdf-text", {
-        body: { fileName: file.name, fileBase64 },
+        body: { fileName: file.name, fileBase64, poleNames: poles.map((p) => p.name) },
       });
       if (extractionError) throw extractionError;
-      const text = String((extracted as any)?.text || "").trim();
-      if (!text) throw new Error("aucun texte détecté dans ce PDF");
-      const html = textToHtml(text);
-      const title = file.name.replace(/\.pdf$/i, "").slice(0, 120) || "Compte rendu importé";
-      const today = new Date().toISOString().slice(0, 10);
+      const html = String((extracted as any)?.html || "").trim();
+      const rawText = String((extracted as any)?.text || "").trim();
+      if (!html && !rawText) throw new Error("aucun texte détecté dans ce PDF");
+      const finalHtml = html || textToHtml(rawText);
+      const detectedNames: string[] = Array.isArray((extracted as any)?.names) ? (extracted as any).names : [];
+      const detectedPoles: string[] = Array.isArray((extracted as any)?.poles) ? (extracted as any).poles : [];
+      const aiTitle = String((extracted as any)?.title || "").trim();
+      const aiDate = (extracted as any)?.meetingDate || null;
+      const title = aiTitle || file.name.replace(/\.pdf$/i, "").slice(0, 120) || "Compte rendu importé";
+      const meeting_date = aiDate || new Date().toISOString().slice(0, 10);
       const { data, error } = await supabase.from("meeting_minutes").insert({
-        wedding_id: wedding.id, title, meeting_date: today, content_html: html,
+        wedding_id: wedding.id, title, meeting_date, content_html: finalHtml,
+        detected_entities: { names: detectedNames, poles: detectedPoles } as any,
       }).select().single();
       if (error) throw error;
       setList((l) => [data, ...l]);
       setActive(data);
-      toast.success("PDF importé — vous pouvez modifier le contenu.");
+      toast.success(`PDF importé — ${detectedNames.length} nom(s), ${detectedPoles.length} pôle(s) détecté(s).`);
     } catch (e: any) {
       console.error(e);
       toast.error("Impossible de lire ce PDF : " + (e?.message || ""));
@@ -90,6 +97,109 @@ export default function MeetingMinutes() {
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
+
+  // ----- Export PDF -----
+  const [exporting, setExporting] = useState(false);
+  const exportPdf = async () => {
+    if (!active || !editorRef.current) return;
+    setExporting(true);
+    try {
+      // Build a print-ready node
+      const wrapper = document.createElement("div");
+      wrapper.style.width = "794px"; // ~A4 @ 96dpi
+      wrapper.style.padding = "48px";
+      wrapper.style.background = "#ffffff";
+      wrapper.style.color = "#111";
+      wrapper.style.fontFamily = "Georgia, 'Times New Roman', serif";
+      wrapper.style.fontSize = "14px";
+      wrapper.style.lineHeight = "1.55";
+      wrapper.style.position = "fixed";
+      wrapper.style.left = "-10000px";
+      wrapper.style.top = "0";
+      const dateStr = active.meeting_date ? format(parseISO(active.meeting_date), "d MMMM yyyy", { locale: fr }) : "";
+      const pole = poles.find((p) => p.id === active.pole_id);
+      wrapper.innerHTML = `
+        <div style="border-bottom:2px solid #C9A961;padding-bottom:12px;margin-bottom:20px;">
+          <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666;">Compte rendu</div>
+          <h1 style="font-size:26px;margin:6px 0 4px;font-weight:600;">${escapeHtml(active.title || "")}</h1>
+          <div style="font-size:12px;color:#555;">${escapeHtml(dateStr)}${pole ? " · " + escapeHtml(pole.name) : ""}${active.attendees ? " · " + escapeHtml(active.attendees) : ""}</div>
+        </div>
+        <div class="cr-body">${editorRef.current.innerHTML}</div>
+      `;
+      // Style headings/lists inside body
+      const style = document.createElement("style");
+      style.textContent = `
+        .cr-body h1 { font-size:22px; margin:18px 0 8px; }
+        .cr-body h2 { font-size:18px; margin:16px 0 6px; color:#1a1a1a; }
+        .cr-body h3 { font-size:15px; margin:12px 0 4px; color:#333; }
+        .cr-body p  { margin:6px 0; }
+        .cr-body ul { padding-left:22px; margin:6px 0; list-style:disc; }
+        .cr-body ol { padding-left:22px; margin:6px 0; list-style:decimal; }
+        .cr-body li { margin:3px 0; }
+        .cr-body strong { font-weight:700; }
+      `;
+      wrapper.prepend(style);
+      document.body.appendChild(wrapper);
+
+      const canvas = await html2canvas(wrapper, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+      document.body.removeChild(wrapper);
+
+      const pdf = new jsPDF({ unit: "pt", format: "a4" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const imgW = pageW;
+      const imgH = (canvas.height * imgW) / canvas.width;
+      let heightLeft = imgH;
+      let position = 0;
+      const imgData = canvas.toDataURL("image/jpeg", 0.92);
+      pdf.addImage(imgData, "JPEG", 0, position, imgW, imgH);
+      heightLeft -= pageH;
+      while (heightLeft > 0) {
+        position -= pageH;
+        pdf.addPage();
+        pdf.addImage(imgData, "JPEG", 0, position, imgW, imgH);
+        heightLeft -= pageH;
+      }
+      const safeName = (active.title || "compte-rendu").replace(/[^\w\-]+/g, "_").slice(0, 60);
+      pdf.save(`${safeName}.pdf`);
+    } catch (e: any) {
+      toast.error("Export PDF : " + (e?.message || ""));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // ----- Add detected name to team -----
+  const [addMember, setAddMember] = useState<{ name: string } | null>(null);
+  const dismissDetectedName = (name: string) => {
+    if (!active) return;
+    const det = active.detected_entities || {};
+    const nextNames = (det.names || []).filter((n: string) => n !== name);
+    const nextDet = { ...det, names: nextNames };
+    setActive({ ...active, detected_entities: nextDet });
+    supabase.from("meeting_minutes").update({ detected_entities: nextDet }).eq("id", active.id);
+  };
+  const dismissDetectedPole = (name: string) => {
+    if (!active) return;
+    const det = active.detected_entities || {};
+    const nextPoles = (det.poles || []).filter((n: string) => n !== name);
+    const nextDet = { ...det, poles: nextPoles };
+    setActive({ ...active, detected_entities: nextDet });
+    supabase.from("meeting_minutes").update({ detected_entities: nextDet }).eq("id", active.id);
+  };
+  const createPoleFromDetected = async (name: string) => {
+    if (!wedding) return;
+    const existing = poles.find((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (existing) { toast.info("Ce pôle existe déjà."); dismissDetectedPole(name); return; }
+    const { data, error } = await supabase.from("team_poles").insert({
+      wedding_id: wedding.id, name, color: "#C9A961", position: poles.length,
+    }).select().single();
+    if (error) { toast.error(error.message); return; }
+    setPoles((ps) => [...ps, data]);
+    dismissDetectedPole(name);
+    toast.success(`Pôle « ${name} » créé.`);
+  };
+
 
 
   // ----- Editor commands -----

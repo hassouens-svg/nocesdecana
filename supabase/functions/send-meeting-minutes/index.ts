@@ -42,6 +42,8 @@ Deno.serve(async (req) => {
             meetingDate: meetingDate || '',
             poleName,
             contentHtml: contentHtml || '',
+            pdfUrl: pdfUrl || '',
+            pdfFileName: pdfFileName || 'compte-rendu.pdf',
           },
         },
       })

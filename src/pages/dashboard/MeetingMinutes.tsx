@@ -4,11 +4,14 @@ import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Plus, Trash2, ChevronLeft, Bold, Italic, Underline, List, ListOrdered,
-  Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X, Upload
+  Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X, Upload,
+  Download, UserPlus, Users, Sparkles
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 
 
 export default function MeetingMinutes() {
@@ -63,22 +66,29 @@ export default function MeetingMinutes() {
     try {
       if (file.size > 15 * 1024 * 1024) throw new Error("PDF trop volumineux (15 Mo maximum)");
       const fileBase64 = await fileToBase64(file);
+      toast.info("Analyse IA en cours…");
       const { data: extracted, error: extractionError } = await supabase.functions.invoke("extract-pdf-text", {
-        body: { fileName: file.name, fileBase64 },
+        body: { fileName: file.name, fileBase64, poleNames: poles.map((p) => p.name) },
       });
       if (extractionError) throw extractionError;
-      const text = String((extracted as any)?.text || "").trim();
-      if (!text) throw new Error("aucun texte détecté dans ce PDF");
-      const html = textToHtml(text);
-      const title = file.name.replace(/\.pdf$/i, "").slice(0, 120) || "Compte rendu importé";
-      const today = new Date().toISOString().slice(0, 10);
+      const html = String((extracted as any)?.html || "").trim();
+      const rawText = String((extracted as any)?.text || "").trim();
+      if (!html && !rawText) throw new Error("aucun texte détecté dans ce PDF");
+      const finalHtml = html || textToHtml(rawText);
+      const detectedNames: string[] = Array.isArray((extracted as any)?.names) ? (extracted as any).names : [];
+      const detectedPoles: string[] = Array.isArray((extracted as any)?.poles) ? (extracted as any).poles : [];
+      const aiTitle = String((extracted as any)?.title || "").trim();
+      const aiDate = (extracted as any)?.meetingDate || null;
+      const title = aiTitle || file.name.replace(/\.pdf$/i, "").slice(0, 120) || "Compte rendu importé";
+      const meeting_date = aiDate || new Date().toISOString().slice(0, 10);
       const { data, error } = await supabase.from("meeting_minutes").insert({
-        wedding_id: wedding.id, title, meeting_date: today, content_html: html,
+        wedding_id: wedding.id, title, meeting_date, content_html: finalHtml,
+        detected_entities: { names: detectedNames, poles: detectedPoles } as any,
       }).select().single();
       if (error) throw error;
       setList((l) => [data, ...l]);
       setActive(data);
-      toast.success("PDF importé — vous pouvez modifier le contenu.");
+      toast.success(`PDF importé — ${detectedNames.length} nom(s), ${detectedPoles.length} pôle(s) détecté(s).`);
     } catch (e: any) {
       console.error(e);
       toast.error("Impossible de lire ce PDF : " + (e?.message || ""));
@@ -87,6 +97,109 @@ export default function MeetingMinutes() {
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
+
+  // ----- Export PDF -----
+  const [exporting, setExporting] = useState(false);
+  const exportPdf = async () => {
+    if (!active || !editorRef.current) return;
+    setExporting(true);
+    try {
+      // Build a print-ready node
+      const wrapper = document.createElement("div");
+      wrapper.style.width = "794px"; // ~A4 @ 96dpi
+      wrapper.style.padding = "48px";
+      wrapper.style.background = "#ffffff";
+      wrapper.style.color = "#111";
+      wrapper.style.fontFamily = "Georgia, 'Times New Roman', serif";
+      wrapper.style.fontSize = "14px";
+      wrapper.style.lineHeight = "1.55";
+      wrapper.style.position = "fixed";
+      wrapper.style.left = "-10000px";
+      wrapper.style.top = "0";
+      const dateStr = active.meeting_date ? format(parseISO(active.meeting_date), "d MMMM yyyy", { locale: fr }) : "";
+      const pole = poles.find((p) => p.id === active.pole_id);
+      wrapper.innerHTML = `
+        <div style="border-bottom:2px solid #C9A961;padding-bottom:12px;margin-bottom:20px;">
+          <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666;">Compte rendu</div>
+          <h1 style="font-size:26px;margin:6px 0 4px;font-weight:600;">${escapeHtml(active.title || "")}</h1>
+          <div style="font-size:12px;color:#555;">${escapeHtml(dateStr)}${pole ? " · " + escapeHtml(pole.name) : ""}${active.attendees ? " · " + escapeHtml(active.attendees) : ""}</div>
+        </div>
+        <div class="cr-body">${editorRef.current.innerHTML}</div>
+      `;
+      // Style headings/lists inside body
+      const style = document.createElement("style");
+      style.textContent = `
+        .cr-body h1 { font-size:22px; margin:18px 0 8px; }
+        .cr-body h2 { font-size:18px; margin:16px 0 6px; color:#1a1a1a; }
+        .cr-body h3 { font-size:15px; margin:12px 0 4px; color:#333; }
+        .cr-body p  { margin:6px 0; }
+        .cr-body ul { padding-left:22px; margin:6px 0; list-style:disc; }
+        .cr-body ol { padding-left:22px; margin:6px 0; list-style:decimal; }
+        .cr-body li { margin:3px 0; }
+        .cr-body strong { font-weight:700; }
+      `;
+      wrapper.prepend(style);
+      document.body.appendChild(wrapper);
+
+      const canvas = await html2canvas(wrapper, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+      document.body.removeChild(wrapper);
+
+      const pdf = new jsPDF({ unit: "pt", format: "a4" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const imgW = pageW;
+      const imgH = (canvas.height * imgW) / canvas.width;
+      let heightLeft = imgH;
+      let position = 0;
+      const imgData = canvas.toDataURL("image/jpeg", 0.92);
+      pdf.addImage(imgData, "JPEG", 0, position, imgW, imgH);
+      heightLeft -= pageH;
+      while (heightLeft > 0) {
+        position -= pageH;
+        pdf.addPage();
+        pdf.addImage(imgData, "JPEG", 0, position, imgW, imgH);
+        heightLeft -= pageH;
+      }
+      const safeName = (active.title || "compte-rendu").replace(/[^\w\-]+/g, "_").slice(0, 60);
+      pdf.save(`${safeName}.pdf`);
+    } catch (e: any) {
+      toast.error("Export PDF : " + (e?.message || ""));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // ----- Add detected name to team -----
+  const [addMember, setAddMember] = useState<{ name: string } | null>(null);
+  const dismissDetectedName = (name: string) => {
+    if (!active) return;
+    const det = active.detected_entities || {};
+    const nextNames = (det.names || []).filter((n: string) => n !== name);
+    const nextDet = { ...det, names: nextNames };
+    setActive({ ...active, detected_entities: nextDet });
+    supabase.from("meeting_minutes").update({ detected_entities: nextDet }).eq("id", active.id);
+  };
+  const dismissDetectedPole = (name: string) => {
+    if (!active) return;
+    const det = active.detected_entities || {};
+    const nextPoles = (det.poles || []).filter((n: string) => n !== name);
+    const nextDet = { ...det, poles: nextPoles };
+    setActive({ ...active, detected_entities: nextDet });
+    supabase.from("meeting_minutes").update({ detected_entities: nextDet }).eq("id", active.id);
+  };
+  const createPoleFromDetected = async (name: string) => {
+    if (!wedding) return;
+    const existing = poles.find((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (existing) { toast.info("Ce pôle existe déjà."); dismissDetectedPole(name); return; }
+    const { data, error } = await supabase.from("team_poles").insert({
+      wedding_id: wedding.id, name, color: "#C9A961", position: poles.length,
+    }).select().single();
+    if (error) { toast.error(error.message); return; }
+    setPoles((ps) => [...ps, data]);
+    dismissDetectedPole(name);
+    toast.success(`Pôle « ${name} » créé.`);
+  };
+
 
 
   // ----- Editor commands -----
@@ -178,7 +291,10 @@ export default function MeetingMinutes() {
             <button onClick={() => setActive(null)} className="flex items-center gap-2 text-sm text-foreground/70 hover:text-foreground">
               <ChevronLeft className="w-4 h-4" /> Tous les comptes rendus
             </button>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
+              <button onClick={exportPdf} disabled={exporting} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
+                {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Télécharger PDF
+              </button>
               <button onClick={saveCR} disabled={saving} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Enregistrer
               </button>
@@ -187,6 +303,54 @@ export default function MeetingMinutes() {
               </button>
             </div>
           </div>
+
+          {(() => {
+            const det = active.detected_entities || {};
+            const names: string[] = det.names || [];
+            const detPoles: string[] = det.poles || [];
+            if (names.length === 0 && detPoles.length === 0) return null;
+            return (
+              <div className="bg-gradient-to-br from-[#FAF7F2] to-[#F5EFE4] border border-[#C9A961]/40 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-medium text-foreground/80">
+                  <Sparkles className="w-4 h-4 text-[#C9A961]" /> Détecté par l'IA — cliquez pour ajouter à l'équipe
+                </div>
+                {names.length > 0 && (
+                  <div>
+                    <div className="text-[11px] uppercase tracking-widest text-foreground/50 mb-1.5">Personnes</div>
+                    <div className="flex flex-wrap gap-2">
+                      {names.map((n) => (
+                        <div key={n} className="group flex items-center gap-1 bg-background border border-border rounded-full pl-3 pr-1 py-1 text-xs">
+                          <button onClick={() => setAddMember({ name: n })} className="flex items-center gap-1 hover:text-[#C9A961]">
+                            <UserPlus className="w-3 h-3" /> {n}
+                          </button>
+                          <button onClick={() => dismissDetectedName(n)} title="Ignorer" className="p-0.5 text-foreground/40 hover:text-foreground opacity-60 hover:opacity-100">
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {detPoles.length > 0 && (
+                  <div>
+                    <div className="text-[11px] uppercase tracking-widest text-foreground/50 mb-1.5">Pôles</div>
+                    <div className="flex flex-wrap gap-2">
+                      {detPoles.map((n) => (
+                        <div key={n} className="group flex items-center gap-1 bg-background border border-border rounded-full pl-3 pr-1 py-1 text-xs">
+                          <button onClick={() => createPoleFromDetected(n)} className="flex items-center gap-1 hover:text-[#C9A961]">
+                            <Users className="w-3 h-3" /> {n}
+                          </button>
+                          <button onClick={() => dismissDetectedPole(n)} title="Ignorer" className="p-0.5 text-foreground/40 hover:text-foreground opacity-60 hover:opacity-100">
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <div className="bg-card border border-border p-5 grid md:grid-cols-3 gap-4">
             <div>
@@ -252,6 +416,21 @@ export default function MeetingMinutes() {
             members={members}
             onClose={() => setTaskModal(false)}
             onCreated={(task) => { setTaskModal(false); insertTaskBlock(task); }}
+          />
+        )}
+        {addMember && (
+          <AddMemberModal
+            weddingId={wedding!.id}
+            poles={poles}
+            defaultPoleId={active.pole_id || null}
+            initialName={addMember.name}
+            onClose={() => setAddMember(null)}
+            onCreated={(m) => {
+              setMembers((ms) => [...ms, m]);
+              dismissDetectedName(addMember.name);
+              setAddMember(null);
+              toast.success(`${m.first_name} ajouté(e) à l'équipe.`);
+            }}
           />
         )}
       </DashboardLayout>
@@ -442,3 +621,76 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onC
     </div>
   );
 }
+
+function AddMemberModal({ weddingId, poles, defaultPoleId, initialName, onClose, onCreated }: any) {
+  const parts = String(initialName || "").trim().split(/\s+/);
+  const [firstName, setFirstName] = useState(parts[0] || "");
+  const [lastName, setLastName] = useState(parts.slice(1).join(" "));
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [poleId, setPoleId] = useState<string>(defaultPoleId || "");
+  const [role, setRole] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (!firstName.trim()) { toast.error("Prénom requis"); return; }
+    setSaving(true);
+    const { data, error } = await supabase.from("team_members").insert({
+      wedding_id: weddingId,
+      first_name: firstName.trim(),
+      last_name: lastName.trim() || null,
+      email: email.trim() || null,
+      phone: phone.trim() || null,
+      pole_id: poleId || null,
+      role_label: role.trim() || null,
+    }).select().single();
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    onCreated(data);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-background border border-border max-w-md w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h3 className="display text-xl">Ajouter à l'équipe</h3>
+          <button onClick={onClose}><X className="w-4 h-4" /></button>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs text-foreground/60">Prénom *</label>
+            <input value={firstName} onChange={(e) => setFirstName(e.target.value)} className="w-full px-3 py-2 border border-border bg-card" />
+          </div>
+          <div>
+            <label className="text-xs text-foreground/60">Nom</label>
+            <input value={lastName} onChange={(e) => setLastName(e.target.value)} className="w-full px-3 py-2 border border-border bg-card" />
+          </div>
+          <div className="col-span-2">
+            <label className="text-xs text-foreground/60">Pôle</label>
+            <select value={poleId} onChange={(e) => setPoleId(e.target.value)} className="w-full px-3 py-2 border border-border bg-card">
+              <option value="">— Aucun —</option>
+              {poles.map((p: any) => (<option key={p.id} value={p.id}>{p.name}</option>))}
+            </select>
+          </div>
+          <div className="col-span-2">
+            <label className="text-xs text-foreground/60">Rôle</label>
+            <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Responsable, chorégraphe, coordinateur…" className="w-full px-3 py-2 border border-border bg-card" />
+          </div>
+          <div>
+            <label className="text-xs text-foreground/60">Email</label>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2 border border-border bg-card" />
+          </div>
+          <div>
+            <label className="text-xs text-foreground/60">Téléphone</label>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2 border border-border bg-card" />
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <button onClick={onClose} className="px-4 py-2 text-sm border border-border">Annuler</button>
+          <button onClick={save} disabled={saving} className="px-4 py-2 text-sm bg-soft-black text-ivory disabled:opacity-50">{saving ? "…" : "Ajouter"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+

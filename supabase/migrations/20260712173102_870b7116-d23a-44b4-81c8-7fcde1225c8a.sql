@@ -1,0 +1,1 @@
+ALTER TABLE public.meeting_minutes ADD COLUMN IF NOT EXISTS detected_entities jsonb DEFAULT '{}'::jsonb;

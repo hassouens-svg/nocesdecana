@@ -9,10 +9,6 @@ import {
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
-// @ts-ignore
-import pdfWorker from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-(pdfjsLib as any).GlobalWorkerOptions.workerSrc = pdfWorker;
 
 
 export default function MeetingMinutes() {
@@ -65,34 +61,15 @@ export default function MeetingMinutes() {
     if (!wedding) return;
     setImporting(true);
     try {
-      const buf = await file.arrayBuffer();
-      const pdf = await (pdfjsLib as any).getDocument({ data: buf }).promise;
-      let html = "";
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const tc = await page.getTextContent();
-        // Regroup by lines using Y positions
-        const lines: Record<string, string[]> = {};
-        for (const it of tc.items as any[]) {
-          const y = Math.round(it.transform[5]);
-          (lines[y] ||= []).push(it.str);
-        }
-        const ordered = Object.keys(lines)
-          .map(Number).sort((a, b) => b - a)
-          .map((y) => lines[y].join(" ").trim())
-          .filter(Boolean);
-        for (const line of ordered) {
-          const safe = escapeHtml(line);
-          if (/^\d+\.\s+/.test(line) || /^[A-ZÀ-Ý0-9][^a-z]{2,}/.test(line) && line.length < 80) {
-            html += `<h3>${safe}</h3>`;
-          } else if (/^[-•·]\s+/.test(line)) {
-            html += `<ul><li>${safe.replace(/^[-•·]\s+/, "")}</li></ul>`;
-          } else {
-            html += `<p>${safe}</p>`;
-          }
-        }
-        if (i < pdf.numPages) html += `<p><br/></p>`;
-      }
+      if (file.size > 15 * 1024 * 1024) throw new Error("PDF trop volumineux (15 Mo maximum)");
+      const fileBase64 = await fileToBase64(file);
+      const { data: extracted, error: extractionError } = await supabase.functions.invoke("extract-pdf-text", {
+        body: { fileName: file.name, fileBase64 },
+      });
+      if (extractionError) throw extractionError;
+      const text = String((extracted as any)?.text || "").trim();
+      if (!text) throw new Error("aucun texte détecté dans ce PDF");
+      const html = textToHtml(text);
       const title = file.name.replace(/\.pdf$/i, "").slice(0, 120) || "Compte rendu importé";
       const today = new Date().toISOString().slice(0, 10);
       const { data, error } = await supabase.from("meeting_minutes").insert({
@@ -348,6 +325,29 @@ function Sep() { return <div className="w-px h-5 bg-border mx-1" />; }
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+}
+
+function fileToBase64(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+    reader.onerror = () => reject(new Error("Lecture du fichier impossible"));
+    reader.readAsDataURL(file);
+  });
+}
+
+function textToHtml(text: string) {
+  return text
+    .split(/\n{2,}|\r?\n/)
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .map((line) => {
+      const safe = escapeHtml(line);
+      if (/^\d+\.\s+/.test(line) || (/^[A-ZÀ-Ý0-9][^a-z]{2,}/.test(line) && line.length < 80)) return `<h3>${safe}</h3>`;
+      if (/^[-•·]\s+/.test(line)) return `<ul><li>${safe.replace(/^[-•·]\s+/, "")}</li></ul>`;
+      return `<p>${safe}</p>`;
+    })
+    .join("");
 }
 
 function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onCreated }: any) {

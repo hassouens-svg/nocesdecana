@@ -160,7 +160,7 @@ function Candlelight(props: TplProps) {
   const rtl = isRtl(lang);
 
   return (
-    <div dir={rtl ? "rtl" : "ltr"} style={{ fontFamily: "'Jost',sans-serif", background: C.bg, color: C.ink, overflowX: "hidden" }}>
+    <div dir={rtl ? "rtl" : "ltr"} className="notranslate" translate="no" lang="fr" style={{ fontFamily: "'Jost',sans-serif", background: C.bg, color: C.ink, overflowX: "hidden" }}>
       <PremiumStyles />
 
       {/* HERO plein écran avec Ken Burns */}

@@ -73,7 +73,7 @@ export default function InvitationV2Page() {
   /* ---------------- Envelope (closed) ---------------- */
   if (!opened) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4"
+      <div className="min-h-screen flex items-center justify-center p-4 notranslate" translate="no" lang="fr"
         style={{ background: `radial-gradient(ellipse at center, ${flap} 0%, ${seal}33 70%, #000 130%)` }}>
         <div className="relative w-full max-w-md aspect-[3/4] animate-fade-in">
           <div className="absolute inset-0 shadow-2xl rounded-sm overflow-hidden" style={{ backgroundColor: flap }}>

@@ -112,6 +112,7 @@ export default function Budget() {
           </tbody>
         </table>
       </div>
+      <SavingsPlans wedding={wedding} onSavedChanged={setTotalSaved} />
       {open && <BudgetModal item={editing} weddingId={wedding.id} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); load(); }} />}
     </DashboardLayout>
   );

@@ -1326,3 +1326,69 @@ function MoodboardSection({ weddingId, accent, headingFont, dark }: { weddingId:
     </section>
   );
 }
+
+function GiftsCTASection({ wedding, accent, primary, headingFont, dark }: { wedding: any; accent: string; primary: string; headingFont: string; dark: boolean }) {
+  const [cagnotte, setCagnotte] = useState<any>(null);
+  const [giftCount, setGiftCount] = useState<number>(0);
+  useEffect(() => {
+    if (!wedding?.id) return;
+    supabase.from("cagnotte").select("*").eq("wedding_id", wedding.id).maybeSingle().then(({ data }) => setCagnotte(data));
+    supabase.from("gift_items").select("id", { count: "exact", head: true }).eq("wedding_id", wedding.id).then(({ count }) => setGiftCount(count || 0));
+  }, [wedding?.id]);
+
+  const hasCagnotte = !!(cagnotte && (cagnotte.payment_url || cagnotte.iban));
+  const hasGifts = giftCount > 0;
+  if (!hasCagnotte && !hasGifts) return null;
+
+  return (
+    <section className="py-20 md:py-24 px-6" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)' }}>
+      <div className="max-w-2xl mx-auto text-center">
+        <Gift className="w-10 h-10 mx-auto mb-6" style={{ color: accent }} strokeWidth={1.2} />
+        <h2 style={{ fontFamily: headingFont, fontSize: 34 }} className="mb-4">
+          {cagnotte?.title || "Un cadeau pour les mariés"}
+        </h2>
+        {cagnotte?.description ? (
+          <p className="text-base md:text-lg opacity-85 leading-relaxed mb-8 whitespace-pre-wrap">{cagnotte.description}</p>
+        ) : (
+          <p className="text-base md:text-lg opacity-85 leading-relaxed mb-8">Votre présence est notre plus beau cadeau. Si vous souhaitez nous gâter, voici quelques idées.</p>
+        )}
+
+        <div className="flex flex-wrap gap-4 justify-center">
+          {hasCagnotte && (
+            cagnotte.payment_url ? (
+              <a href={cagnotte.payment_url} target="_blank" rel="noreferrer"
+                className="inline-block px-8 py-4 text-sm tracking-widest uppercase text-white"
+                style={{ backgroundColor: primary }}>
+                Participer à la cagnotte
+              </a>
+            ) : (
+              <a href={`/${wedding.slug}/rsvp/confirmation`}
+                className="inline-block px-8 py-4 text-sm tracking-widest uppercase text-white"
+                style={{ backgroundColor: primary }}>
+                Participer à la cagnotte
+              </a>
+            )
+          )}
+          {hasGifts && (
+            <a href={`/${wedding.slug}/rsvp`}
+              className="inline-block px-8 py-4 text-sm tracking-widest uppercase"
+              style={{ border: `1px solid ${accent}`, color: dark ? '#fff' : '#1a1a1a' }}>
+              Voir la liste de cadeaux
+            </a>
+          )}
+        </div>
+
+        {hasCagnotte && cagnotte.goal_amount > 0 && (
+          <div className="mt-8 max-w-md mx-auto">
+            <div className="h-1.5 w-full" style={{ backgroundColor: accent + '22' }}>
+              <div className="h-full" style={{ width: `${Math.min(100, ((cagnotte.current_amount || 0) / cagnotte.goal_amount) * 100)}%`, backgroundColor: accent }} />
+            </div>
+            <div className="text-xs opacity-70 mt-2 tracking-widest uppercase">
+              {Math.round(cagnotte.current_amount || 0)} € / {Math.round(cagnotte.goal_amount)} €
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

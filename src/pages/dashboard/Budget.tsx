@@ -44,7 +44,7 @@ export default function Budget() {
 
   return (
     <DashboardLayout title="Budget">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
         <div className="bg-card border border-border p-4">
           <div className="text-xs uppercase tracking-widest text-foreground/60 mb-1">Budget total</div>
           <input type="number" value={total || ""} onChange={(e) => setTotal(+e.target.value)} placeholder={estimated.toString()} className="display text-2xl bg-transparent w-full focus:outline-none" />
@@ -52,6 +52,8 @@ export default function Budget() {
         <Stat label="Engagé" value={`${estimated.toLocaleString("fr-FR")} €`} />
         <Stat label="Dépensé" value={`${actual.toLocaleString("fr-FR")} €`} />
         <Stat label="Restant" value={`${remaining.toLocaleString("fr-FR")} €`} color={remaining < 0 ? "text-destructive" : ""} />
+        <Stat label="Épargné" value={`${totalSaved.toLocaleString("fr-FR")} €`} color="text-gold-dark" />
+        <Stat label="Disponible" value={`${(totalSaved - actual).toLocaleString("fr-FR")} €`} color={totalSaved - actual < 0 ? "text-destructive" : "text-emerald-700"} />
       </div>
 
       <div className="bg-card border border-border p-4 mb-6">

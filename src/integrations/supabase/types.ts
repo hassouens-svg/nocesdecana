@@ -890,6 +890,103 @@ export type Database = {
         }
         Relationships: []
       }
+      savings_contributions: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          paid: boolean
+          paid_at: string | null
+          participant: string | null
+          period_month: string
+          plan_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          paid?: boolean
+          paid_at?: string | null
+          participant?: string | null
+          period_month: string
+          plan_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          paid?: boolean
+          paid_at?: string | null
+          participant?: string | null
+          period_month?: string
+          plan_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "savings_contributions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "savings_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      savings_plans: {
+        Row: {
+          created_at: string
+          duration_months: number
+          end_date: string
+          id: string
+          monthly_amount: number
+          name: string
+          notes: string | null
+          participants: string[]
+          start_date: string
+          target_amount: number
+          updated_at: string
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          duration_months?: number
+          end_date: string
+          id?: string
+          monthly_amount?: number
+          name: string
+          notes?: string | null
+          participants?: string[]
+          start_date: string
+          target_amount?: number
+          updated_at?: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          duration_months?: number
+          end_date?: string
+          id?: string
+          monthly_amount?: number
+          name?: string
+          notes?: string | null
+          participants?: string[]
+          start_date?: string
+          target_amount?: number
+          updated_at?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "savings_plans_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       suppressed_emails: {
         Row: {
           created_at: string

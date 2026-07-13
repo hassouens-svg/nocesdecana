@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Legend } from "recharts";
+import { SavingsPlans } from "@/components/dashboard/SavingsPlans";
 
 const CATEGORIES = ["Lieu", "Traiteur", "Photo & Vidéo", "Fleurs", "Musique", "Robe & Costume", "Alliance", "Transport", "Papeterie", "Décorations", "Voyage de noces", "Divers"];
 const COLORS = ["#C9A96E", "#9CAF88", "#1E2A47", "#C97D60", "#7BA05B", "#D4AF37", "#5C6B6B", "#B87333", "#3A4A3F", "#8B6F47", "#E8C4C0", "#A8956F"];
@@ -13,6 +14,7 @@ export default function Budget() {
   const { wedding, refresh } = useWedding();
   const [items, setItems] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
+  const [totalSaved, setTotalSaved] = useState(0);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
 
@@ -42,7 +44,7 @@ export default function Budget() {
 
   return (
     <DashboardLayout title="Budget">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
         <div className="bg-card border border-border p-4">
           <div className="text-xs uppercase tracking-widest text-foreground/60 mb-1">Budget total</div>
           <input type="number" value={total || ""} onChange={(e) => setTotal(+e.target.value)} placeholder={estimated.toString()} className="display text-2xl bg-transparent w-full focus:outline-none" />
@@ -50,6 +52,8 @@ export default function Budget() {
         <Stat label="Engagé" value={`${estimated.toLocaleString("fr-FR")} €`} />
         <Stat label="Dépensé" value={`${actual.toLocaleString("fr-FR")} €`} />
         <Stat label="Restant" value={`${remaining.toLocaleString("fr-FR")} €`} color={remaining < 0 ? "text-destructive" : ""} />
+        <Stat label="Épargné" value={`${totalSaved.toLocaleString("fr-FR")} €`} color="text-gold-dark" />
+        <Stat label="Disponible" value={`${(totalSaved - actual).toLocaleString("fr-FR")} €`} color={totalSaved - actual < 0 ? "text-destructive" : "text-emerald-700"} />
       </div>
 
       <div className="bg-card border border-border p-4 mb-6">
@@ -108,6 +112,7 @@ export default function Budget() {
           </tbody>
         </table>
       </div>
+      <SavingsPlans wedding={wedding} onSavedChanged={setTotalSaved} />
       {open && <BudgetModal item={editing} weddingId={wedding.id} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); load(); }} />}
     </DashboardLayout>
   );

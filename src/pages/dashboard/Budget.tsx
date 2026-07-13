@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Legend } from "recharts";
+import { SavingsPlans } from "@/components/dashboard/SavingsPlans";
 
 const CATEGORIES = ["Lieu", "Traiteur", "Photo & Vidéo", "Fleurs", "Musique", "Robe & Costume", "Alliance", "Transport", "Papeterie", "Décorations", "Voyage de noces", "Divers"];
 const COLORS = ["#C9A96E", "#9CAF88", "#1E2A47", "#C97D60", "#7BA05B", "#D4AF37", "#5C6B6B", "#B87333", "#3A4A3F", "#8B6F47", "#E8C4C0", "#A8956F"];

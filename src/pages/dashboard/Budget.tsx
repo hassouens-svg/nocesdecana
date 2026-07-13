@@ -14,6 +14,7 @@ export default function Budget() {
   const { wedding, refresh } = useWedding();
   const [items, setItems] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
+  const [totalSaved, setTotalSaved] = useState(0);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
 

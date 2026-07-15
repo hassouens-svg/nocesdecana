@@ -9,6 +9,7 @@ import { getTemplate } from "@/lib/templates";
 import { PremiumStandalone } from "./PremiumStandalone";
 import { useImageBrightness } from "@/hooks/useImageBrightness";
 import { nameFromHex } from "@/lib/colorNames";
+import { AfricanSections } from "./AfricanSections";
 
 /**
  * One props shape, ten very different visual implementations.

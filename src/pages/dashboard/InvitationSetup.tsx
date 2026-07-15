@@ -709,3 +709,26 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
     </div>
   );
 }
+
+function ProposalTextarea({ label, value, onChange, proposals, rows = 3 }: { label: string; value: string; onChange: (v: string) => void; proposals: string[]; rows?: number }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1">
+        <label className="text-xs uppercase tracking-widest text-foreground/60">{label}</label>
+        <details className="text-xs">
+          <summary className="cursor-pointer text-gold-dark hover:underline">Voir des propositions</summary>
+          <div className="mt-2 space-y-2 p-3 bg-secondary/30 border border-border max-w-md">
+            {proposals.map((p, i) => (
+              <button key={i} type="button" onClick={() => onChange(p)}
+                className="block w-full text-left text-xs p-2 bg-card border border-border hover:border-gold-dark whitespace-pre-line">
+                {p}
+              </button>
+            ))}
+          </div>
+        </details>
+      </div>
+      <textarea rows={rows} value={value || ""} onChange={e => onChange(e.target.value)}
+        className="w-full bg-card border border-border py-2 px-3" />
+    </div>
+  );
+}

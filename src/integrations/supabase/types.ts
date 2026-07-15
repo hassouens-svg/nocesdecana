@@ -1397,6 +1397,12 @@ export type Database = {
         Row: {
           accent_color: string | null
           accommodations: Json | null
+          african_ambiance_images: Json
+          african_dot_text: string | null
+          african_dresscode_text: string | null
+          african_families_text: string | null
+          african_pagne_image_url: string | null
+          african_program_text: string | null
           background_color: string | null
           ceremony_address: string | null
           ceremony_gps: string | null
@@ -1410,6 +1416,8 @@ export type Database = {
           color_palette_text: string | null
           couple_photo_url: string | null
           created_at: string
+          curtain_enabled: boolean
+          curtain_style: string
           customization_completed: boolean
           customization_completed_at: string | null
           customization_step: number
@@ -1437,6 +1445,7 @@ export type Database = {
           id: string
           is_demo: boolean
           is_suspended: boolean
+          is_traditional_african: boolean
           mairie_address: string | null
           mairie_date: string | null
           mairie_gps: string | null
@@ -1490,6 +1499,7 @@ export type Database = {
           story_text: string | null
           template_id: string | null
           text_color: string | null
+          theme_color_query: string | null
           tour_completed: boolean
           user_id: string
           wedding_date: string | null
@@ -1499,6 +1509,12 @@ export type Database = {
         Insert: {
           accent_color?: string | null
           accommodations?: Json | null
+          african_ambiance_images?: Json
+          african_dot_text?: string | null
+          african_dresscode_text?: string | null
+          african_families_text?: string | null
+          african_pagne_image_url?: string | null
+          african_program_text?: string | null
           background_color?: string | null
           ceremony_address?: string | null
           ceremony_gps?: string | null
@@ -1512,6 +1528,8 @@ export type Database = {
           color_palette_text?: string | null
           couple_photo_url?: string | null
           created_at?: string
+          curtain_enabled?: boolean
+          curtain_style?: string
           customization_completed?: boolean
           customization_completed_at?: string | null
           customization_step?: number
@@ -1539,6 +1557,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           is_suspended?: boolean
+          is_traditional_african?: boolean
           mairie_address?: string | null
           mairie_date?: string | null
           mairie_gps?: string | null
@@ -1592,6 +1611,7 @@ export type Database = {
           story_text?: string | null
           template_id?: string | null
           text_color?: string | null
+          theme_color_query?: string | null
           tour_completed?: boolean
           user_id: string
           wedding_date?: string | null
@@ -1601,6 +1621,12 @@ export type Database = {
         Update: {
           accent_color?: string | null
           accommodations?: Json | null
+          african_ambiance_images?: Json
+          african_dot_text?: string | null
+          african_dresscode_text?: string | null
+          african_families_text?: string | null
+          african_pagne_image_url?: string | null
+          african_program_text?: string | null
           background_color?: string | null
           ceremony_address?: string | null
           ceremony_gps?: string | null
@@ -1614,6 +1640,8 @@ export type Database = {
           color_palette_text?: string | null
           couple_photo_url?: string | null
           created_at?: string
+          curtain_enabled?: boolean
+          curtain_style?: string
           customization_completed?: boolean
           customization_completed_at?: string | null
           customization_step?: number
@@ -1641,6 +1669,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           is_suspended?: boolean
+          is_traditional_african?: boolean
           mairie_address?: string | null
           mairie_date?: string | null
           mairie_gps?: string | null
@@ -1694,6 +1723,7 @@ export type Database = {
           story_text?: string | null
           template_id?: string | null
           text_color?: string | null
+          theme_color_query?: string | null
           tour_completed?: boolean
           user_id?: string
           wedding_date?: string | null
@@ -1908,6 +1938,12 @@ export type Database = {
         Returns: {
           accent_color: string | null
           accommodations: Json | null
+          african_ambiance_images: Json
+          african_dot_text: string | null
+          african_dresscode_text: string | null
+          african_families_text: string | null
+          african_pagne_image_url: string | null
+          african_program_text: string | null
           background_color: string | null
           ceremony_address: string | null
           ceremony_gps: string | null
@@ -1921,6 +1957,8 @@ export type Database = {
           color_palette_text: string | null
           couple_photo_url: string | null
           created_at: string
+          curtain_enabled: boolean
+          curtain_style: string
           customization_completed: boolean
           customization_completed_at: string | null
           customization_step: number
@@ -1948,6 +1986,7 @@ export type Database = {
           id: string
           is_demo: boolean
           is_suspended: boolean
+          is_traditional_african: boolean
           mairie_address: string | null
           mairie_date: string | null
           mairie_gps: string | null
@@ -2001,6 +2040,7 @@ export type Database = {
           story_text: string | null
           template_id: string | null
           text_color: string | null
+          theme_color_query: string | null
           tour_completed: boolean
           user_id: string
           wedding_date: string | null

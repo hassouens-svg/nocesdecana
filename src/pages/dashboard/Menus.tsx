@@ -58,6 +58,7 @@ export default function Menus() {
       display_only: !!menu.display_only,
       cuisine_styles: menu.cuisine_styles || [],
       preview_text: menu.preview_text || null,
+      show_on_public: menu.show_on_public !== false,
     };
     const res = menu.id ? await supabase.from("menus").update(payload).eq("id", menu.id) : await supabase.from("menus").insert(payload);
     if (res.error) toast.error(res.error.message); else { toast.success("Menu enregistré"); load(); }

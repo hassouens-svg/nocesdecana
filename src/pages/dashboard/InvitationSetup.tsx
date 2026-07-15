@@ -94,6 +94,17 @@ export default function InvitationSetup() {
       reception_gps: wedding.reception_gps || "",
       reception_parking: wedding.reception_parking || "",
       reception_message: wedding.reception_message || "",
+      // Traditional African
+      is_traditional_african: wedding.is_traditional_african ?? false,
+      curtain_enabled: wedding.curtain_enabled ?? false,
+      curtain_style: wedding.curtain_style || "wax",
+      african_dot_text: wedding.african_dot_text || "",
+      african_families_text: wedding.african_families_text || "",
+      african_dresscode_text: wedding.african_dresscode_text || "",
+      african_pagne_image_url: wedding.african_pagne_image_url || "",
+      african_program_text: wedding.african_program_text || "",
+      african_ambiance_images: Array.isArray(wedding.african_ambiance_images) ? wedding.african_ambiance_images : [],
+      theme_color_query: wedding.theme_color_query || "",
     });
     setMode(wedding.customization_completed ? "panel" : "wizard");
     setStepIdx(Math.min(wedding.customization_step || 0, STEPS.length - 1));

@@ -880,3 +880,23 @@ function Section({ title, children }: any) {
 function Field({ label, children }: any) {
   return <div className="mb-3"><label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">{label}</label>{children}</div>;
 }
+
+function ProposalArea({ value, onChange, proposals, rows = 3 }: { value: string; onChange: (v: string) => void; proposals: string[]; rows?: number }) {
+  return (
+    <div>
+      <details className="text-xs mb-2">
+        <summary className="cursor-pointer text-gold-dark hover:underline">Voir des propositions de texte</summary>
+        <div className="mt-2 space-y-2 p-3 bg-secondary/30 border border-border">
+          {proposals.map((p, i) => (
+            <button key={i} type="button" onClick={() => onChange(p)}
+              className="block w-full text-left text-xs p-2 bg-card border border-border hover:border-gold-dark whitespace-pre-line">
+              {p}
+            </button>
+          ))}
+        </div>
+      </details>
+      <textarea rows={rows} value={value || ""} onChange={e => onChange(e.target.value)}
+        className="w-full bg-card border border-border py-2 px-3" />
+    </div>
+  );
+}

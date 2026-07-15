@@ -5,9 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { TEMPLATES, FONT_PAIRS, PALETTES_BY_TEMPLATE } from "@/lib/templates";
 import { TemplateCard } from "@/components/dashboard/TemplateCard";
 import { ImageUploadField } from "@/components/dashboard/ImageUploadField";
-import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw, MapPin, Upload, Share2, Mic, Square } from "lucide-react";
+import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw, MapPin, Upload, Share2, Mic, Square, Globe2, Shirt as ShirtIcon, Search } from "lucide-react";
 import { toast } from "sonner";
-import { extractPaletteFromImage, nameFromHex } from "@/lib/colorNames";
+import { extractPaletteFromImage, nameFromHex, hexFromName } from "@/lib/colorNames";
+import { DOT_PROPOSALS, FAMILIES_PROPOSALS, PROGRAM_PROPOSALS, DRESSCODE_PROPOSALS } from "@/lib/textProposals";
 
 const SECTIONS = [
   { key: "story", label: "Notre histoire" },
@@ -159,6 +160,16 @@ export default function MyPage() {
       photo_shape: f.photo_shape || 'square',
       program_style: f.program_style || 'timeline',
       section_images: f.section_images || {},
+      is_traditional_african: !!f.is_traditional_african,
+      curtain_enabled: !!f.curtain_enabled,
+      curtain_style: f.curtain_style || 'wax',
+      african_dot_text: f.african_dot_text || null,
+      african_families_text: f.african_families_text || null,
+      african_dresscode_text: f.african_dresscode_text || null,
+      african_pagne_image_url: f.african_pagne_image_url || null,
+      african_program_text: f.african_program_text || null,
+      african_ambiance_images: f.african_ambiance_images || [],
+      theme_color_query: f.theme_color_query || null,
     }).eq("id", wedding.id);
     if (error) toast.error(error.message); else { toast.success("Page enregistrée"); refresh(); }
   };
@@ -197,10 +208,38 @@ export default function MyPage() {
         <button onClick={save} className="ml-auto px-6 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2 uppercase tracking-widest"><Save className="w-4 h-4" /> Enregistrer</button>
       </div>
 
+      {/* Mode switch : Standard vs Traditionnel africain */}
+      <div className="mb-6 border border-border bg-card p-3 flex flex-wrap items-center gap-3">
+        <Globe2 className="w-4 h-4 text-gold-dark" />
+        <span className="text-xs uppercase tracking-widest text-foreground/60">Style de la page</span>
+        <div className="inline-flex border border-border overflow-hidden">
+          <button
+            onClick={async () => {
+              setF({ ...f, is_traditional_african: false });
+              await supabase.from("weddings").update({ is_traditional_african: false }).eq("id", wedding.id);
+              setPreviewKey(k => k + 1);
+            }}
+            className={`px-4 py-1.5 text-xs uppercase tracking-widest ${!f.is_traditional_african ? "bg-gold-dark text-ivory" : "bg-transparent text-foreground/60"}`}
+          >Standard</button>
+          <button
+            onClick={async () => {
+              setF({ ...f, is_traditional_african: true });
+              await supabase.from("weddings").update({ is_traditional_african: true }).eq("id", wedding.id);
+              setPreviewKey(k => k + 1);
+              setTab("african");
+            }}
+            className={`px-4 py-1.5 text-xs uppercase tracking-widest ${f.is_traditional_african ? "bg-gold-dark text-ivory" : "bg-transparent text-foreground/60"}`}
+          >Traditionnel africain</button>
+        </div>
+        {f.is_traditional_african && (
+          <span className="text-[11px] text-foreground/60">Un nouvel onglet <strong>Traditionnel</strong> est disponible ci-dessous (Dot, Familles, Pagne, Programme, Ambiance).</span>
+        )}
+      </div>
+
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
         <div>
           <div className="flex flex-wrap gap-1 mb-4 border-b border-border">
-            {TABS.map(t => (
+            {[...TABS, ...(f.is_traditional_african ? [{ id: "african", label: "Traditionnel" }] : [])].map(t => (
               <button key={t.id} onClick={() => setTab(t.id)} className={`px-3 py-2 text-xs uppercase tracking-widest border-b-2 -mb-px ${tab === t.id ? "border-gold-dark text-foreground" : "border-transparent text-foreground/50 hover:text-foreground"}`}>{t.label}</button>
             ))}
           </div>
@@ -697,7 +736,110 @@ export default function MyPage() {
               <div className="text-xs text-foreground/50 -mt-2">Le réglage « Enveloppe d'accueil » est dans l'onglet Design.</div>
             </div>
           )}
+
+          {tab === "african" && f.is_traditional_african && (
+            <div className="space-y-5">
+              <Section title="Rideau d'ouverture (pagne)">
+                <label className="flex items-center gap-2 text-sm mb-3">
+                  <input type="checkbox" checked={!!f.curtain_enabled} onChange={e => setF({ ...f, curtain_enabled: e.target.checked })} />
+                  Activer le rideau d'ouverture (motif traditionnel)
+                </label>
+                {f.curtain_enabled && (
+                  <div className="flex gap-2 flex-wrap">
+                    {["wax", "kente", "silk"].map(s => (
+                      <button key={s} onClick={() => setF({ ...f, curtain_style: s })}
+                        className={`px-4 py-2 border text-xs uppercase tracking-widest ${f.curtain_style === s ? "border-gold-dark bg-gold-dark/10" : "border-border"}`}>
+                        {s === "wax" ? "Pagne wax" : s === "kente" ? "Kente" : "Soie"}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </Section>
+
+              <Section title="Couleur du thème (par nom)">
+                <p className="text-xs text-foreground/60 mb-3">Tapez un nom de couleur en français (ex: "orange brûlé", "bleu majorelle", "vert émeraude").</p>
+                <div className="flex gap-2">
+                  <input
+                    value={f.theme_color_query || ""}
+                    onChange={e => setF({ ...f, theme_color_query: e.target.value })}
+                    className="input" placeholder="orange brûlé"
+                  />
+                  <button
+                    onClick={() => {
+                      const hit = hexFromName(f.theme_color_query || "");
+                      if (!hit) { toast.error("Couleur non reconnue"); return; }
+                      setF({ ...f, primary_color: hit.hex, theme_color_query: hit.name });
+                      toast.success(`Couleur appliquée : ${hit.name}`);
+                    }}
+                    className="px-3 py-2 border border-gold-dark text-gold-dark text-xs uppercase tracking-widest flex items-center gap-1"
+                  ><Search className="w-3 h-3" /> Trouver</button>
+                </div>
+              </Section>
+
+              <Section title="La Dot / cérémonie coutumière">
+                <ProposalArea value={f.african_dot_text} onChange={v => setF({ ...f, african_dot_text: v })} proposals={DOT_PROPOSALS} rows={4} />
+              </Section>
+
+              <Section title="Nos deux familles">
+                <ProposalArea value={f.african_families_text} onChange={v => setF({ ...f, african_families_text: v })} proposals={FAMILIES_PROPOSALS} rows={4} />
+              </Section>
+
+              <Section title="Code vestimentaire / pagne">
+                <ProposalArea value={f.african_dresscode_text} onChange={v => setF({ ...f, african_dresscode_text: v })} proposals={DRESSCODE_PROPOSALS} rows={3} />
+                <div className="flex items-center gap-3 mt-3">
+                  {f.african_pagne_image_url && <img src={f.african_pagne_image_url} className="w-20 h-20 object-cover rounded" alt="" />}
+                  <label className="px-3 py-2 border border-border cursor-pointer text-xs uppercase tracking-widest hover:border-gold-dark flex items-center gap-2">
+                    <ShirtIcon className="w-3 h-3" /> {f.african_pagne_image_url ? "Changer" : "Photo du pagne officiel"}
+                    <input type="file" accept="image/*" className="hidden" onChange={async e => {
+                      const file = e.target.files?.[0]; if (!file) return;
+                      const path = `${wedding.id}/african-${Date.now()}-${file.name}`;
+                      const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true });
+                      if (error) { toast.error(error.message); return; }
+                      const url = supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl;
+                      setF({ ...f, african_pagne_image_url: url });
+                    }} />
+                  </label>
+                </div>
+              </Section>
+
+              <Section title="Programme cérémoniel détaillé">
+                <ProposalArea value={f.african_program_text} onChange={v => setF({ ...f, african_program_text: v })} proposals={PROGRAM_PROPOSALS} rows={6} />
+              </Section>
+
+              <Section title="Images d'ambiance (dot, tenues, décor…)">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {(f.african_ambiance_images || []).map((url: string, idx: number) => (
+                    <div key={idx} className="relative group aspect-square">
+                      <img src={url} className="w-full h-full object-cover" alt="" />
+                      <button
+                        onClick={() => setF({ ...f, african_ambiance_images: f.african_ambiance_images.filter((_: any, i: number) => i !== idx) })}
+                        className="absolute top-1 right-1 p-1 bg-black/60 text-white opacity-0 group-hover:opacity-100">
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                  <label className="aspect-square border-2 border-dashed border-border hover:border-gold-dark flex items-center justify-center cursor-pointer">
+                    <Plus className="w-6 h-6 text-foreground/40" />
+                    <input type="file" accept="image/*" multiple className="hidden" onChange={async e => {
+                      const files = Array.from(e.target.files || []);
+                      const urls: string[] = [];
+                      for (const file of files) {
+                        const path = `${wedding.id}/african-amb-${Date.now()}-${file.name}`;
+                        const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true });
+                        if (error) { toast.error(error.message); continue; }
+                        urls.push(supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl);
+                      }
+                      if (urls.length) setF({ ...f, african_ambiance_images: [...(f.african_ambiance_images || []), ...urls] });
+                    }} />
+                  </label>
+                </div>
+              </Section>
+
+              <p className="text-xs text-foreground/50">N'oubliez pas de cliquer sur <strong>Enregistrer</strong> en haut pour publier les changements.</p>
+            </div>
+          )}
         </div>
+
 
         {/* PREVIEW */}
         <div className="lg:sticky lg:top-24 lg:self-start">
@@ -737,4 +879,24 @@ function Section({ title, children }: any) {
 }
 function Field({ label, children }: any) {
   return <div className="mb-3"><label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">{label}</label>{children}</div>;
+}
+
+function ProposalArea({ value, onChange, proposals, rows = 3 }: { value: string; onChange: (v: string) => void; proposals: string[]; rows?: number }) {
+  return (
+    <div>
+      <details className="text-xs mb-2">
+        <summary className="cursor-pointer text-gold-dark hover:underline">Voir des propositions de texte</summary>
+        <div className="mt-2 space-y-2 p-3 bg-secondary/30 border border-border">
+          {proposals.map((p, i) => (
+            <button key={i} type="button" onClick={() => onChange(p)}
+              className="block w-full text-left text-xs p-2 bg-card border border-border hover:border-gold-dark whitespace-pre-line">
+              {p}
+            </button>
+          ))}
+        </div>
+      </details>
+      <textarea rows={rows} value={value || ""} onChange={e => onChange(e.target.value)}
+        className="w-full bg-card border border-border py-2 px-3" />
+    </div>
+  );
 }

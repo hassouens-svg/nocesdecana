@@ -5,9 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { TEMPLATES, FONT_PAIRS, PALETTES_BY_TEMPLATE } from "@/lib/templates";
 import { TemplateCard } from "@/components/dashboard/TemplateCard";
 import { ImageUploadField } from "@/components/dashboard/ImageUploadField";
-import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw, MapPin, Upload, Share2, Mic, Square } from "lucide-react";
+import { Copy, Save, ExternalLink, Plus, Trash2, Image as ImageIcon, Mail, RefreshCw, MapPin, Upload, Share2, Mic, Square, Globe2, Shirt as ShirtIcon, Search } from "lucide-react";
 import { toast } from "sonner";
-import { extractPaletteFromImage, nameFromHex } from "@/lib/colorNames";
+import { extractPaletteFromImage, nameFromHex, hexFromName } from "@/lib/colorNames";
+import { DOT_PROPOSALS, FAMILIES_PROPOSALS, PROGRAM_PROPOSALS, DRESSCODE_PROPOSALS } from "@/lib/textProposals";
 
 const SECTIONS = [
   { key: "story", label: "Notre histoire" },

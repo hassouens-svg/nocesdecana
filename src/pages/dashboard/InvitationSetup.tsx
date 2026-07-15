@@ -479,6 +479,69 @@ export default function InvitationSetup() {
     </div>
   );
 
+  const StepAfrican = (
+    <div className="space-y-5">
+      <label className="flex items-center gap-3 cursor-pointer p-3 border border-gold-dark/30 bg-gold-dark/5 rounded">
+        <input type="checkbox" checked={state.is_traditional_african} onChange={e => set({ is_traditional_african: e.target.checked })} />
+        <div>
+          <div className="text-sm font-medium">Activer le mode mariage traditionnel africain</div>
+          <div className="text-xs text-foreground/60">Ajoute les sections Dot, Familles, Pagne, Programme et Ambiance sur votre page publique.</div>
+        </div>
+      </label>
+
+      {state.is_traditional_african && (
+        <div className="space-y-5">
+          <ProposalTextarea label="La Dot / cérémonie coutumière" value={state.african_dot_text} onChange={v => set({ african_dot_text: v })} proposals={DOT_PROPOSALS} rows={4} />
+          <ProposalTextarea label="Nos deux familles" value={state.african_families_text} onChange={v => set({ african_families_text: v })} proposals={FAMILIES_PROPOSALS} rows={4} />
+          <ProposalTextarea label="Code vestimentaire / pagne" value={state.african_dresscode_text} onChange={v => set({ african_dresscode_text: v })} proposals={DRESSCODE_PROPOSALS} rows={3} />
+          <div className="flex items-center gap-3">
+            {state.african_pagne_image_url && <img src={state.african_pagne_image_url} className="w-20 h-20 object-cover rounded" alt="" />}
+            <label className="px-3 py-2 border border-border cursor-pointer text-xs uppercase tracking-widest hover:border-gold-dark flex items-center gap-2">
+              <ShirtIcon className="w-3 h-3" /> Photo du pagne officiel
+              <input type="file" accept="image/*" className="hidden" onChange={async e => {
+                const f = e.target.files?.[0]; if (!f) return;
+                const url = await uploadImage(f, "couple-photos", "african");
+                if (url) set({ african_pagne_image_url: url });
+              }} />
+            </label>
+          </div>
+          <ProposalTextarea label="Programme cérémoniel détaillé" value={state.african_program_text} onChange={v => set({ african_program_text: v })} proposals={PROGRAM_PROPOSALS} rows={6} />
+
+          <div className="space-y-2">
+            <label className="text-xs uppercase tracking-widest text-foreground/60">Images d'ambiance (mariage traditionnel)</label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              {(state.african_ambiance_images || []).map((url: string, idx: number) => (
+                <div key={idx} className="relative group aspect-square">
+                  <img src={url} className="w-full h-full object-cover" alt="" />
+                  <button onClick={() => set({ african_ambiance_images: state.african_ambiance_images.filter((_: any, i: number) => i !== idx) })}
+                    className="absolute top-1 right-1 p-1 bg-black/60 text-white opacity-0 group-hover:opacity-100">
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+              <label className="aspect-square border-2 border-dashed border-border hover:border-gold-dark flex items-center justify-center cursor-pointer">
+                <Plus className="w-6 h-6 text-foreground/40" />
+                <input type="file" accept="image/*" multiple className="hidden" onChange={async e => {
+                  const files = Array.from(e.target.files || []);
+                  const urls: string[] = [];
+                  for (const f of files) {
+                    const url = await uploadImage(f, "couple-photos", "african-ambiance");
+                    if (url) urls.push(url);
+                  }
+                  if (urls.length) set({ african_ambiance_images: [...(state.african_ambiance_images || []), ...urls] });
+                }} />
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!state.is_traditional_african && (
+        <p className="text-sm text-foreground/60">Le site reste en configuration classique — activez le mode ci-dessus pour ajouter les sections traditionnelles.</p>
+      )}
+    </div>
+  );
+
   const stepContent = (() => {
     switch (STEPS[stepIdx].id) {
       case "envelope": return StepEnvelope;
@@ -487,6 +550,7 @@ export default function InvitationSetup() {
       case "story":    return StepStory;
       case "mairie":   return StepMairie;
       case "venues":   return StepVenues;
+      case "african":  return StepAfrican;
     }
   })();
 

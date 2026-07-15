@@ -1234,6 +1234,10 @@ export function PublicTemplate(props: TplProps) {
 
       <MoodboardSection weddingId={wedding.id} accent={accentReal} headingFont={headingFont} dark={dark} />
 
+      {wedding.is_traditional_african && (
+        <AfricanSections wedding={wedding} accent={accentReal} primary={primary} headingFont={headingFont} dark={dark} />
+      )}
+
       <GiftsCTASection wedding={wedding} accent={accentReal} primary={primary} headingFont={headingFont} dark={dark} />
 
 

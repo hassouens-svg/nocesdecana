@@ -6,6 +6,7 @@ import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { PublicTemplate } from "@/components/public/PublicTemplates";
 import { PublicEffects } from "@/components/public/PublicEffects";
+import { AfricanCurtain } from "@/components/public/AfricanCurtain";
 import { getTemplate } from "@/lib/templates";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import logoNDC from "@/assets/logo-noces-de-cana.png";
@@ -307,6 +308,13 @@ export default function WeddingPage() {
 
   return (
     <>
+      {wedding.curtain_enabled && (
+        <AfricanCurtain
+          primary={wedding.primary_color || "#B8553A"}
+          accent={wedding.accent_color || "#D97706"}
+          style={wedding.curtain_style || "wax"}
+        />
+      )}
       {wedding.music_enabled && wedding.music_url && (
         <MusicPlayer url={wedding.music_url} autoplay={wedding.music_autoplay ?? true} loop={wedding.music_loop ?? true} title={wedding.music_title} />
       )}

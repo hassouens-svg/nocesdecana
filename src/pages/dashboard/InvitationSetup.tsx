@@ -240,6 +240,27 @@ export default function InvitationSetup() {
           placeholder="Un mot intime que vos invités liront en ouvrant l'enveloppe…"
           className="w-full bg-card border border-border py-2 px-3 mt-1" />
       </div>
+
+      <div className="p-4 border border-border bg-secondary/20 space-y-3">
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input type="checkbox" checked={state.curtain_enabled} onChange={e => set({ curtain_enabled: e.target.checked })} />
+          <span className="text-sm font-medium">Rideau d'ouverture (s'écarte à l'arrivée)</span>
+        </label>
+        {state.curtain_enabled && (
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { id: "wax", label: "Pagne wax" },
+              { id: "kente", label: "Kente" },
+              { id: "silk", label: "Soie unie" },
+            ].map(o => (
+              <button key={o.id} type="button" onClick={() => set({ curtain_style: o.id })}
+                className={`p-2 text-xs border-2 ${state.curtain_style === o.id ? "border-gold-dark" : "border-border"}`}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 

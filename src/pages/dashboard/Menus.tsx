@@ -74,6 +74,20 @@ export default function Menus() {
         ))}
       </div>
 
+      <div className="bg-card border border-border p-5 mb-6 flex items-start gap-3">
+        <input
+          id="show_on_public"
+          type="checkbox"
+          checked={menu.show_on_public !== false}
+          onChange={e => setMenu({ ...menu, show_on_public: e.target.checked })}
+          className="mt-1 w-4 h-4 accent-gold-dark"
+        />
+        <label htmlFor="show_on_public" className="text-sm cursor-pointer">
+          <span className="font-medium">Afficher ce menu sur la page publique d'invitation</span>
+          <div className="text-xs text-foreground/60 mt-1">Décochez pour garder ce menu privé (visible uniquement dans votre tableau de bord).</div>
+        </label>
+      </div>
+
       <div className="bg-card border border-border p-5 mb-6">
         <h3 className="display text-lg mb-3">Mode d'affichage</h3>
         <div className="grid md:grid-cols-2 gap-3">

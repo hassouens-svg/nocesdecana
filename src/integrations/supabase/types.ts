@@ -671,6 +671,7 @@ export type Database = {
           mains: Json | null
           moment: string
           preview_text: string | null
+          show_on_public: boolean
           starters: Json | null
           wedding_id: string
         }
@@ -684,6 +685,7 @@ export type Database = {
           mains?: Json | null
           moment: string
           preview_text?: string | null
+          show_on_public?: boolean
           starters?: Json | null
           wedding_id: string
         }
@@ -697,6 +699,7 @@ export type Database = {
           mains?: Json | null
           moment?: string
           preview_text?: string | null
+          show_on_public?: boolean
           starters?: Json | null
           wedding_id?: string
         }

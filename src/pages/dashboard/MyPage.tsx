@@ -736,7 +736,110 @@ export default function MyPage() {
               <div className="text-xs text-foreground/50 -mt-2">Le réglage « Enveloppe d'accueil » est dans l'onglet Design.</div>
             </div>
           )}
+
+          {tab === "african" && f.is_traditional_african && (
+            <div className="space-y-5">
+              <Section title="Rideau d'ouverture (pagne)">
+                <label className="flex items-center gap-2 text-sm mb-3">
+                  <input type="checkbox" checked={!!f.curtain_enabled} onChange={e => setF({ ...f, curtain_enabled: e.target.checked })} />
+                  Activer le rideau d'ouverture (motif traditionnel)
+                </label>
+                {f.curtain_enabled && (
+                  <div className="flex gap-2 flex-wrap">
+                    {["wax", "kente", "silk"].map(s => (
+                      <button key={s} onClick={() => setF({ ...f, curtain_style: s })}
+                        className={`px-4 py-2 border text-xs uppercase tracking-widest ${f.curtain_style === s ? "border-gold-dark bg-gold-dark/10" : "border-border"}`}>
+                        {s === "wax" ? "Pagne wax" : s === "kente" ? "Kente" : "Soie"}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </Section>
+
+              <Section title="Couleur du thème (par nom)">
+                <p className="text-xs text-foreground/60 mb-3">Tapez un nom de couleur en français (ex: "orange brûlé", "bleu majorelle", "vert émeraude").</p>
+                <div className="flex gap-2">
+                  <input
+                    value={f.theme_color_query || ""}
+                    onChange={e => setF({ ...f, theme_color_query: e.target.value })}
+                    className="input" placeholder="orange brûlé"
+                  />
+                  <button
+                    onClick={() => {
+                      const hit = hexFromName(f.theme_color_query || "");
+                      if (!hit) { toast.error("Couleur non reconnue"); return; }
+                      setF({ ...f, primary_color: hit.hex, theme_color_query: hit.name });
+                      toast.success(`Couleur appliquée : ${hit.name}`);
+                    }}
+                    className="px-3 py-2 border border-gold-dark text-gold-dark text-xs uppercase tracking-widest flex items-center gap-1"
+                  ><Search className="w-3 h-3" /> Trouver</button>
+                </div>
+              </Section>
+
+              <Section title="La Dot / cérémonie coutumière">
+                <ProposalArea value={f.african_dot_text} onChange={v => setF({ ...f, african_dot_text: v })} proposals={DOT_PROPOSALS} rows={4} />
+              </Section>
+
+              <Section title="Nos deux familles">
+                <ProposalArea value={f.african_families_text} onChange={v => setF({ ...f, african_families_text: v })} proposals={FAMILIES_PROPOSALS} rows={4} />
+              </Section>
+
+              <Section title="Code vestimentaire / pagne">
+                <ProposalArea value={f.african_dresscode_text} onChange={v => setF({ ...f, african_dresscode_text: v })} proposals={DRESSCODE_PROPOSALS} rows={3} />
+                <div className="flex items-center gap-3 mt-3">
+                  {f.african_pagne_image_url && <img src={f.african_pagne_image_url} className="w-20 h-20 object-cover rounded" alt="" />}
+                  <label className="px-3 py-2 border border-border cursor-pointer text-xs uppercase tracking-widest hover:border-gold-dark flex items-center gap-2">
+                    <ShirtIcon className="w-3 h-3" /> {f.african_pagne_image_url ? "Changer" : "Photo du pagne officiel"}
+                    <input type="file" accept="image/*" className="hidden" onChange={async e => {
+                      const file = e.target.files?.[0]; if (!file) return;
+                      const path = `${wedding.id}/african-${Date.now()}-${file.name}`;
+                      const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true });
+                      if (error) { toast.error(error.message); return; }
+                      const url = supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl;
+                      setF({ ...f, african_pagne_image_url: url });
+                    }} />
+                  </label>
+                </div>
+              </Section>
+
+              <Section title="Programme cérémoniel détaillé">
+                <ProposalArea value={f.african_program_text} onChange={v => setF({ ...f, african_program_text: v })} proposals={PROGRAM_PROPOSALS} rows={6} />
+              </Section>
+
+              <Section title="Images d'ambiance (dot, tenues, décor…)">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {(f.african_ambiance_images || []).map((url: string, idx: number) => (
+                    <div key={idx} className="relative group aspect-square">
+                      <img src={url} className="w-full h-full object-cover" alt="" />
+                      <button
+                        onClick={() => setF({ ...f, african_ambiance_images: f.african_ambiance_images.filter((_: any, i: number) => i !== idx) })}
+                        className="absolute top-1 right-1 p-1 bg-black/60 text-white opacity-0 group-hover:opacity-100">
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                  <label className="aspect-square border-2 border-dashed border-border hover:border-gold-dark flex items-center justify-center cursor-pointer">
+                    <Plus className="w-6 h-6 text-foreground/40" />
+                    <input type="file" accept="image/*" multiple className="hidden" onChange={async e => {
+                      const files = Array.from(e.target.files || []);
+                      const urls: string[] = [];
+                      for (const file of files) {
+                        const path = `${wedding.id}/african-amb-${Date.now()}-${file.name}`;
+                        const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true });
+                        if (error) { toast.error(error.message); continue; }
+                        urls.push(supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl);
+                      }
+                      if (urls.length) setF({ ...f, african_ambiance_images: [...(f.african_ambiance_images || []), ...urls] });
+                    }} />
+                  </label>
+                </div>
+              </Section>
+
+              <p className="text-xs text-foreground/50">N'oubliez pas de cliquer sur <strong>Enregistrer</strong> en haut pour publier les changements.</p>
+            </div>
+          )}
         </div>
+
 
         {/* PREVIEW */}
         <div className="lg:sticky lg:top-24 lg:self-start">

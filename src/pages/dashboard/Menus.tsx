@@ -27,7 +27,7 @@ export default function Menus() {
   const load = async () => {
     if (!wedding) return;
     const { data } = await supabase.from("menus").select("*").eq("wedding_id", wedding.id).eq("moment", moment).maybeSingle();
-    setMenu(data || { wedding_id: wedding.id, moment, starters: [], mains: [], desserts: [], dietary_options: [], display_only: false, cuisine_styles: [], preview_text: "" });
+    setMenu(data || { wedding_id: wedding.id, moment, starters: [], mains: [], desserts: [], dietary_options: [], display_only: false, cuisine_styles: [], preview_text: "", show_on_public: true });
     const { data: g } = await supabase.from("guests").select("starter_choice, main_choice, dessert_choice, dietary").eq("wedding_id", wedding.id).eq("rsvp_status", "yes");
     const counts: any = { starters: {}, mains: {}, desserts: {}, dietary: {} };
     (g || []).forEach((x: any) => {

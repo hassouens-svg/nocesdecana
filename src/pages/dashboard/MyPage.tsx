@@ -160,6 +160,16 @@ export default function MyPage() {
       photo_shape: f.photo_shape || 'square',
       program_style: f.program_style || 'timeline',
       section_images: f.section_images || {},
+      is_traditional_african: !!f.is_traditional_african,
+      curtain_enabled: !!f.curtain_enabled,
+      curtain_style: f.curtain_style || 'wax',
+      african_dot_text: f.african_dot_text || null,
+      african_families_text: f.african_families_text || null,
+      african_dresscode_text: f.african_dresscode_text || null,
+      african_pagne_image_url: f.african_pagne_image_url || null,
+      african_program_text: f.african_program_text || null,
+      african_ambiance_images: f.african_ambiance_images || [],
+      theme_color_query: f.theme_color_query || null,
     }).eq("id", wedding.id);
     if (error) toast.error(error.message); else { toast.success("Page enregistrée"); refresh(); }
   };

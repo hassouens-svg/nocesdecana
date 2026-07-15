@@ -267,6 +267,37 @@ export default function InvitationSetup() {
   const StepColors = (
     <div className="space-y-5">
       <p className="text-sm text-foreground/70">Choisissez les couleurs principales de votre page d'invitation publique. Vous pouvez glisser le sélecteur ou taper un code hex.</p>
+
+      <div className="p-4 border border-gold-dark/30 bg-gold-dark/5 rounded space-y-2">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Wand2 className="w-4 h-4 text-gold-dark" /> Trouver une couleur par son nom
+        </div>
+        <p className="text-xs text-foreground/60">Ex. « orange brûlé », « vert émeraude », « bleu majorelle », « safran », « rouille »…</p>
+        <form
+          onSubmit={e => {
+            e.preventDefault();
+            const found = hexFromName(colorQuery);
+            if (!found) { setColorQueryResult(null); toast.error("Couleur inconnue — essayez un autre mot"); return; }
+            setColorQueryResult(found.hex);
+            set({ accent_color: found.hex, theme_color_query: colorQuery });
+            toast.success(`${found.name} appliqué`);
+          }}
+          className="flex gap-2"
+        >
+          <input
+            type="text" value={colorQuery} onChange={e => setColorQuery(e.target.value)}
+            placeholder="Nom de couleur en français…"
+            className="flex-1 bg-card border border-border py-2 px-3 text-sm"
+          />
+          <button type="submit" className="px-4 py-2 bg-soft-black text-ivory text-xs uppercase tracking-widest flex items-center gap-2">
+            <Search className="w-3 h-3" /> Trouver
+          </button>
+          {colorQueryResult && (
+            <div className="w-10 h-10 border border-border" style={{ backgroundColor: colorQueryResult }} title={colorQueryResult} />
+          )}
+        </form>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <ColorField label="Couleur principale" value={state.accent_color} onChange={v => set({ accent_color: v })} />
         <ColorField label="Fond" value={state.background_color} onChange={v => set({ background_color: v })} />

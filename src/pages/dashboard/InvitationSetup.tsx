@@ -7,9 +7,12 @@ import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
   ChevronLeft, ChevronRight, Check, Music, Mail, ImageIcon, BookOpen,
-  Building2, MapPin, Palette, Sparkles, Upload, Play, Pause, Trash2, Plus, Loader2
+  Building2, MapPin, Palette, Sparkles, Upload, Play, Pause, Trash2, Plus, Loader2,
+  Search, Wand2, Globe2, Shirt as ShirtIcon
 } from "lucide-react";
 import logoNDC from "@/assets/logo-noces-de-cana.png";
+import { hexFromName } from "@/lib/colorNames";
+import { STORY_PROPOSALS, DOT_PROPOSALS, FAMILIES_PROPOSALS, PROGRAM_PROPOSALS, DRESSCODE_PROPOSALS } from "@/lib/textProposals";
 
 /* ---------------- Envelope style presets ---------------- */
 const ENVELOPE_PRESETS = [
@@ -38,6 +41,7 @@ const STEPS = [
   { id: "story",    title: "Notre histoire",        icon: BookOpen },
   { id: "mairie",   title: "Mairie",                icon: Building2 },
   { id: "venues",   title: "Lieux détaillés",       icon: MapPin },
+  { id: "african",  title: "Mariage traditionnel",  icon: Globe2 },
 ];
 
 export default function InvitationSetup() {
@@ -48,6 +52,8 @@ export default function InvitationSetup() {
   const [state, setState] = useState<any>(null);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
+  const [colorQuery, setColorQuery] = useState("");
+  const [colorQueryResult, setColorQueryResult] = useState<string | null>(null);
 
   useEffect(() => {
     if (!wedding) return;
@@ -88,6 +94,17 @@ export default function InvitationSetup() {
       reception_gps: wedding.reception_gps || "",
       reception_parking: wedding.reception_parking || "",
       reception_message: wedding.reception_message || "",
+      // Traditional African
+      is_traditional_african: wedding.is_traditional_african ?? false,
+      curtain_enabled: wedding.curtain_enabled ?? false,
+      curtain_style: wedding.curtain_style || "wax",
+      african_dot_text: wedding.african_dot_text || "",
+      african_families_text: wedding.african_families_text || "",
+      african_dresscode_text: wedding.african_dresscode_text || "",
+      african_pagne_image_url: wedding.african_pagne_image_url || "",
+      african_program_text: wedding.african_program_text || "",
+      african_ambiance_images: Array.isArray(wedding.african_ambiance_images) ? wedding.african_ambiance_images : [],
+      theme_color_query: wedding.theme_color_query || "",
     });
     setMode(wedding.customization_completed ? "panel" : "wizard");
     setStepIdx(Math.min(wedding.customization_step || 0, STEPS.length - 1));
@@ -223,12 +240,64 @@ export default function InvitationSetup() {
           placeholder="Un mot intime que vos invités liront en ouvrant l'enveloppe…"
           className="w-full bg-card border border-border py-2 px-3 mt-1" />
       </div>
+
+      <div className="p-4 border border-border bg-secondary/20 space-y-3">
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input type="checkbox" checked={state.curtain_enabled} onChange={e => set({ curtain_enabled: e.target.checked })} />
+          <span className="text-sm font-medium">Rideau d'ouverture (s'écarte à l'arrivée)</span>
+        </label>
+        {state.curtain_enabled && (
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { id: "wax", label: "Pagne wax" },
+              { id: "kente", label: "Kente" },
+              { id: "silk", label: "Soie unie" },
+            ].map(o => (
+              <button key={o.id} type="button" onClick={() => set({ curtain_style: o.id })}
+                className={`p-2 text-xs border-2 ${state.curtain_style === o.id ? "border-gold-dark" : "border-border"}`}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 
   const StepColors = (
     <div className="space-y-5">
       <p className="text-sm text-foreground/70">Choisissez les couleurs principales de votre page d'invitation publique. Vous pouvez glisser le sélecteur ou taper un code hex.</p>
+
+      <div className="p-4 border border-gold-dark/30 bg-gold-dark/5 rounded space-y-2">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Wand2 className="w-4 h-4 text-gold-dark" /> Trouver une couleur par son nom
+        </div>
+        <p className="text-xs text-foreground/60">Ex. « orange brûlé », « vert émeraude », « bleu majorelle », « safran », « rouille »…</p>
+        <form
+          onSubmit={e => {
+            e.preventDefault();
+            const found = hexFromName(colorQuery);
+            if (!found) { setColorQueryResult(null); toast.error("Couleur inconnue — essayez un autre mot"); return; }
+            setColorQueryResult(found.hex);
+            set({ accent_color: found.hex, theme_color_query: colorQuery });
+            toast.success(`${found.name} appliqué`);
+          }}
+          className="flex gap-2"
+        >
+          <input
+            type="text" value={colorQuery} onChange={e => setColorQuery(e.target.value)}
+            placeholder="Nom de couleur en français…"
+            className="flex-1 bg-card border border-border py-2 px-3 text-sm"
+          />
+          <button type="submit" className="px-4 py-2 bg-soft-black text-ivory text-xs uppercase tracking-widest flex items-center gap-2">
+            <Search className="w-3 h-3" /> Trouver
+          </button>
+          {colorQueryResult && (
+            <div className="w-10 h-10 border border-border" style={{ backgroundColor: colorQueryResult }} title={colorQueryResult} />
+          )}
+        </form>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <ColorField label="Couleur principale" value={state.accent_color} onChange={v => set({ accent_color: v })} />
         <ColorField label="Fond" value={state.background_color} onChange={v => set({ background_color: v })} />
@@ -410,6 +479,69 @@ export default function InvitationSetup() {
     </div>
   );
 
+  const StepAfrican = (
+    <div className="space-y-5">
+      <label className="flex items-center gap-3 cursor-pointer p-3 border border-gold-dark/30 bg-gold-dark/5 rounded">
+        <input type="checkbox" checked={state.is_traditional_african} onChange={e => set({ is_traditional_african: e.target.checked })} />
+        <div>
+          <div className="text-sm font-medium">Activer le mode mariage traditionnel africain</div>
+          <div className="text-xs text-foreground/60">Ajoute les sections Dot, Familles, Pagne, Programme et Ambiance sur votre page publique.</div>
+        </div>
+      </label>
+
+      {state.is_traditional_african && (
+        <div className="space-y-5">
+          <ProposalTextarea label="La Dot / cérémonie coutumière" value={state.african_dot_text} onChange={v => set({ african_dot_text: v })} proposals={DOT_PROPOSALS} rows={4} />
+          <ProposalTextarea label="Nos deux familles" value={state.african_families_text} onChange={v => set({ african_families_text: v })} proposals={FAMILIES_PROPOSALS} rows={4} />
+          <ProposalTextarea label="Code vestimentaire / pagne" value={state.african_dresscode_text} onChange={v => set({ african_dresscode_text: v })} proposals={DRESSCODE_PROPOSALS} rows={3} />
+          <div className="flex items-center gap-3">
+            {state.african_pagne_image_url && <img src={state.african_pagne_image_url} className="w-20 h-20 object-cover rounded" alt="" />}
+            <label className="px-3 py-2 border border-border cursor-pointer text-xs uppercase tracking-widest hover:border-gold-dark flex items-center gap-2">
+              <ShirtIcon className="w-3 h-3" /> Photo du pagne officiel
+              <input type="file" accept="image/*" className="hidden" onChange={async e => {
+                const f = e.target.files?.[0]; if (!f) return;
+                const url = await uploadImage(f, "couple-photos", "african");
+                if (url) set({ african_pagne_image_url: url });
+              }} />
+            </label>
+          </div>
+          <ProposalTextarea label="Programme cérémoniel détaillé" value={state.african_program_text} onChange={v => set({ african_program_text: v })} proposals={PROGRAM_PROPOSALS} rows={6} />
+
+          <div className="space-y-2">
+            <label className="text-xs uppercase tracking-widest text-foreground/60">Images d'ambiance (mariage traditionnel)</label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              {(state.african_ambiance_images || []).map((url: string, idx: number) => (
+                <div key={idx} className="relative group aspect-square">
+                  <img src={url} className="w-full h-full object-cover" alt="" />
+                  <button onClick={() => set({ african_ambiance_images: state.african_ambiance_images.filter((_: any, i: number) => i !== idx) })}
+                    className="absolute top-1 right-1 p-1 bg-black/60 text-white opacity-0 group-hover:opacity-100">
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+              <label className="aspect-square border-2 border-dashed border-border hover:border-gold-dark flex items-center justify-center cursor-pointer">
+                <Plus className="w-6 h-6 text-foreground/40" />
+                <input type="file" accept="image/*" multiple className="hidden" onChange={async e => {
+                  const files = Array.from(e.target.files || []);
+                  const urls: string[] = [];
+                  for (const f of files) {
+                    const url = await uploadImage(f, "couple-photos", "african-ambiance");
+                    if (url) urls.push(url);
+                  }
+                  if (urls.length) set({ african_ambiance_images: [...(state.african_ambiance_images || []), ...urls] });
+                }} />
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!state.is_traditional_african && (
+        <p className="text-sm text-foreground/60">Le site reste en configuration classique — activez le mode ci-dessus pour ajouter les sections traditionnelles.</p>
+      )}
+    </div>
+  );
+
   const stepContent = (() => {
     switch (STEPS[stepIdx].id) {
       case "envelope": return StepEnvelope;
@@ -418,6 +550,7 @@ export default function InvitationSetup() {
       case "story":    return StepStory;
       case "mairie":   return StepMairie;
       case "venues":   return StepVenues;
+      case "african":  return StepAfrican;
     }
   })();
 
@@ -573,6 +706,29 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
         <input type="color" value={value || "#000000"} onChange={e => onChange(e.target.value)} className="w-12 h-10 cursor-pointer border border-border bg-transparent" />
         <input type="text" value={value || ""} onChange={e => onChange(e.target.value)} className="flex-1 bg-card border border-border py-2 px-3 font-mono text-xs uppercase" />
       </div>
+    </div>
+  );
+}
+
+function ProposalTextarea({ label, value, onChange, proposals, rows = 3 }: { label: string; value: string; onChange: (v: string) => void; proposals: string[]; rows?: number }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1">
+        <label className="text-xs uppercase tracking-widest text-foreground/60">{label}</label>
+        <details className="text-xs">
+          <summary className="cursor-pointer text-gold-dark hover:underline">Voir des propositions</summary>
+          <div className="mt-2 space-y-2 p-3 bg-secondary/30 border border-border max-w-md">
+            {proposals.map((p, i) => (
+              <button key={i} type="button" onClick={() => onChange(p)}
+                className="block w-full text-left text-xs p-2 bg-card border border-border hover:border-gold-dark whitespace-pre-line">
+                {p}
+              </button>
+            ))}
+          </div>
+        </details>
+      </div>
+      <textarea rows={rows} value={value || ""} onChange={e => onChange(e.target.value)}
+        className="w-full bg-card border border-border py-2 px-3" />
     </div>
   );
 }

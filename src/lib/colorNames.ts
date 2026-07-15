@@ -1,12 +1,12 @@
 // Small French color-name lookup + palette extraction from an image.
 
-const NAMED_COLORS: { name: string; hex: string }[] = [
+const NAMED_COLORS: { name: string; hex: string; aliases?: string[] }[] = [
   { name: "Blanc", hex: "#ffffff" },
   { name: "Ivoire", hex: "#f5efe0" },
   { name: "Crème", hex: "#f2e8cf" },
   { name: "Beige", hex: "#e4d5b7" },
   { name: "Sable", hex: "#d9c69a" },
-  { name: "Or", hex: "#c9a96e" },
+  { name: "Or", hex: "#c9a96e", aliases: ["gold"] },
   { name: "Doré", hex: "#d4af37" },
   { name: "Champagne", hex: "#e6c9a8" },
   { name: "Nude", hex: "#e3bc9a" },
@@ -25,20 +25,28 @@ const NAMED_COLORS: { name: string; hex: string }[] = [
   { name: "Bleu ciel", hex: "#a8d0e6" },
   { name: "Bleu poudré", hex: "#9ab5c9" },
   { name: "Bleu roi", hex: "#1e3a8a" },
-  { name: "Bleu marine", hex: "#1a2a4f" },
+  { name: "Bleu marine", hex: "#1a2a4f", aliases: ["marine", "navy"] },
   { name: "Bleu nuit", hex: "#0f1a3a" },
   { name: "Bleu majorelle", hex: "#3c5b8f" },
+  { name: "Indigo", hex: "#3f3d8a" },
   { name: "Turquoise", hex: "#4bb5b0" },
   { name: "Vert d'eau", hex: "#b8d8be" },
   { name: "Sauge", hex: "#a3b18a" },
   { name: "Vert olive", hex: "#7d8c4a" },
   { name: "Vert prairie", hex: "#4a7c3a" },
-  { name: "Vert émeraude", hex: "#0f6b4a" },
+  { name: "Vert émeraude", hex: "#0f6b4a", aliases: ["émeraude", "emeraude"] },
   { name: "Vert sapin", hex: "#1a4c3a" },
   { name: "Vert forêt", hex: "#2a4a2a" },
   { name: "Jaune", hex: "#f2c14e" },
   { name: "Moutarde", hex: "#c9a227" },
+  { name: "Safran", hex: "#e8a83a" },
   { name: "Orange", hex: "#e8862a" },
+  { name: "Orange brûlé", hex: "#c8531c", aliases: ["orange brule", "brûlé"] },
+  { name: "Rouille", hex: "#a24818" },
+  { name: "Brique", hex: "#9c3d20" },
+  { name: "Cuivre", hex: "#b87333" },
+  { name: "Ocre", hex: "#c68b34" },
+  { name: "Terre de Sienne", hex: "#8b4513", aliases: ["sienne"] },
   { name: "Brun", hex: "#8b5a2b" },
   { name: "Chocolat", hex: "#4a2c1a" },
   { name: "Taupe", hex: "#8a7a6b" },
@@ -47,6 +55,46 @@ const NAMED_COLORS: { name: string; hex: string }[] = [
   { name: "Anthracite", hex: "#3a3a3a" },
   { name: "Noir", hex: "#111111" },
 ];
+
+/** Normalise pour comparaison (accents, casse, tirets, apostrophes). */
+function normalize(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/['\-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Trouve la meilleure couleur qui matche une saisie libre en français.
+ * Ex.: "orange brûlé", "vert emeraude", "bleu marine".
+ * Retourne { hex, name } ou null si aucun mot-clé reconnu.
+ */
+export function hexFromName(query: string): { hex: string; name: string } | null {
+  const q = normalize(query);
+  if (!q) return null;
+  const tokens = q.split(" ").filter(Boolean);
+
+  let best: { entry: (typeof NAMED_COLORS)[number]; score: number } | null = null;
+  for (const entry of NAMED_COLORS) {
+    const names = [entry.name, ...(entry.aliases || [])].map(normalize);
+    let score = 0;
+    for (const name of names) {
+      // match complet exact
+      if (name === q) { score = Math.max(score, 1000); continue; }
+      // toute la requête contenue dans le nom ou l'inverse
+      if (name.includes(q) || q.includes(name)) score = Math.max(score, 500 + name.length);
+      // chaque token de nom présent dans la requête
+      const nameTokens = name.split(" ");
+      const matched = nameTokens.filter(t => tokens.includes(t)).length;
+      if (matched > 0) score = Math.max(score, matched * 100 + nameTokens.length);
+    }
+    if (score > 0 && (!best || score > best.score)) best = { entry, score };
+  }
+  return best ? { hex: best.entry.hex, name: best.entry.name } : null;
+}
 
 function hexToRgb(h: string) {
   const s = h.replace("#", "");

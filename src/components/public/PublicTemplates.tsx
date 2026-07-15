@@ -9,6 +9,7 @@ import { getTemplate } from "@/lib/templates";
 import { PremiumStandalone } from "./PremiumStandalone";
 import { useImageBrightness } from "@/hooks/useImageBrightness";
 import { nameFromHex } from "@/lib/colorNames";
+import { AfricanSections } from "./AfricanSections";
 
 /**
  * One props shape, ten very different visual implementations.
@@ -1233,6 +1234,10 @@ export function PublicTemplate(props: TplProps) {
       )}
 
       <MoodboardSection weddingId={wedding.id} accent={accentReal} headingFont={headingFont} dark={dark} />
+
+      {wedding.is_traditional_african && (
+        <AfricanSections wedding={wedding} accent={accentReal} primary={primary} headingFont={headingFont} dark={dark} />
+      )}
 
       <GiftsCTASection wedding={wedding} accent={accentReal} primary={primary} headingFont={headingFont} dark={dark} />
 

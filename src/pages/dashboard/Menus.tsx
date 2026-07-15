@@ -27,7 +27,7 @@ export default function Menus() {
   const load = async () => {
     if (!wedding) return;
     const { data } = await supabase.from("menus").select("*").eq("wedding_id", wedding.id).eq("moment", moment).maybeSingle();
-    setMenu(data || { wedding_id: wedding.id, moment, starters: [], mains: [], desserts: [], dietary_options: [], display_only: false, cuisine_styles: [], preview_text: "" });
+    setMenu(data || { wedding_id: wedding.id, moment, starters: [], mains: [], desserts: [], dietary_options: [], display_only: false, cuisine_styles: [], preview_text: "", show_on_public: true });
     const { data: g } = await supabase.from("guests").select("starter_choice, main_choice, dessert_choice, dietary").eq("wedding_id", wedding.id).eq("rsvp_status", "yes");
     const counts: any = { starters: {}, mains: {}, desserts: {}, dietary: {} };
     (g || []).forEach((x: any) => {
@@ -58,6 +58,7 @@ export default function Menus() {
       display_only: !!menu.display_only,
       cuisine_styles: menu.cuisine_styles || [],
       preview_text: menu.preview_text || null,
+      show_on_public: menu.show_on_public !== false,
     };
     const res = menu.id ? await supabase.from("menus").update(payload).eq("id", menu.id) : await supabase.from("menus").insert(payload);
     if (res.error) toast.error(res.error.message); else { toast.success("Menu enregistré"); load(); }
@@ -71,6 +72,20 @@ export default function Menus() {
         {MOMENTS.map(m => (
           <button key={m} onClick={() => setMoment(m)} className={`px-4 py-2 text-sm ${moment === m ? "bg-soft-black text-ivory" : "border border-border bg-card"}`}>{m}</button>
         ))}
+      </div>
+
+      <div className="bg-card border border-border p-5 mb-6 flex items-start gap-3">
+        <input
+          id="show_on_public"
+          type="checkbox"
+          checked={menu.show_on_public !== false}
+          onChange={e => setMenu({ ...menu, show_on_public: e.target.checked })}
+          className="mt-1 w-4 h-4 accent-gold-dark"
+        />
+        <label htmlFor="show_on_public" className="text-sm cursor-pointer">
+          <span className="font-medium">Afficher ce menu sur la page publique d'invitation</span>
+          <div className="text-xs text-foreground/60 mt-1">Décochez pour garder ce menu privé (visible uniquement dans votre tableau de bord).</div>
+        </label>
       </div>
 
       <div className="bg-card border border-border p-5 mb-6">

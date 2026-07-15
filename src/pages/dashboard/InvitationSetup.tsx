@@ -41,6 +41,7 @@ const STEPS = [
   { id: "story",    title: "Notre histoire",        icon: BookOpen },
   { id: "mairie",   title: "Mairie",                icon: Building2 },
   { id: "venues",   title: "Lieux détaillés",       icon: MapPin },
+  { id: "african",  title: "Mariage traditionnel",  icon: Globe2 },
 ];
 
 export default function InvitationSetup() {
@@ -51,6 +52,8 @@ export default function InvitationSetup() {
   const [state, setState] = useState<any>(null);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
+  const [colorQuery, setColorQuery] = useState("");
+  const [colorQueryResult, setColorQueryResult] = useState<string | null>(null);
 
   useEffect(() => {
     if (!wedding) return;

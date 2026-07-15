@@ -7,9 +7,12 @@ import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
   ChevronLeft, ChevronRight, Check, Music, Mail, ImageIcon, BookOpen,
-  Building2, MapPin, Palette, Sparkles, Upload, Play, Pause, Trash2, Plus, Loader2
+  Building2, MapPin, Palette, Sparkles, Upload, Play, Pause, Trash2, Plus, Loader2,
+  Search, Wand2, Globe2, Shirt as ShirtIcon
 } from "lucide-react";
 import logoNDC from "@/assets/logo-noces-de-cana.png";
+import { hexFromName } from "@/lib/colorNames";
+import { STORY_PROPOSALS, DOT_PROPOSALS, FAMILIES_PROPOSALS, PROGRAM_PROPOSALS, DRESSCODE_PROPOSALS } from "@/lib/textProposals";
 
 /* ---------------- Envelope style presets ---------------- */
 const ENVELOPE_PRESETS = [

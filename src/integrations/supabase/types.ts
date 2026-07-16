@@ -662,6 +662,7 @@ export type Database = {
       }
       menus: {
         Row: {
+          cocktail_items: Json
           created_at: string
           cuisine_styles: string[]
           desserts: Json | null
@@ -670,12 +671,16 @@ export type Database = {
           id: string
           mains: Json | null
           moment: string
+          moment_description: string | null
+          moment_location: string | null
+          moment_time: string | null
           preview_text: string | null
           show_on_public: boolean
           starters: Json | null
           wedding_id: string
         }
         Insert: {
+          cocktail_items?: Json
           created_at?: string
           cuisine_styles?: string[]
           desserts?: Json | null
@@ -684,12 +689,16 @@ export type Database = {
           id?: string
           mains?: Json | null
           moment: string
+          moment_description?: string | null
+          moment_location?: string | null
+          moment_time?: string | null
           preview_text?: string | null
           show_on_public?: boolean
           starters?: Json | null
           wedding_id: string
         }
         Update: {
+          cocktail_items?: Json
           created_at?: string
           cuisine_styles?: string[]
           desserts?: Json | null
@@ -698,6 +707,9 @@ export type Database = {
           id?: string
           mains?: Json | null
           moment?: string
+          moment_description?: string | null
+          moment_location?: string | null
+          moment_time?: string | null
           preview_text?: string | null
           show_on_public?: boolean
           starters?: Json | null

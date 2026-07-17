@@ -109,6 +109,45 @@ export default function Timelines() {
     await supabase.from("timeline_slots").delete().eq("id", id);
   };
 
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const onDropOn = (targetId: string) => {
+    if (!dragId || dragId === targetId) return;
+    setSlots((s) => {
+      const from = s.findIndex((x) => x.id === dragId);
+      const to = s.findIndex((x) => x.id === targetId);
+      if (from < 0 || to < 0) return s;
+      const next = [...s];
+      const [m] = next.splice(from, 1);
+      next.splice(to, 0, m);
+      return next.map((x, i) => ({ ...x, position: i }));
+    });
+    setDragId(null);
+  };
+
+  const saveAll = async () => {
+    if (!activeId) return;
+    setSaving(true);
+    try {
+      const results = await Promise.all(slots.map((s, i) => supabase.from("timeline_slots").update({
+        position: i,
+        start_time: s.start_time,
+        end_time: s.end_time,
+        description: s.description,
+        in_charge: s.in_charge,
+        location: s.location,
+        comment: s.comment,
+        color: s.color,
+      }).eq("id", s.id)));
+      const err = results.find((r: any) => r.error);
+      if (err?.error) throw err.error;
+      toast.success("Enregistré");
+    } catch (e: any) {
+      toast.error("Erreur d'enregistrement : " + (e?.message || ""));
+    } finally { setSaving(false); }
+  };
+
   const activeTimeline = timelines.find((t) => t.id === activeId);
 
   const buildPdf = async (): Promise<{ blob: Blob; filename: string } | null> => {
@@ -250,7 +289,11 @@ export default function Timelines() {
             <button onClick={() => setActiveId(null)} className="flex items-center gap-2 text-sm text-foreground/70 hover:text-foreground">
               <ChevronLeft className="w-4 h-4" /> Tous les déroulés
             </button>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
+              <button onClick={saveAll} disabled={saving} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+                Enregistrer
+              </button>
               <button onClick={downloadPdf} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary">
                 <Download className="w-4 h-4" /> Télécharger PDF
               </button>
@@ -303,8 +346,19 @@ export default function Timelines() {
                 </thead>
                 <tbody>
                   {slots.map((s) => (
-                    <tr key={s.id} className="border-t border-border">
-                      <td className="px-2 text-foreground/30"><GripVertical className="w-4 h-4" /></td>
+                    <tr
+                      key={s.id}
+                      className={`border-t border-border ${dragId === s.id ? "opacity-40" : ""}`}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => onDropOn(s.id)}
+                    >
+                      <td
+                        className="px-2 text-foreground/40 cursor-grab active:cursor-grabbing"
+                        draggable
+                        onDragStart={() => setDragId(s.id)}
+                        onDragEnd={() => setDragId(null)}
+                        title="Glisser pour réorganiser"
+                      ><GripVertical className="w-4 h-4" /></td>
                       <td className="px-2 py-1"><input type="time" value={s.start_time || ""} onChange={(e) => updateSlot(s.id, { start_time: e.target.value })} className="px-2 py-1.5 border border-border bg-background w-28" /></td>
                       <td className="px-2 py-1"><input type="time" value={s.end_time || ""} onChange={(e) => updateSlot(s.id, { end_time: e.target.value })} className="px-2 py-1.5 border border-border bg-background w-28" /></td>
                       <td className="px-2 py-1 text-foreground/70 whitespace-nowrap">{durationLabel(s.start_time, s.end_time)}</td>

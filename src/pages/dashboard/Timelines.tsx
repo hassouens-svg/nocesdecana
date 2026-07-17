@@ -112,6 +112,50 @@ export default function Timelines() {
 
   const [dragId, setDragId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const importDoc = async (file: File) => {
+    if (!activeId) return;
+    if (file.size > 15 * 1024 * 1024) { toast.error("Fichier trop volumineux (15 Mo max)"); return; }
+    setImporting(true);
+    try {
+      const buf = await file.arrayBuffer();
+      let binary = "";
+      const bytes = new Uint8Array(buf);
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunk)) as any);
+      }
+      const fileBase64 = btoa(binary);
+      const { data, error } = await supabase.functions.invoke("import-timeline-doc", {
+        body: { fileBase64, mime: file.type, filename: file.name },
+      });
+      if (error) throw error;
+      const parsed = (data as any)?.slots || [];
+      if (!parsed.length) { toast.warning("Aucun créneau détecté dans le document"); return; }
+      const startPos = slots.length;
+      const rows = parsed.map((s: any, i: number) => ({
+        timeline_id: activeId,
+        position: startPos + i,
+        start_time: s.start_time || "08:00",
+        end_time: s.end_time || s.start_time || "08:00",
+        description: s.description || "",
+        in_charge: s.in_charge || "",
+        location: s.location || "",
+        comment: s.comment || "",
+      }));
+      const { data: inserted, error: insErr } = await supabase.from("timeline_slots").insert(rows).select();
+      if (insErr) throw insErr;
+      setSlots((s) => [...s, ...(inserted || [])]);
+      toast.success(`${parsed.length} créneau(x) importés — modifiez librement`);
+    } catch (e: any) {
+      toast.error("Import impossible : " + (e?.message || ""));
+    } finally {
+      setImporting(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
 
   const onDropOn = (targetId: string) => {
     if (!dragId || dragId === targetId) return;

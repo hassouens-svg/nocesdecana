@@ -346,8 +346,19 @@ export default function Timelines() {
                 </thead>
                 <tbody>
                   {slots.map((s) => (
-                    <tr key={s.id} className="border-t border-border">
-                      <td className="px-2 text-foreground/30"><GripVertical className="w-4 h-4" /></td>
+                    <tr
+                      key={s.id}
+                      className={`border-t border-border ${dragId === s.id ? "opacity-40" : ""}`}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => onDropOn(s.id)}
+                    >
+                      <td
+                        className="px-2 text-foreground/40 cursor-grab active:cursor-grabbing"
+                        draggable
+                        onDragStart={() => setDragId(s.id)}
+                        onDragEnd={() => setDragId(null)}
+                        title="Glisser pour réorganiser"
+                      ><GripVertical className="w-4 h-4" /></td>
                       <td className="px-2 py-1"><input type="time" value={s.start_time || ""} onChange={(e) => updateSlot(s.id, { start_time: e.target.value })} className="px-2 py-1.5 border border-border bg-background w-28" /></td>
                       <td className="px-2 py-1"><input type="time" value={s.end_time || ""} onChange={(e) => updateSlot(s.id, { end_time: e.target.value })} className="px-2 py-1.5 border border-border bg-background w-28" /></td>
                       <td className="px-2 py-1 text-foreground/70 whitespace-nowrap">{durationLabel(s.start_time, s.end_time)}</td>

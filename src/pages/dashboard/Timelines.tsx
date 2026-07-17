@@ -289,7 +289,11 @@ export default function Timelines() {
             <button onClick={() => setActiveId(null)} className="flex items-center gap-2 text-sm text-foreground/70 hover:text-foreground">
               <ChevronLeft className="w-4 h-4" /> Tous les déroulés
             </button>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
+              <button onClick={saveAll} disabled={saving} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+                Enregistrer
+              </button>
               <button onClick={downloadPdf} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary">
                 <Download className="w-4 h-4" /> Télécharger PDF
               </button>

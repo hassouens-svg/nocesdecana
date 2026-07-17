@@ -109,6 +109,45 @@ export default function Timelines() {
     await supabase.from("timeline_slots").delete().eq("id", id);
   };
 
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const onDropOn = (targetId: string) => {
+    if (!dragId || dragId === targetId) return;
+    setSlots((s) => {
+      const from = s.findIndex((x) => x.id === dragId);
+      const to = s.findIndex((x) => x.id === targetId);
+      if (from < 0 || to < 0) return s;
+      const next = [...s];
+      const [m] = next.splice(from, 1);
+      next.splice(to, 0, m);
+      return next.map((x, i) => ({ ...x, position: i }));
+    });
+    setDragId(null);
+  };
+
+  const saveAll = async () => {
+    if (!activeId) return;
+    setSaving(true);
+    try {
+      const results = await Promise.all(slots.map((s, i) => supabase.from("timeline_slots").update({
+        position: i,
+        start_time: s.start_time,
+        end_time: s.end_time,
+        description: s.description,
+        in_charge: s.in_charge,
+        location: s.location,
+        comment: s.comment,
+        color: s.color,
+      }).eq("id", s.id)));
+      const err = results.find((r: any) => r.error);
+      if (err?.error) throw err.error;
+      toast.success("Enregistré");
+    } catch (e: any) {
+      toast.error("Erreur d'enregistrement : " + (e?.message || ""));
+    } finally { setSaving(false); }
+  };
+
   const activeTimeline = timelines.find((t) => t.id === activeId);
 
   const buildPdf = async (): Promise<{ blob: Blob; filename: string } | null> => {

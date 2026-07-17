@@ -335,6 +335,11 @@ export default function Timelines() {
               <ChevronLeft className="w-4 h-4" /> Tous les déroulés
             </button>
             <div className="flex gap-2 flex-wrap">
+              <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importDoc(f); }} />
+              <button onClick={() => fileRef.current?.click()} disabled={importing} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
+                {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                Importer PDF / Word
+              </button>
               <button onClick={saveAll} disabled={saving} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
                 Enregistrer

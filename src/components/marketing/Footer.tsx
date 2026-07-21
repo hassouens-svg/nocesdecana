@@ -14,6 +14,8 @@ export const Footer = () => (
           <li><Link to="/inscription" className="hover:text-gold">Créer mon mariage</Link></li>
           <li><a href="#pricing" className="hover:text-gold">Tarifs</a></li>
           <li><a href="#features" className="hover:text-gold">Fonctionnalités</a></li>
+          <li><Link to="/souvenirs" className="hover:text-gold">Souvenirs</Link></li>
+          <li><Link to="/prestataires/inscription" className="hover:text-gold">Devenir prestataire</Link></li>
           <li><Link to="/connexion" className="hover:text-gold">Se connecter</Link></li>
         </ul>
       </div>

@@ -91,6 +91,10 @@ const App = () => (
           <Route path="/admin/comptes" element={<AdminAccounts />} />
           <Route path="/admin/config" element={<AdminConfig />} />
           <Route path="/admin/prestataires" element={<AdminVendors />} />
+          <Route path="/admin/candidatures-prestataires" element={<AdminVendorSubmissions />} />
+          <Route path="/prestataires/inscription" element={<VendorSignup />} />
+          <Route path="/souvenirs" element={<SouvenirsIndex />} />
+          <Route path="/souvenirs/:slug" element={<SouvenirsFeed />} />
           <Route path="/invite/:token" element={<InvitePage />} />
           <Route path="/equipe/:token" element={<TeamMemberPage />} />
           <Route path="/unsubscribe" element={<Unsubscribe />} />

@@ -32,6 +32,7 @@ export const Navbar = () => {
           <div className="container-editorial py-6 flex flex-col gap-4">
             <a href="#templates" onClick={() => setOpen(false)}>Templates</a>
             <a href="#features" onClick={() => setOpen(false)}>Fonctionnalités</a>
+            <Link to="/souvenirs" onClick={() => setOpen(false)}>Souvenirs</Link>
             <a href="#testimonials" onClick={() => setOpen(false)}>Témoignages</a>
             <Link to="/connexion">Se connecter</Link>
             <Link to="/inscription" className="px-5 py-2.5 bg-gradient-gold text-soft-black text-center">Commencer</Link>

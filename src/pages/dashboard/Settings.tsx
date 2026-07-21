@@ -1,13 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
+import { Upload, Loader2, ExternalLink, Copy, Camera } from "lucide-react";
 
 export default function Settings() {
   const { wedding, refresh } = useWedding();
   const [f, setF] = useState<any>(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const coverRef = useRef<HTMLInputElement>(null);
   useEffect(() => { if (wedding) setF({ ...wedding }); }, [wedding]);
   if (!wedding || !f) return null;
 
@@ -20,9 +23,30 @@ export default function Settings() {
       rsvp_children_message_visible: !!f.rsvp_children_message_visible,
       rsvp_companions_message: f.rsvp_companions_message || null,
       rsvp_companions_message_visible: !!f.rsvp_companions_message_visible,
+      souvenirs_public: !!f.souvenirs_public,
+      souvenirs_cover_path: f.souvenirs_cover_path || null,
+      souvenirs_tagline: f.souvenirs_tagline || null,
     } as any).eq("id", wedding.id);
     if (error) toast.error(error.message); else { toast.success("Paramètres enregistrés"); refresh(); }
   };
+
+  const uploadCover = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingCover(true);
+    try {
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+      const path = `${wedding.id}/cover-${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from("gallery").upload(path, file, { upsert: false });
+      if (error) { toast.error(error.message); return; }
+      setF({ ...f, souvenirs_cover_path: path });
+      toast.success("Couverture chargée — n'oubliez pas d'enregistrer");
+    } finally { setUploadingCover(false); }
+  };
+
+  const souvenirUrl = `${window.location.origin}/souvenirs/${wedding.slug}`;
+  const coverPreview = f.souvenirs_cover_path
+    ? supabase.storage.from("gallery").getPublicUrl(f.souvenirs_cover_path).data.publicUrl
+    : null;
 
   return (
     <DashboardLayout title="Paramètres">

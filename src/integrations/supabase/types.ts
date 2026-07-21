@@ -267,9 +267,12 @@ export type Database = {
           ai_analyzed: boolean
           ai_confidence: string | null
           ai_description: string | null
+          caption: string | null
+          duration_seconds: number | null
           has_couple: boolean
           id: string
           is_approved: boolean
+          media_type: string
           storage_path: string
           uploaded_at: string
           uploader_name: string | null
@@ -279,9 +282,12 @@ export type Database = {
           ai_analyzed?: boolean
           ai_confidence?: string | null
           ai_description?: string | null
+          caption?: string | null
+          duration_seconds?: number | null
           has_couple?: boolean
           id?: string
           is_approved?: boolean
+          media_type?: string
           storage_path: string
           uploaded_at?: string
           uploader_name?: string | null
@@ -291,9 +297,12 @@ export type Database = {
           ai_analyzed?: boolean
           ai_confidence?: string | null
           ai_description?: string | null
+          caption?: string | null
+          duration_seconds?: number | null
           has_couple?: boolean
           id?: string
           is_approved?: boolean
+          media_type?: string
           storage_path?: string
           uploaded_at?: string
           uploader_name?: string | null
@@ -1284,6 +1293,74 @@ export type Database = {
           },
         ]
       }
+      vendor_submissions: {
+        Row: {
+          admin_note: string | null
+          approved_vendor_id: string | null
+          city: string | null
+          company_name: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          photos: string[]
+          service_type: string | null
+          status: string
+          updated_at: string
+          videos: string[]
+          website: string | null
+          youtube_url: string | null
+        }
+        Insert: {
+          admin_note?: string | null
+          approved_vendor_id?: string | null
+          city?: string | null
+          company_name?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          photos?: string[]
+          service_type?: string | null
+          status?: string
+          updated_at?: string
+          videos?: string[]
+          website?: string | null
+          youtube_url?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          approved_vendor_id?: string | null
+          city?: string | null
+          company_name?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          photos?: string[]
+          service_type?: string | null
+          status?: string
+          updated_at?: string
+          videos?: string[]
+          website?: string | null
+          youtube_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_submissions_approved_vendor_id_fkey"
+            columns: ["approved_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendors: {
         Row: {
           company_name: string | null
@@ -1509,6 +1586,9 @@ export type Database = {
           section_images: Json
           sections_enabled: Json | null
           slug: string
+          souvenirs_cover_path: string | null
+          souvenirs_public: boolean
+          souvenirs_tagline: string | null
           story_chapters: Json
           story_image_url: string | null
           story_text: string | null
@@ -1621,6 +1701,9 @@ export type Database = {
           section_images?: Json
           sections_enabled?: Json | null
           slug: string
+          souvenirs_cover_path?: string | null
+          souvenirs_public?: boolean
+          souvenirs_tagline?: string | null
           story_chapters?: Json
           story_image_url?: string | null
           story_text?: string | null
@@ -1733,6 +1816,9 @@ export type Database = {
           section_images?: Json
           sections_enabled?: Json | null
           slug?: string
+          souvenirs_cover_path?: string | null
+          souvenirs_public?: boolean
+          souvenirs_tagline?: string | null
           story_chapters?: Json
           story_image_url?: string | null
           story_text?: string | null
@@ -1853,6 +1939,45 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      get_public_souvenir_feed: {
+        Args: { _limit?: number; _slug: string }
+        Returns: {
+          caption: string
+          duration_seconds: number
+          id: string
+          media_type: string
+          storage_path: string
+          uploaded_at: string
+          uploader_name: string
+        }[]
+      }
+      get_public_souvenir_wedding_by_slug: {
+        Args: { _slug: string }
+        Returns: {
+          cover_path: string
+          id: string
+          partner1_name: string
+          partner2_name: string
+          primary_color: string
+          slug: string
+          tagline: string
+          wedding_date: string
+        }[]
+      }
+      get_public_souvenir_weddings: {
+        Args: never
+        Returns: {
+          cover_path: string
+          id: string
+          partner1_name: string
+          partner2_name: string
+          photo_count: number
+          primary_color: string
+          slug: string
+          tagline: string
+          wedding_date: string
+        }[]
       }
       get_task_assignees: {
         Args: { _task_id: string }
@@ -2050,6 +2175,9 @@ export type Database = {
           section_images: Json
           sections_enabled: Json | null
           slug: string
+          souvenirs_cover_path: string | null
+          souvenirs_public: boolean
+          souvenirs_tagline: string | null
           story_chapters: Json
           story_image_url: string | null
           story_text: string | null

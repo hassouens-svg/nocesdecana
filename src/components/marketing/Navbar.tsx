@@ -14,6 +14,7 @@ export const Navbar = () => {
         <nav className="hidden md:flex items-center gap-10 text-sm">
           <a href="#templates" className="text-foreground/80 hover:text-gold-dark transition-colors">Templates</a>
           <a href="#features" className="text-foreground/80 hover:text-gold-dark transition-colors">Fonctionnalités</a>
+          <Link to="/souvenirs" className="text-foreground/80 hover:text-gold-dark transition-colors">Souvenirs</Link>
           <a href="#testimonials" className="text-foreground/80 hover:text-gold-dark transition-colors">Témoignages</a>
         </nav>
         <div className="hidden md:flex items-center gap-4">
@@ -31,6 +32,7 @@ export const Navbar = () => {
           <div className="container-editorial py-6 flex flex-col gap-4">
             <a href="#templates" onClick={() => setOpen(false)}>Templates</a>
             <a href="#features" onClick={() => setOpen(false)}>Fonctionnalités</a>
+            <Link to="/souvenirs" onClick={() => setOpen(false)}>Souvenirs</Link>
             <a href="#testimonials" onClick={() => setOpen(false)}>Témoignages</a>
             <Link to="/connexion">Se connecter</Link>
             <Link to="/inscription" className="px-5 py-2.5 bg-gradient-gold text-soft-black text-center">Commencer</Link>

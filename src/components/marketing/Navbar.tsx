@@ -14,6 +14,7 @@ export const Navbar = () => {
         <nav className="hidden md:flex items-center gap-10 text-sm">
           <a href="#templates" className="text-foreground/80 hover:text-gold-dark transition-colors">Templates</a>
           <a href="#features" className="text-foreground/80 hover:text-gold-dark transition-colors">Fonctionnalités</a>
+          <Link to="/souvenirs" className="text-foreground/80 hover:text-gold-dark transition-colors">Souvenirs</Link>
           <a href="#testimonials" className="text-foreground/80 hover:text-gold-dark transition-colors">Témoignages</a>
         </nav>
         <div className="hidden md:flex items-center gap-4">

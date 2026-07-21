@@ -16,19 +16,19 @@ const Phone: React.FC<{ progress: number }> = ({ progress }) => {
         <div style={{ fontFamily: inter, fontSize: 13, color: C.goldDeep, letterSpacing: 3 }}>1 AOÛT 2026</div>
         <div style={{ marginTop: 12, background: `linear-gradient(135deg, ${C.ivoryDeep}, ${C.goldLight})`, borderRadius: 16, padding: 20, textAlign: "center" }}>
           <div style={{ fontFamily: inter, fontSize: 11, letterSpacing: 3, color: C.softBlack, opacity: 0.7 }}>JOUR J DANS</div>
-          <div style={{ fontFamily: playfair, fontSize: 46, color: C.softBlack, fontWeight: 700, marginTop: 6 }}>
+          <div style={{ fontFamily: playfair, fontSize: 36, color: C.softBlack, fontWeight: 700, marginTop: 6, whiteSpace: "nowrap" }}>
             329 : 21 : 09 : 28
           </div>
           <div style={{ fontFamily: inter, fontSize: 11, color: C.softBlack, opacity: 0.6, marginTop: 4, letterSpacing: 2 }}>JOURS · H · MIN · SEC</div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginTop: 8 }}>
-          {["Invités", "Plan", "Budget", "Tâches", "Menu", "Galerie"].map((t, i) => (
+          {[["Invités","♥"],["Plan","◆"],["Budget","€"],["Tâches","✓"],["Menu","❋"],["Galerie","✦"]].map(([t, ic], i) => (
             <div key={t} style={{
               background: i % 2 === 0 ? C.ivoryDeep : "#fff", borderRadius: 12, padding: "18px 8px",
               textAlign: "center", fontFamily: inter, fontSize: 13, color: C.softBlack,
               border: `1px solid ${C.goldLight}`,
             }}>
-              <div style={{ fontSize: 22, marginBottom: 4 }}>{["👥","🪑","💶","✅","🍽️","📸"][i]}</div>
+              <div style={{ fontSize: 24, marginBottom: 4, color: C.goldDeep }}>{ic}</div>
               {t}
             </div>
           ))}

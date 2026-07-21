@@ -102,6 +102,70 @@ export default function Settings() {
           </div>
         </div>
 
+        {/* Souvenirs publics */}
+        <div className="border-t border-border pt-4 space-y-3">
+          <div className="text-xs uppercase tracking-widest text-foreground/60 flex items-center gap-2">
+            <Camera className="w-3 h-3" /> Souvenirs publics
+          </div>
+
+          <label className="flex items-start gap-2 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={!!f.souvenirs_public}
+              onChange={(e) => setF({ ...f, souvenirs_public: e.target.checked })}
+              className="w-4 h-4 accent-gold mt-1"
+            />
+            <span>
+              <span className="font-medium">Rendre nos souvenirs publics sur nocesdecana.app</span>
+              <span className="block text-xs text-foreground/60 mt-1">
+                Notre mariage apparaîtra dans l'onglet « Souvenirs » du site. Les visiteurs verront uniquement les photos, vidéos et notes vocales que vous avez approuvées dans la galerie.
+              </span>
+            </span>
+          </label>
+
+          {f.souvenirs_public && (
+            <div className="pl-6 space-y-3 pt-2">
+              <Field label="Petite phrase de présentation (facultatif)">
+                <input
+                  value={f.souvenirs_tagline || ""}
+                  onChange={e => setF({ ...f, souvenirs_tagline: e.target.value })}
+                  maxLength={160}
+                  placeholder="Une phrase qui résume votre grand jour…"
+                  className="input"
+                />
+              </Field>
+
+              <div>
+                <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-1">Photo de couverture</label>
+                <div className="flex items-center gap-3">
+                  {coverPreview && (
+                    <img src={coverPreview} alt="" className="w-24 h-24 object-cover border border-border" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => coverRef.current?.click()}
+                    disabled={uploadingCover}
+                    className="text-xs uppercase tracking-widest px-3 py-2 border border-border hover:border-gold-dark flex items-center gap-1"
+                  >
+                    {uploadingCover ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                    {coverPreview ? "Changer" : "Choisir une photo"}
+                  </button>
+                  <input ref={coverRef} type="file" accept="image/*" hidden onChange={e => uploadCover(e.target.files?.[0])} />
+                </div>
+              </div>
+
+              <div className="bg-muted p-3 text-xs space-y-1">
+                <div className="text-foreground/70">Une fois enregistré, vos souvenirs seront visibles ici :</div>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 break-all text-foreground/80">{souvenirUrl}</code>
+                  <button type="button" onClick={() => { navigator.clipboard.writeText(souvenirUrl); toast.success("Lien copié"); }} className="text-foreground/60 hover:text-gold-dark"><Copy className="w-3 h-3" /></button>
+                  <a href={souvenirUrl} target="_blank" rel="noopener noreferrer" className="text-foreground/60 hover:text-gold-dark"><ExternalLink className="w-3 h-3" /></a>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="flex flex-wrap gap-3 pt-2">
           <button onClick={save} className="px-6 py-3 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
           <button

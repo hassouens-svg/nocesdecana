@@ -3,14 +3,14 @@ import { C } from "../theme";
 import { playfair, playfairIt, inter } from "../fonts";
 
 const BENEFITS = [
-  { icon: "✉️", title: "Invitation magazine", desc: "Page publique digne d'un magazine" },
-  { icon: "✅", title: "RSVP automatique", desc: "Confirmations élégantes en ligne" },
-  { icon: "🪑", title: "Plan de table 3D", desc: "Interactif, en 2D & 3D" },
-  { icon: "💶", title: "Budget & épargne", desc: "Suivi et plan d'épargne intelligent" },
-  { icon: "📸", title: "Galerie IA", desc: "Souvenirs partagés & triés" },
-  { icon: "🌍", title: "Mode traditionnel", desc: "Rideau en pagne africain inclus" },
-  { icon: "⏰", title: "Jour J minuté", desc: "Déroulé exporté & partagé" },
-  { icon: "🎁", title: "Cadeaux & cagnotte", desc: "Liste et don en un clic" },
+  { icon: "✉", title: "Invitation magazine", desc: "Page publique digne d'un magazine" },
+  { icon: "♥", title: "RSVP automatique", desc: "Confirmations élégantes en ligne" },
+  { icon: "◆", title: "Plan de table 3D", desc: "Interactif, en 2D & 3D" },
+  { icon: "€", title: "Budget & épargne", desc: "Suivi et plan d'épargne intelligent" },
+  { icon: "❋", title: "Galerie IA", desc: "Souvenirs partagés & triés" },
+  { icon: "❊", title: "Mode traditionnel", desc: "Rideau en pagne africain inclus" },
+  { icon: "☾", title: "Jour J minuté", desc: "Déroulé exporté & partagé" },
+  { icon: "✦", title: "Cadeaux & cagnotte", desc: "Liste et don en un clic" },
 ];
 
 const Card: React.FC<{ i: number; b: typeof BENEFITS[number] }> = ({ i, b }) => {

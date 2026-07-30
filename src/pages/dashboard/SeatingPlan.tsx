@@ -437,6 +437,10 @@ export default function SeatingPlan() {
 
         {/* ---------- Tables ---------- */}
         <div>
+          <datalist id="table-groups">
+            {groupNames.map(n => <option key={n} value={n} />)}
+          </datalist>
+
           {tables.length === 0 ? (
             <div className="bg-card border border-dashed border-border p-12 text-center text-foreground/50">
               Aucune table — clique sur « Nouvelle table » pour commencer.

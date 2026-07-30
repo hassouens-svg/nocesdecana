@@ -90,7 +90,10 @@ Retourne STRICTEMENT ce JSON :
     }
   ]
 }
-Règles :
+Règles STRICTES :
+- Le tableur est fourni sous forme de grille : chaque ligne "L<n>" contient des cellules "C<colonne>:valeur". Un nom appartient à la table dont l'en-tête est DANS LA MÊME COLONNE (C identique). Ne mélange JAMAIS des colonnes différentes.
+- Les plans sont souvent disposés en colonnes : un en-tête de table en haut d'une colonne, puis les invités en dessous dans cette même colonne.
+- Reprends EXACTEMENT le nom d'en-tête trouvé (ex: "Table 1", "Table Émeraude") et EXACTEMENT les noms écrits, sans corriger, sans inventer, sans déplacer un nom d'une table à une autre.
 - Reconnais les catégories/regroupements de tables (titres de sections, colonnes "catégorie", couleurs décrites, etc.).
 - Reconnais les commentaires/remarques/observations et mets-les dans "notes" de la table concernée.
 - capacity : nombre de places si indiqué, sinon le nombre d'invités listés, sinon 8.

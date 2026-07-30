@@ -120,11 +120,14 @@ export default function SeatingPlan() {
     const capStr = prompt("Capacité max (laisser vide pour aucune limite) :", "8");
     const capacity = capStr && capStr.trim() ? Math.max(1, parseInt(capStr) || 8) : 999;
     const groups = Array.from(new Set(tables.map(t => t.group_name).filter(Boolean)));
-    const group = prompt(
-      `Catégorie / groupe (ex. Adultes, Enfants, Famille) — laisser vide si aucune${groups.length ? `\nExistantes : ${groups.join(", ")}` : ""}`,
-      groups[0] || ""
-    );
+    const group = useCategories
+      ? prompt(
+          `Catégorie / groupe (ex. Adultes, Enfants, Famille) — laisser vide si aucune${groups.length ? `\nExistantes : ${groups.join(", ")}` : ""}`,
+          groups[0] || ""
+        )
+      : null;
     const groupName = group && group.trim() ? group.trim() : null;
+
     const existingColor = tables.find(t => t.group_name === groupName)?.group_color;
     const color = groupName
       ? existingColor || GROUP_COLORS[groups.length % GROUP_COLORS.length].v

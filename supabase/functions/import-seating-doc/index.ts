@@ -37,9 +37,26 @@ Deno.serve(async (req) => {
       rawText = String((r as any)?.text || '')
     } else if (isXls) {
       const wb = XLSX.read(bytes, { type: 'array' })
+
+      // 1) Extraction déterministe : plans de table disposés en COLONNES
+      const detected: any[] = []
+      for (const sn of wb.SheetNames) {
+        const grid: string[][] = XLSX.utils.sheet_to_json(wb.Sheets[sn], {
+          header: 1, blankrows: true, defval: '', raw: false,
+        }) as any
+        detected.push(...extractColumnTables(grid))
+      }
+      if (detected.length) return json({ tables: detected.slice(0, 200) })
+
+      // 2) Sinon, on donne à l'IA une grille avec colonnes explicites (pas du CSV à plat)
       rawText = wb.SheetNames.map((sn) => {
-        const csv = XLSX.utils.sheet_to_csv(wb.Sheets[sn])
-        return `--- Feuille: ${sn} ---\n${csv}`
+        const grid: string[][] = XLSX.utils.sheet_to_json(wb.Sheets[sn], {
+          header: 1, blankrows: true, defval: '', raw: false,
+        }) as any
+        const body = grid.map((row, ri) =>
+          `L${ri + 1} | ` + row.map((c, ci) => `C${ci + 1}:${String(c ?? '').trim()}`).join(' | ')
+        ).join('\n')
+        return `--- Feuille: ${sn} (grille ligne/colonne) ---\n${body}`
       }).join('\n\n')
     } else if (isDocx) {
       try {
@@ -54,6 +71,7 @@ Deno.serve(async (req) => {
 
     rawText = rawText.slice(0, 60000).trim()
     if (!rawText) return json({ tables: [] })
+
 
     const apiKey = Deno.env.get('LOVABLE_API_KEY')
     if (!apiKey) return json({ error: 'IA indisponible' }, 500)
@@ -72,7 +90,10 @@ Retourne STRICTEMENT ce JSON :
     }
   ]
 }
-Règles :
+Règles STRICTES :
+- Le tableur est fourni sous forme de grille : chaque ligne "L<n>" contient des cellules "C<colonne>:valeur". Un nom appartient à la table dont l'en-tête est DANS LA MÊME COLONNE (C identique). Ne mélange JAMAIS des colonnes différentes.
+- Les plans sont souvent disposés en colonnes : un en-tête de table en haut d'une colonne, puis les invités en dessous dans cette même colonne.
+- Reprends EXACTEMENT le nom d'en-tête trouvé (ex: "Table 1", "Table Émeraude") et EXACTEMENT les noms écrits, sans corriger, sans inventer, sans déplacer un nom d'une table à une autre.
 - Reconnais les catégories/regroupements de tables (titres de sections, colonnes "catégorie", couleurs décrites, etc.).
 - Reconnais les commentaires/remarques/observations et mets-les dans "notes" de la table concernée.
 - capacity : nombre de places si indiqué, sinon le nombre d'invités listés, sinon 8.
@@ -126,3 +147,60 @@ function json(body: unknown, status = 200) {
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })
 }
+
+const cell = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim()
+const isTableHeader = (s: string) =>
+  /^(table|tab\.?|tbl)\b/i.test(s) ||
+  /^(mari[ée]s?|honneur|présidence|presidence)\b/i.test(s)
+
+/**
+ * Détection déterministe des plans disposés en COLONNES :
+ * une cellule d'en-tête ("Table 4", "Table Émeraude", …) et, dessous,
+ * les invités de cette table dans la MÊME colonne. Aucun mélange possible.
+ */
+function extractColumnTables(grid: string[][]) {
+  const rows = grid.length
+  const headerRows = new Set<number>()
+  for (let r = 0; r < rows; r++) {
+    const line = grid[r] || []
+    let count = 0
+    for (const c of line) if (isTableHeader(cell(c))) count++
+    if (count >= 1) headerRows.add(r)
+  }
+  if (!headerRows.size) return []
+
+  const out: any[] = []
+  for (const r of Array.from(headerRows).sort((a, b) => a - b)) {
+    const line = grid[r] || []
+    for (let c = 0; c < line.length; c++) {
+      const name = cell(line[c])
+      if (!isTableHeader(name)) continue
+
+      const guests: string[] = []
+      let blanks = 0
+      for (let rr = r + 1; rr < rows; rr++) {
+        if (headerRows.has(rr)) break
+        const v = cell((grid[rr] || [])[c])
+        if (!v) { blanks++; if (blanks >= 6) break; continue }
+        blanks = 0
+        if (isTableHeader(v)) break
+        if (/^\d+([.,]\d+)?$/.test(v)) continue
+        if (v.length > 120) continue
+        guests.push(v)
+        if (guests.length >= 60) break
+      }
+      out.push({
+        name: name.slice(0, 120),
+        capacity: Math.max(1, Math.min(60, guests.length || 8)),
+        shape: 'round',
+        group_name: '',
+        notes: '',
+        guests,
+      })
+    }
+  }
+
+  const withGuests = out.filter(t => t.guests.length > 0)
+  return withGuests.length >= 2 ? withGuests : []
+}
+

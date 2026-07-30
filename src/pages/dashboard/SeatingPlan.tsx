@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, FileDown, LayoutGrid } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, FileDown, LayoutGrid, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 const Plan3DMode = lazy(() => import("@/components/seating/Plan3DMode"));
 const Plan2DCanvas = lazy(() => import("@/components/seating/Plan2DCanvas"));
+const SeatingImportModal = lazy(() => import("@/components/seating/SeatingImportModal"));
+
 
 const GROUP_COLORS = [
   { v: "#C9A96E", l: "Or" },
@@ -34,6 +36,8 @@ export default function SeatingPlan() {
   const [filter, setFilter] = useState<"all" | "yes" | "no_response" | "unassigned">("yes");
   const [search, setSearch] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+
 
 
 
@@ -261,12 +265,22 @@ export default function SeatingPlan() {
 
       <div className="flex flex-wrap gap-2 mb-4">
         <button onClick={addTable} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Nouvelle table</button>
+        <button onClick={() => setImportOpen(true)} className="px-4 py-2 border border-gold-dark text-gold-dark text-sm flex items-center gap-2 hover:bg-gold-dark/5">
+          <Upload className="w-4 h-4" /> Importer un plan (Excel / PDF / Word)
+        </button>
         <button onClick={autoAssignConfirmed} className="px-4 py-2 border border-gold-dark text-gold-dark text-sm flex items-center gap-2 hover:bg-gold-dark/5">
           <Wand2 className="w-4 h-4" /> Auto-assigner les confirmés
         </button>
         <button onClick={() => setExportOpen(true)} className="px-4 py-2 bg-gold-dark text-ivory text-sm flex items-center gap-2 ml-auto"><FileDown className="w-4 h-4" /> Exporter le plan</button>
         <button onClick={() => window.print()} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Printer className="w-4 h-4" /> Imprimer</button>
       </div>
+
+      {importOpen && (
+        <Suspense fallback={null}>
+          <SeatingImportModal weddingId={wedding.id} onClose={() => setImportOpen(false)} onImported={load} />
+        </Suspense>
+      )}
+
 
       {/* Lien hôtesses / check-in */}
       {wedding.checkin_token && (

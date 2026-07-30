@@ -789,7 +789,7 @@ footer { position: fixed; bottom: 6mm; left: 0; right: 0; text-align: center; fo
   </div>
 </div>
 <h2>Tables &amp; invités</h2>
-<div class="tables-grid">${tablesHtml || '<p>Aucune table</p>'}</div>
+${tablesHtml || '<p>Aucune table</p>'}
 ${unassignedHtml}
 <footer>${escapeXml(title)} · ${escapeXml(dateStr)}</footer>
 <script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>

@@ -543,6 +543,8 @@ export default function SeatingPlan() {
           </div>
         </div>
       </div>
+      )}
+
         </>
       )}
 

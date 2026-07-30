@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, lazy, Suspense } from "react";
+import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,28 +49,40 @@ export default function SeatingPlan() {
      Quand on tient un invité près du haut/bas de l'écran, la page défile
      automatiquement pour pouvoir déposer sur une table plus bas ou plus haut. */
   const dragging = !!(draggedGuest || draggedRosterId);
+  const tablesScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!dragging) return;
     const EDGE = 110;      // zone sensible en px
     const MAX_SPEED = 22;  // px par frame
     let speed = 0;
+    let inner = false;
     let raf = 0;
 
     const step = () => {
       if (speed !== 0) {
-        const el = (document.scrollingElement || document.documentElement) as HTMLElement;
-        el.scrollTop += speed;
+        const box = tablesScrollRef.current;
+        const canInner = inner && box && box.scrollHeight > box.clientHeight + 4;
+        if (canInner) box!.scrollTop += speed;
+        else {
+          const el = (document.scrollingElement || document.documentElement) as HTMLElement;
+          el.scrollTop += speed;
+        }
       }
       raf = requestAnimationFrame(step);
     };
 
     const onDragOver = (e: DragEvent) => {
       const y = e.clientY;
-      const h = window.innerHeight;
-      if (y < EDGE) speed = -Math.ceil(MAX_SPEED * ((EDGE - y) / EDGE));
-      else if (y > h - EDGE) speed = Math.ceil(MAX_SPEED * ((y - (h - EDGE)) / EDGE));
+      const box = tablesScrollRef.current;
+      const r = box?.getBoundingClientRect();
+      inner = !!(r && e.clientX >= r.left && e.clientX <= r.right && y >= r.top && y <= r.bottom);
+      const top = inner && r ? r.top : 0;
+      const bottom = inner && r ? r.bottom : window.innerHeight;
+      if (y < top + EDGE) speed = -Math.ceil(MAX_SPEED * ((top + EDGE - y) / EDGE));
+      else if (y > bottom - EDGE) speed = Math.ceil(MAX_SPEED * ((y - (bottom - EDGE)) / EDGE));
       else speed = 0;
     };
+
     const stop = () => { speed = 0; };
 
     document.addEventListener("dragover", onDragOver);
@@ -522,7 +534,10 @@ export default function SeatingPlan() {
         </aside>
 
         {/* ---------- Tables ---------- */}
-        <div>
+        <div
+          ref={tablesScrollRef}
+          className="lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pr-2"
+        >
           <datalist id="table-groups">
             {groupNames.map(n => <option key={n} value={n} />)}
           </datalist>
@@ -795,19 +810,28 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode, useCat
       </div>`;
     };
 
+    // Récap des catégories (nombre de tables / invités par catégorie) pour la page de garde
+    const collator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
+    const catStats: { name: string; color: string; tables: number; guests: number }[] = [];
+    if (useCategories) {
+      tables.forEach((t: any) => {
+        const label = t.group_name || "Sans catégorie";
+        let s = catStats.find(x => x.name === label);
+        if (!s) { s = { name: label, color: t.group_color || "#C9A96E", tables: 0, guests: 0 }; catStats.push(s); }
+        if (t.group_color) s.color = t.group_color;
+        s.tables += 1;
+        s.guests += (guestsByTable[t.id] || []).length;
+      });
+    }
+
     let tablesHtml: string;
     if (useCategories && keepOrder) {
-      // Ordre des tables conservé, la catégorie est signalée par le code couleur
-      const seen: { name: string; color: string }[] = [];
-      tables.forEach((t: any) => {
-        if (t.group_name && !seen.find(s => s.name === t.group_name)) {
-          seen.push({ name: t.group_name, color: t.group_color || "#C9A96E" });
-        }
-      });
-      const legend = seen.length
-        ? `<div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:8mm">${seen.map(s => `<span style="font-size:8.5pt;letter-spacing:2px;text-transform:uppercase;color:#555"><span style="width:9px;height:9px;border-radius:50%;background:${s.color};display:inline-block;margin-right:5px"></span>${escapeXml(s.name)}</span>`).join("")}</div>`
+      // Tables triées par numérotation chronologique ; la catégorie est signalée par le code couleur
+      const ordered = [...tables].sort((a: any, b: any) => collator.compare(a.name || "", b.name || ""));
+      const legend = catStats.length
+        ? `<div class="legend"><div class="legend-title">Légende des catégories</div><div class="legend-items">${catStats.map(s => `<span class="legend-item"><span class="chip" style="background:${s.color}"></span>${escapeXml(s.name)} <b>${s.tables} table${s.tables > 1 ? "s" : ""}</b></span>`).join("")}</div></div>`
         : "";
-      tablesHtml = `${legend}<div class="tables-grid">${tables.map((t: any, i: number) => renderTable(t, i, true)).join("")}</div>`;
+      tablesHtml = `${legend}<div class="tables-grid">${ordered.map((t: any, i: number) => renderTable(t, i, true)).join("")}</div>`;
     } else if (useCategories) {
       const groups: { name: string | null; color: string; items: any[] }[] = [];
       tables.forEach((t: any) => {
@@ -820,7 +844,8 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode, useCat
       groups.sort((a, b) => (a.name ? 0 : 1) - (b.name ? 0 : 1));
       let idx = 0;
       tablesHtml = groups.map(g => {
-        const inner = g.items.map((t: any) => renderTable(t, idx++)).join("");
+        const sorted = [...g.items].sort((a: any, b: any) => collator.compare(a.name || "", b.name || ""));
+        const inner = sorted.map((t: any) => renderTable(t, idx++)).join("");
         const label = g.name || "Sans catégorie";
         return `<div style="margin-bottom:10mm">
           <div style="display:flex;align-items:center;gap:8px;border-bottom:2px solid ${g.color};padding-bottom:4px;margin-bottom:6mm">
@@ -831,7 +856,8 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode, useCat
         </div>`;
       }).join("");
     } else {
-      tablesHtml = `<div class="tables-grid">${tables.map((t: any, i: number) => renderTable(t, i)).join("")}</div>`;
+      const ordered = [...tables].sort((a: any, b: any) => collator.compare(a.name || "", b.name || ""));
+      tablesHtml = `<div class="tables-grid">${ordered.map((t: any, i: number) => renderTable(t, i)).join("")}</div>`;
     }
 
 
@@ -886,6 +912,17 @@ h2::before, h2::after { content: "—"; margin: 0 12px; color: #C9A96E; }
 .unassigned h3 { margin: 0 0 6px; font-size: 11pt; color: #8a6608; }
 .unassigned ul { margin: 0; padding-left: 20px; font-size: 9.5pt; columns: 2; }
 footer { position: fixed; bottom: 6mm; left: 0; right: 0; text-align: center; font-size: 7pt; color: #bbb; letter-spacing: 2px; text-transform: uppercase; }
+.legend { border: 1px solid #E8DCC2; background: #FBF8F0; padding: 8px 12px; margin-bottom: 8mm; break-inside: avoid; }
+.legend-title { font-size: 8pt; letter-spacing: 3px; text-transform: uppercase; color: #999; margin-bottom: 6px; text-align: center; }
+.legend-items { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: center; }
+.legend-item { font-size: 9pt; color: #333; display: inline-flex; align-items: center; }
+.legend-item b { font-weight: 400; color: #888; margin-left: 5px; font-size: 8pt; }
+.chip { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 6px; border: 1px solid rgba(0,0,0,.12); }
+.cover .cats { margin: 40px auto 0; max-width: 120mm; }
+.cover .cats .ct { font-size: 8pt; letter-spacing: 3px; text-transform: uppercase; color: #999; margin-bottom: 10px; }
+.cover .cats .row { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px dotted #E8DCC2; padding: 5px 0; font-size: 10pt; }
+.cover .cats .row .n { display: flex; align-items: center; }
+.cover .cats .row .m { color: #888; font-size: 9pt; }
 </style></head><body>
 <div class="cover">
   <div class="mono">Plan de table</div>
@@ -897,6 +934,7 @@ footer { position: fixed; bottom: 6mm; left: 0; right: 0; text-align: center; fo
     <div class="stat"><div class="v">${totalSeated}</div><div class="l">Placés</div></div>
     <div class="stat"><div class="v">${totalConfirmed}</div><div class="l">Confirmés</div></div>
   </div>
+  ${catStats.length ? `<div class="cats"><div class="ct">Tables par catégorie</div>${catStats.map(s => `<div class="row"><span class="n"><span class="chip" style="background:${s.color}"></span>${escapeXml(s.name)}</span><span class="m">${s.tables} table${s.tables > 1 ? "s" : ""} · ${s.guests} invité${s.guests > 1 ? "s" : ""}</span></div>`).join("")}</div>` : ""}
 </div>
 <h2>Tables &amp; invités</h2>
 ${tablesHtml || '<p>Aucune table</p>'}
@@ -934,7 +972,7 @@ ${unassignedHtml}
             <input type="checkbox" checked={keepOrder} onChange={(e) => toggleKeepOrder(e.target.checked)} className="mt-1" />
             <span>
               <span className="font-medium">Garder les tables en ordre</span>
-              <span className="block text-xs text-foreground/60 mt-0.5">Les tables restent dans l'ordre du plan ; les catégories sont indiquées par le code couleur (avec légende).</span>
+              <span className="block text-xs text-foreground/60 mt-0.5">Les tables sont triées par numéro (Table 1, 2, 3…) ; les catégories sont indiquées par le code couleur avec une légende claire.</span>
             </span>
           </label>
         )}

@@ -249,6 +249,11 @@ export default function SeatingPlan() {
         </div>
       )}
 
+      {mode === "plan" ? (
+        <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>}>
+          <Plan2DCanvas tables={tables} guestsByTable={guestsByTable} onChanged={load} />
+        </Suspense>
+      ) : (
       <div className="grid lg:grid-cols-[320px_1fr] gap-6">
         {/* ---------- Panneau invités ---------- */}
         <aside className="bg-card border border-border p-4 lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-8rem)] flex flex-col">

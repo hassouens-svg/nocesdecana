@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     const apiKey = Deno.env.get('LOVABLE_API_KEY')
     if (!apiKey) return json({ error: 'IA indisponible' }, 500)
 
-    const systemPrompt = `Tu extrais un PLAN DE TABLE de mariage depuis un document brut (PDF, Word ou tableur converti en CSV).
+    const systemPrompt = `Tu extrais un PLAN DE TABLE de mariage depuis un document brut (PDF, Word ou tableur converti en grille).
 Retourne STRICTEMENT ce JSON :
 {
   "tables": [
@@ -91,6 +91,7 @@ Retourne STRICTEMENT ce JSON :
   ]
 }
 Règles STRICTES :
+- Pour un tableur simple : la ligne 1 contient les noms des tables, et les invités commencent ligne 2 dans la même colonne jusqu'à la première cellule vide. La ligne 1 ne doit jamais être ajoutée comme invité.
 - Le tableur est fourni sous forme de grille : chaque ligne "L<n>" contient des cellules "C<colonne>:valeur". Un nom appartient à la table dont l'en-tête est DANS LA MÊME COLONNE (C identique). Ne mélange JAMAIS des colonnes différentes.
 - Les plans sont souvent disposés en colonnes : un en-tête de table en haut d'une colonne, puis les invités en dessous dans cette même colonne.
 - Reprends EXACTEMENT le nom d'en-tête trouvé (ex: "Table 1", "Table Émeraude") et EXACTEMENT les noms écrits, sans corriger, sans inventer, sans déplacer un nom d'une table à une autre.
@@ -105,7 +106,7 @@ Règles STRICTES :
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
+        model: 'openai/gpt-5.6-sol',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: `Document :\n\n${rawText}` },
@@ -155,11 +156,23 @@ const isTableHeader = (s: string) =>
 
 /**
  * Détection déterministe des plans disposés en COLONNES :
- * une cellule d'en-tête ("Table 4", "Table Émeraude", …) et, dessous,
- * les invités de cette table dans la MÊME colonne. Aucun mélange possible.
+ * ligne d'en-tête = noms des tables, puis invités à partir de la ligne suivante
+ * dans la MÊME colonne jusqu'à la première cellule vide. Aucun mélange possible.
  */
 function extractColumnTables(grid: string[][]) {
   const rows = grid.length
+  if (!rows) return []
+
+  // Cas prioritaire demandé : première ligne utile = noms des tables,
+  // ligne suivante et suivantes = invités de chaque table jusqu'à cellule vide.
+  const firstUsefulRow = grid.findIndex(row => (row || []).some(v => cell(v)))
+  if (firstUsefulRow >= 0) {
+    const firstLineTables = extractTablesFromHeaderRow(grid, firstUsefulRow, true)
+    if (firstLineTables.length) return firstLineTables
+  }
+
+  // Secours pour les fichiers avec plusieurs blocs : on cherche seulement les lignes
+  // qui contiennent explicitement des en-têtes de table.
   const headerRows = new Set<number>()
   for (let r = 0; r < rows; r++) {
     const line = grid[r] || []
@@ -171,36 +184,43 @@ function extractColumnTables(grid: string[][]) {
 
   const out: any[] = []
   for (const r of Array.from(headerRows).sort((a, b) => a - b)) {
-    const line = grid[r] || []
-    for (let c = 0; c < line.length; c++) {
-      const name = cell(line[c])
-      if (!isTableHeader(name)) continue
-
-      const guests: string[] = []
-      let blanks = 0
-      for (let rr = r + 1; rr < rows; rr++) {
-        if (headerRows.has(rr)) break
-        const v = cell((grid[rr] || [])[c])
-        if (!v) { blanks++; if (blanks >= 6) break; continue }
-        blanks = 0
-        if (isTableHeader(v)) break
-        if (/^\d+([.,]\d+)?$/.test(v)) continue
-        if (v.length > 120) continue
-        guests.push(v)
-        if (guests.length >= 60) break
-      }
-      out.push({
-        name: name.slice(0, 120),
-        capacity: Math.max(1, Math.min(60, guests.length || 8)),
-        shape: 'round',
-        group_name: '',
-        notes: '',
-        guests,
-      })
-    }
+    out.push(...extractTablesFromHeaderRow(grid, r, false))
   }
 
   const withGuests = out.filter(t => t.guests.length > 0)
-  return withGuests.length >= 2 ? withGuests : []
+  return withGuests
+}
+
+function extractTablesFromHeaderRow(grid: string[][], headerRow: number, allowAnyHeader: boolean) {
+  const rows = grid.length
+  const line = grid[headerRow] || []
+  const out: any[] = []
+
+  for (let c = 0; c < line.length; c++) {
+    const name = cell(line[c])
+    if (!name) continue
+    if (!allowAnyHeader && !isTableHeader(name)) continue
+
+    const guests: string[] = []
+    for (let rr = headerRow + 1; rr < rows; rr++) {
+      const v = cell((grid[rr] || [])[c])
+      if (!v) break
+      if (!allowAnyHeader && isTableHeader(v)) break
+      guests.push(v.slice(0, 120))
+      if (guests.length >= 60) break
+    }
+
+    if (!guests.length) continue
+    out.push({
+      name: name.slice(0, 120),
+      capacity: Math.max(1, Math.min(60, guests.length || 8)),
+      shape: 'round',
+      group_name: '',
+      notes: '',
+      guests,
+    })
+  }
+
+  return out
 }
 

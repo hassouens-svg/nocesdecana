@@ -105,6 +105,13 @@ export default function SeatingPlan() {
   })();
   const groupNames = Array.from(new Set(tables.map(t => t.group_name).filter(Boolean))) as string[];
 
+  // Ordre d'affichage : par catégorie si l'option est cochée, sinon ordre naturel des tables
+  const collator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
+  const sortedTables = useCategories
+    ? groupedTables.flatMap(g => [...g.items].sort((a, b) => collator.compare(a.name || "", b.name || "")))
+    : [...tables].sort((a, b) => collator.compare(a.name || "", b.name || ""));
+
+
 
   /* ---------- Tables ---------- */
   const addTable = async () => {

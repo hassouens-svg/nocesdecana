@@ -466,6 +466,43 @@ export default function SeatingPlan() {
                       </button>
                     </div>
 
+                    {/* Catégorie + couleur */}
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="w-3 h-3 rounded-full shrink-0 border border-border" style={{ background: t.group_color || "transparent" }} />
+                      <input
+                        list="table-groups"
+                        defaultValue={t.group_name || ""}
+                        placeholder="Catégorie (ex. Adultes)"
+                        onBlur={e => {
+                          const v = e.target.value.trim();
+                          if (v === (t.group_name || "")) return;
+                          setTableGroup(t, v);
+                        }}
+                        className="flex-1 min-w-0 text-xs bg-secondary/40 border border-border px-2 py-1 focus:outline-none focus:border-gold-dark"
+                      />
+                      <select
+                        value={t.group_color || ""}
+                        onChange={e => setGroupColor(t, e.target.value)}
+                        className="text-xs bg-secondary/40 border border-border px-1 py-1 w-24"
+                      >
+                        <option value="">Couleur…</option>
+                        {GROUP_COLORS.map(c => <option key={c.v} value={c.v}>{c.l}</option>)}
+                      </select>
+                    </div>
+
+                    {/* Commentaire */}
+                    <textarea
+                      defaultValue={t.notes || ""}
+                      placeholder="Commentaire sur la table (ex. proche de la piste, service en premier…)"
+                      rows={2}
+                      onBlur={e => {
+                        if (e.target.value === (t.notes || "")) return;
+                        updateTable(t.id, { notes: e.target.value || null });
+                      }}
+                      className="w-full text-xs bg-secondary/30 border border-border px-2 py-1.5 mb-3 resize-y focus:outline-none focus:border-gold-dark"
+                    />
+
+
                     {/* Capacité */}
                     <div className="flex items-center gap-3 mb-3 text-xs">
                       <label className="flex items-center gap-1 text-foreground/60">

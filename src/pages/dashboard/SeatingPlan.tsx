@@ -642,11 +642,9 @@ export default function SeatingPlan() {
                   </div>
                 );
               })}
-                  </div>
-                </div>
-              ))}
             </div>
           )}
+
 
 
           <div className="mt-6 bg-card border border-border p-4 text-xs text-foreground/70">

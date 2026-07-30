@@ -844,7 +844,8 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode, useCat
       groups.sort((a, b) => (a.name ? 0 : 1) - (b.name ? 0 : 1));
       let idx = 0;
       tablesHtml = groups.map(g => {
-        const inner = g.items.map((t: any) => renderTable(t, idx++)).join("");
+        const sorted = [...g.items].sort((a: any, b: any) => collator.compare(a.name || "", b.name || ""));
+        const inner = sorted.map((t: any) => renderTable(t, idx++)).join("");
         const label = g.name || "Sans catégorie";
         return `<div style="margin-bottom:10mm">
           <div style="display:flex;align-items:center;gap:8px;border-bottom:2px solid ${g.color};padding-bottom:4px;margin-bottom:6mm">
@@ -855,7 +856,8 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode, useCat
         </div>`;
       }).join("");
     } else {
-      tablesHtml = `<div class="tables-grid">${tables.map((t: any, i: number) => renderTable(t, i)).join("")}</div>`;
+      const ordered = [...tables].sort((a: any, b: any) => collator.compare(a.name || "", b.name || ""));
+      tablesHtml = `<div class="tables-grid">${ordered.map((t: any, i: number) => renderTable(t, i)).join("")}</div>`;
     }
 
 

@@ -82,12 +82,24 @@ export default function SeatingPlan() {
     if (!name) return;
     const capStr = prompt("Capacité max (laisser vide pour aucune limite) :", "8");
     const capacity = capStr && capStr.trim() ? Math.max(1, parseInt(capStr) || 8) : 999;
+    const groups = Array.from(new Set(tables.map(t => t.group_name).filter(Boolean)));
+    const group = prompt(
+      `Catégorie / groupe (ex. Adultes, Enfants, Famille) — laisser vide si aucune${groups.length ? `\nExistantes : ${groups.join(", ")}` : ""}`,
+      groups[0] || ""
+    );
+    const groupName = group && group.trim() ? group.trim() : null;
+    const existingColor = tables.find(t => t.group_name === groupName)?.group_color;
+    const color = groupName
+      ? existingColor || GROUP_COLORS[groups.length % GROUP_COLORS.length].v
+      : null;
     const { error } = await supabase.from("plan_tables").insert({
       wedding_id: wedding.id, name, capacity, chair_count: capacity,
-      shape: "round", position_x: 100, position_y: 100, rotation: 0,
-    });
+      shape: "round", position_x: 60 + (tables.length % 6) * 200, position_y: 60 + Math.floor(tables.length / 6) * 170, rotation: 0,
+      group_name: groupName, group_color: color,
+    } as any);
     if (error) toast.error(error.message); else load();
   };
+
 
   const updateTable = async (id: string, patch: any) => {
     await supabase.from("plan_tables").update(patch).eq("id", id);

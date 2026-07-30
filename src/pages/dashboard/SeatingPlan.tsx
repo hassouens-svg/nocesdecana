@@ -929,6 +929,16 @@ ${unassignedHtml}
             </label>
           ))}
         </div>
+        {useCategories && choice === "list" && (
+          <label className="flex items-start gap-2 mb-6 -mt-3 text-sm cursor-pointer">
+            <input type="checkbox" checked={keepOrder} onChange={(e) => toggleKeepOrder(e.target.checked)} className="mt-1" />
+            <span>
+              <span className="font-medium">Garder les tables en ordre</span>
+              <span className="block text-xs text-foreground/60 mt-0.5">Les tables restent dans l'ordre du plan ; les catégories sont indiquées par le code couleur (avec légende).</span>
+            </span>
+          </label>
+        )}
+
         <div className="flex gap-2 justify-end">
           <button onClick={onClose} className="px-4 py-2 border border-border text-sm">Annuler</button>
           <button onClick={exportNow} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><FileDown className="w-4 h-4" /> Générer le PDF</button>

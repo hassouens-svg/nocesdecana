@@ -751,6 +751,13 @@ function TabBtn({ active, onClick, icon, label, badge }: any) {
 
 function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode, useCategories }: any) {
   const [choice, setChoice] = useState<"list" | "3d">("list");
+  const [keepOrder, setKeepOrder] = useState<boolean>(() => {
+    try { return localStorage.getItem("seating_export_keep_order") === "1"; } catch { return false; }
+  });
+  const toggleKeepOrder = (v: boolean) => {
+    setKeepOrder(v);
+    try { localStorage.setItem("seating_export_keep_order", v ? "1" : "0"); } catch { /* ignore */ }
+  };
 
   const exportNow = () => {
     if (choice === "3d") {
@@ -770,13 +777,18 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode, useCat
     const totalConfirmed = guests.filter((g: any) => g.rsvp_status === "yes").length;
     const totalSeated = guests.filter((g: any) => g.table_id).length;
 
-    const renderTable = (t: any, idx: number) => {
+    const renderTable = (t: any, idx: number, withColor = false) => {
       const list = (guestsByTable[t.id] || []).map((g, i) =>
         `<li><span class="num">${i + 1}.</span> ${escapeXml(g.first_name)} ${escapeXml(g.last_name || "")} ${g.rsvp_status === "yes" ? "" : `<em>(${g.rsvp_status === "no" ? "refusé" : "sans réponse"})</em>`}</li>`
       ).join("");
       const count = (guestsByTable[t.id] || []).length;
       const cap = t.capacity === 999 ? "∞" : t.capacity;
-      return `<div class="table-block">
+      const color = t.group_color || "#C9A96E";
+      const tag = withColor && t.group_name
+        ? `<div class="tag" style="color:${color}">● ${escapeXml(t.group_name)}</div>` : "";
+      const style = withColor ? ` style="border-left:4px solid ${color}"` : "";
+      return `<div class="table-block"${style}>
+        ${tag}
         <div class="table-head"><span class="idx">${String(idx + 1).padStart(2, "0")}</span><h3>${escapeXml(t.name)}</h3><span class="cap">${count} / ${cap}</span></div>
         <ol>${list || '<li class="empty">— Aucun invité assigné —</li>'}</ol>
         ${t.notes ? `<div class="note">${escapeXml(t.notes)}</div>` : ""}
@@ -784,7 +796,19 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode, useCat
     };
 
     let tablesHtml: string;
-    if (useCategories) {
+    if (useCategories && keepOrder) {
+      // Ordre des tables conservé, la catégorie est signalée par le code couleur
+      const seen: { name: string; color: string }[] = [];
+      tables.forEach((t: any) => {
+        if (t.group_name && !seen.find(s => s.name === t.group_name)) {
+          seen.push({ name: t.group_name, color: t.group_color || "#C9A96E" });
+        }
+      });
+      const legend = seen.length
+        ? `<div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:8mm">${seen.map(s => `<span style="font-size:8.5pt;letter-spacing:2px;text-transform:uppercase;color:#555"><span style="width:9px;height:9px;border-radius:50%;background:${s.color};display:inline-block;margin-right:5px"></span>${escapeXml(s.name)}</span>`).join("")}</div>`
+        : "";
+      tablesHtml = `${legend}<div class="tables-grid">${tables.map((t: any, i: number) => renderTable(t, i, true)).join("")}</div>`;
+    } else if (useCategories) {
       const groups: { name: string | null; color: string; items: any[] }[] = [];
       tables.forEach((t: any) => {
         const key = t.group_name || null;
@@ -809,6 +833,7 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode, useCat
     } else {
       tablesHtml = `<div class="tables-grid">${tables.map((t: any, i: number) => renderTable(t, i)).join("")}</div>`;
     }
+
 
 
 
@@ -904,6 +929,16 @@ ${unassignedHtml}
             </label>
           ))}
         </div>
+        {useCategories && choice === "list" && (
+          <label className="flex items-start gap-2 mb-6 -mt-3 text-sm cursor-pointer">
+            <input type="checkbox" checked={keepOrder} onChange={(e) => toggleKeepOrder(e.target.checked)} className="mt-1" />
+            <span>
+              <span className="font-medium">Garder les tables en ordre</span>
+              <span className="block text-xs text-foreground/60 mt-0.5">Les tables restent dans l'ordre du plan ; les catégories sont indiquées par le code couleur (avec légende).</span>
+            </span>
+          </label>
+        )}
+
         <div className="flex gap-2 justify-end">
           <button onClick={onClose} className="px-4 py-2 border border-border text-sm">Annuler</button>
           <button onClick={exportNow} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><FileDown className="w-4 h-4" /> Générer le PDF</button>

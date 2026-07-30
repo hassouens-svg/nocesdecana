@@ -336,7 +336,7 @@ export default function SeatingPlan() {
 
       {mode === "plan" ? (
         <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>}>
-          <Plan2DCanvas tables={tables} guestsByTable={guestsByTable} onChanged={load} />
+          <Plan2DCanvas tables={tables} guestsByTable={guestsByTable} onChanged={load} useCategories={useCategories} />
         </Suspense>
       ) : (
       <div className="grid lg:grid-cols-[320px_1fr] gap-6">
@@ -684,7 +684,8 @@ export default function SeatingPlan() {
       {exportOpen && (
         <ExportPlanDialog
           wedding={wedding}
-          tables={tables}
+          tables={sortedTables}
+          useCategories={useCategories}
           guests={guests}
           onClose={() => setExportOpen(false)}
           onPickMode={(m) => { setExportOpen(false); setMode(m); }}
@@ -706,7 +707,7 @@ function TabBtn({ active, onClick, icon, label, badge }: any) {
   );
 }
 
-function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode }: any) {
+function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode, useCategories }: any) {
   const [choice, setChoice] = useState<"list" | "3d">("list");
 
   const exportNow = () => {

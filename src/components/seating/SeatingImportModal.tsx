@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { X, Upload, Loader2, Trash2, Plus, Save, CheckCircle2, FileText } from "lucide-react";
+import { X, Upload, Loader2, Trash2, Plus, Save, CheckCircle2, FileText, AlertTriangle } from "lucide-react";
+
 
 type ImportedTable = {
   name: string;
@@ -33,6 +34,7 @@ export default function SeatingImportModal({ weddingId, onClose, onImported }: P
   const [draftId, setDraftId] = useState<string | null>(null);
   const [items, setItems] = useState<ImportedTable[] | null>(null);
   const [drafts, setDrafts] = useState<any[]>([]);
+  const [guestKeys, setGuestKeys] = useState<Set<string> | null>(null);
 
   const loadDrafts = async () => {
     const { data } = await (supabase as any)
@@ -42,7 +44,35 @@ export default function SeatingImportModal({ weddingId, onClose, onImported }: P
       .order("updated_at", { ascending: false });
     setDrafts(data || []);
   };
-  useEffect(() => { loadDrafts(); }, [weddingId]);
+  const loadGuestKeys = async () => {
+    const { data } = await supabase.from("guests").select("first_name, last_name").eq("wedding_id", weddingId);
+    const set = new Set<string>();
+    (data || []).forEach(g => {
+      const f = norm(g.first_name || "");
+      const l = norm(g.last_name || "");
+      set.add(f + l);
+      set.add(l + f);
+    });
+    setGuestKeys(set);
+  };
+  useEffect(() => { loadDrafts(); loadGuestKeys(); }, [weddingId]);
+
+  // Vérification : tous les noms du plan importé figurent-ils dans la liste d'invités ?
+  const check = useMemo(() => {
+    if (!items || !guestKeys) return null;
+    const all: string[] = [];
+    const missing: { table: string; name: string }[] = [];
+    items.forEach(t => {
+      t.guests.forEach(g => {
+        const clean = g.trim();
+        if (!clean) return;
+        all.push(clean);
+        if (!guestKeys.has(norm(clean))) missing.push({ table: t.name, name: clean });
+      });
+    });
+    return { total: all.length, missing };
+  }, [items, guestKeys]);
+
 
   const analyse = async (file: File) => {
     if (file.size > 15 * 1024 * 1024) { toast.error("Fichier trop volumineux (15 Mo max)"); return; }
@@ -233,6 +263,38 @@ export default function SeatingImportModal({ weddingId, onClose, onImported }: P
               <div className="text-xs text-foreground/60">
                 {filename} — {items.length} table(s). Modifie tout ce que tu veux avant d'enregistrer.
               </div>
+
+              {check && (
+                check.missing.length === 0 ? (
+                  <div className="flex items-start gap-2 border border-green-600/40 bg-green-600/10 p-3">
+                    <CheckCircle2 className="w-4 h-4 text-green-600 mt-0.5 shrink-0" />
+                    <div className="text-sm">
+                      <div className="font-medium text-green-700">Tout est bon</div>
+                      <div className="text-xs text-foreground/70">
+                        Les {check.total} personne(s) du plan figurent déjà dans ta liste d'invités.
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-2 border border-amber-500/50 bg-amber-500/10 p-3">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                    <div className="text-sm min-w-0">
+                      <div className="font-medium text-amber-700">
+                        {check.missing.length} personne(s) sur {check.total} ne sont pas dans la liste d'invités
+                      </div>
+                      <div className="text-xs text-foreground/70 mt-1">
+                        Elles seront créées automatiquement dans la liste d'invités si tu crées le plan. Corrige l'orthographe ci-dessous si c'est un doublon.
+                      </div>
+                      <ul className="text-xs text-foreground/80 mt-2 space-y-0.5 max-h-32 overflow-y-auto">
+                        {check.missing.map((m, k) => (
+                          <li key={k}>• <span className="font-medium">{m.name}</span> <span className="text-foreground/50">({m.table})</span></li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )
+              )}
+
 
               <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
                 {items.map((t, i) => (

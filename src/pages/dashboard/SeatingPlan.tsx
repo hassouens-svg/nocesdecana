@@ -56,17 +56,10 @@ export default function SeatingPlan() {
     let speed = 0;
     let raf = 0;
 
-    const scroller = () => {
-      const el = (document.scrollingElement || document.documentElement) as HTMLElement;
-      const scrollables: HTMLElement[] = [el];
-      return { scrollables };
-    };
-
     const step = () => {
       if (speed !== 0) {
         const el = (document.scrollingElement || document.documentElement) as HTMLElement;
         el.scrollTop += speed;
-        window.scrollBy(0, 0);
       }
       raf = requestAnimationFrame(step);
     };
@@ -84,7 +77,6 @@ export default function SeatingPlan() {
     document.addEventListener("drop", stop);
     document.addEventListener("dragend", stop);
     raf = requestAnimationFrame(step);
-    void scroller;
     return () => {
       document.removeEventListener("dragover", onDragOver);
       document.removeEventListener("drop", stop);

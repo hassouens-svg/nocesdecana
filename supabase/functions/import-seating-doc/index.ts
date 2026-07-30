@@ -37,9 +37,26 @@ Deno.serve(async (req) => {
       rawText = String((r as any)?.text || '')
     } else if (isXls) {
       const wb = XLSX.read(bytes, { type: 'array' })
+
+      // 1) Extraction déterministe : plans de table disposés en COLONNES
+      const detected: any[] = []
+      for (const sn of wb.SheetNames) {
+        const grid: string[][] = XLSX.utils.sheet_to_json(wb.Sheets[sn], {
+          header: 1, blankrows: true, defval: '', raw: false,
+        }) as any
+        detected.push(...extractColumnTables(grid))
+      }
+      if (detected.length) return json({ tables: detected.slice(0, 200) })
+
+      // 2) Sinon, on donne à l'IA une grille avec colonnes explicites (pas du CSV à plat)
       rawText = wb.SheetNames.map((sn) => {
-        const csv = XLSX.utils.sheet_to_csv(wb.Sheets[sn])
-        return `--- Feuille: ${sn} ---\n${csv}`
+        const grid: string[][] = XLSX.utils.sheet_to_json(wb.Sheets[sn], {
+          header: 1, blankrows: true, defval: '', raw: false,
+        }) as any
+        const body = grid.map((row, ri) =>
+          `L${ri + 1} | ` + row.map((c, ci) => `C${ci + 1}:${String(c ?? '').trim()}`).join(' | ')
+        ).join('\n')
+        return `--- Feuille: ${sn} (grille ligne/colonne) ---\n${body}`
       }).join('\n\n')
     } else if (isDocx) {
       try {
@@ -54,6 +71,7 @@ Deno.serve(async (req) => {
 
     rawText = rawText.slice(0, 60000).trim()
     if (!rawText) return json({ tables: [] })
+
 
     const apiKey = Deno.env.get('LOVABLE_API_KEY')
     if (!apiKey) return json({ error: 'IA indisponible' }, 500)

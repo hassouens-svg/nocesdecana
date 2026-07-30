@@ -1020,6 +1020,41 @@ export type Database = {
           },
         ]
       }
+      seating_import_drafts: {
+        Row: {
+          created_at: string
+          filename: string | null
+          id: string
+          payload: Json
+          updated_at: string
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          filename?: string | null
+          id?: string
+          payload?: Json
+          updated_at?: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          filename?: string | null
+          id?: string
+          payload?: Json
+          updated_at?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seating_import_drafts_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       suppressed_emails: {
         Row: {
           created_at: string

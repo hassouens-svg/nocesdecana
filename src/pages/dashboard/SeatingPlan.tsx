@@ -37,6 +37,14 @@ export default function SeatingPlan() {
   const [search, setSearch] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [useCategories, setUseCategories] = useState<boolean>(() => {
+    try { return localStorage.getItem("seating_use_categories") === "1"; } catch { return false; }
+  });
+  const toggleCategories = (v: boolean) => {
+    setUseCategories(v);
+    try { localStorage.setItem("seating_use_categories", v ? "1" : "0"); } catch { /* ignore */ }
+  };
+
 
 
 

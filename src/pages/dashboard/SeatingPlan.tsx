@@ -49,28 +49,40 @@ export default function SeatingPlan() {
      Quand on tient un invité près du haut/bas de l'écran, la page défile
      automatiquement pour pouvoir déposer sur une table plus bas ou plus haut. */
   const dragging = !!(draggedGuest || draggedRosterId);
+  const tablesScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!dragging) return;
     const EDGE = 110;      // zone sensible en px
     const MAX_SPEED = 22;  // px par frame
     let speed = 0;
+    let inner = false;
     let raf = 0;
 
     const step = () => {
       if (speed !== 0) {
-        const el = (document.scrollingElement || document.documentElement) as HTMLElement;
-        el.scrollTop += speed;
+        const box = tablesScrollRef.current;
+        const canInner = inner && box && box.scrollHeight > box.clientHeight + 4;
+        if (canInner) box!.scrollTop += speed;
+        else {
+          const el = (document.scrollingElement || document.documentElement) as HTMLElement;
+          el.scrollTop += speed;
+        }
       }
       raf = requestAnimationFrame(step);
     };
 
     const onDragOver = (e: DragEvent) => {
       const y = e.clientY;
-      const h = window.innerHeight;
-      if (y < EDGE) speed = -Math.ceil(MAX_SPEED * ((EDGE - y) / EDGE));
-      else if (y > h - EDGE) speed = Math.ceil(MAX_SPEED * ((y - (h - EDGE)) / EDGE));
+      const box = tablesScrollRef.current;
+      const r = box?.getBoundingClientRect();
+      inner = !!(r && e.clientX >= r.left && e.clientX <= r.right && y >= r.top && y <= r.bottom);
+      const top = inner && r ? r.top : 0;
+      const bottom = inner && r ? r.bottom : window.innerHeight;
+      if (y < top + EDGE) speed = -Math.ceil(MAX_SPEED * ((top + EDGE - y) / EDGE));
+      else if (y > bottom - EDGE) speed = Math.ceil(MAX_SPEED * ((y - (bottom - EDGE)) / EDGE));
       else speed = 0;
     };
+
     const stop = () => { speed = 0; };
 
     document.addEventListener("dragover", onDragOver);

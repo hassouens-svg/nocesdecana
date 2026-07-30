@@ -34,6 +34,7 @@ export default function SeatingImportModal({ weddingId, onClose, onImported }: P
   const [draftId, setDraftId] = useState<string | null>(null);
   const [items, setItems] = useState<ImportedTable[] | null>(null);
   const [drafts, setDrafts] = useState<any[]>([]);
+  const [guestKeys, setGuestKeys] = useState<Set<string> | null>(null);
 
   const loadDrafts = async () => {
     const { data } = await (supabase as any)
@@ -43,7 +44,35 @@ export default function SeatingImportModal({ weddingId, onClose, onImported }: P
       .order("updated_at", { ascending: false });
     setDrafts(data || []);
   };
-  useEffect(() => { loadDrafts(); }, [weddingId]);
+  const loadGuestKeys = async () => {
+    const { data } = await supabase.from("guests").select("first_name, last_name").eq("wedding_id", weddingId);
+    const set = new Set<string>();
+    (data || []).forEach(g => {
+      const f = norm(g.first_name || "");
+      const l = norm(g.last_name || "");
+      set.add(f + l);
+      set.add(l + f);
+    });
+    setGuestKeys(set);
+  };
+  useEffect(() => { loadDrafts(); loadGuestKeys(); }, [weddingId]);
+
+  // Vérification : tous les noms du plan importé figurent-ils dans la liste d'invités ?
+  const check = useMemo(() => {
+    if (!items || !guestKeys) return null;
+    const all: string[] = [];
+    const missing: { table: string; name: string }[] = [];
+    items.forEach(t => {
+      t.guests.forEach(g => {
+        const clean = g.trim();
+        if (!clean) return;
+        all.push(clean);
+        if (!guestKeys.has(norm(clean))) missing.push({ table: t.name, name: clean });
+      });
+    });
+    return { total: all.length, missing };
+  }, [items, guestKeys]);
+
 
   const analyse = async (file: File) => {
     if (file.size > 15 * 1024 * 1024) { toast.error("Fichier trop volumineux (15 Mo max)"); return; }

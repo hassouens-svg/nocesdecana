@@ -76,6 +76,24 @@ export default function SeatingPlan() {
     total: guests.length,
   };
 
+  /* ---------- Regroupement des tables par catégorie ---------- */
+  const groupedTables = (() => {
+    const map = new Map<string, { key: string; name: string | null; color: string; items: any[]; seated: number }>();
+    tables.forEach(t => {
+      const key = t.group_name || "__none__";
+      if (!map.has(key)) {
+        map.set(key, { key, name: t.group_name || null, color: t.group_color || "#C9A96E", items: [], seated: 0 });
+      }
+      const g = map.get(key)!;
+      g.items.push(t);
+      g.seated += (guestsByTable[t.id] || []).length;
+      if (t.group_color) g.color = t.group_color;
+    });
+    return Array.from(map.values()).sort((a, b) => (a.name ? 0 : 1) - (b.name ? 0 : 1));
+  })();
+  const groupNames = Array.from(new Set(tables.map(t => t.group_name).filter(Boolean))) as string[];
+
+
   /* ---------- Tables ---------- */
   const addTable = async () => {
     const name = prompt("Nom / numéro de la table :", `Table ${tables.length + 1}`);

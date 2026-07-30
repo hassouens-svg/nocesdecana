@@ -293,6 +293,18 @@ export default function SeatingPlan() {
         <button onClick={() => window.print()} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Printer className="w-4 h-4" /> Imprimer</button>
       </div>
 
+      <label className="flex items-center gap-2 mb-5 text-sm cursor-pointer select-none">
+        <input
+          type="checkbox"
+          checked={useCategories}
+          onChange={e => toggleCategories(e.target.checked)}
+          className="w-4 h-4 accent-[hsl(var(--gold-dark,40_40%_50%))]"
+        />
+        <span>Prendre en compte les catégories</span>
+        <span className="text-xs text-foreground/50">(regroupe les tables par catégorie, dans le plan et dans l'export PDF)</span>
+      </label>
+
+
       {importOpen && (
         <Suspense fallback={null}>
           <SeatingImportModal weddingId={wedding.id} onClose={() => setImportOpen(false)} onImported={load} />

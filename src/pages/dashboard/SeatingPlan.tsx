@@ -2,17 +2,29 @@ import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, FileDown } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, FileDown, LayoutGrid } from "lucide-react";
 import { toast } from "sonner";
 
 const Plan3DMode = lazy(() => import("@/components/seating/Plan3DMode"));
+const Plan2DCanvas = lazy(() => import("@/components/seating/Plan2DCanvas"));
+
+const GROUP_COLORS = [
+  { v: "#C9A96E", l: "Or" },
+  { v: "#7C9A92", l: "Eucalyptus" },
+  { v: "#B56576", l: "Bordeaux" },
+  { v: "#6D6875", l: "Prune" },
+  { v: "#4A7C9E", l: "Bleu" },
+  { v: "#D08C60", l: "Terracotta" },
+  { v: "#5F8D4E", l: "Vert" },
+  { v: "#9A8C98", l: "Lilas" },
+];
 
 /**
- * Plan de table — 2 modes : Liste (drag-drop) et 3D (vue immersive).
+ * Plan de table — 3 modes : Liste (drag-drop), Plan 2D (disposition libre) et 3D.
  */
 export default function SeatingPlan() {
   const { wedding, refresh: refreshWedding } = useWedding();
-  const [mode, setMode] = useState<"list" | "3d">("list");
+  const [mode, setMode] = useState<"list" | "plan" | "3d">("list");
   const [tables, setTables] = useState<any[]>([]);
   const [guests, setGuests] = useState<any[]>([]);
   const [roster, setRoster] = useState<any[]>([]);
@@ -22,6 +34,7 @@ export default function SeatingPlan() {
   const [filter, setFilter] = useState<"all" | "yes" | "no_response" | "unassigned">("yes");
   const [search, setSearch] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
+
 
 
   const load = async () => {

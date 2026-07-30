@@ -972,7 +972,7 @@ ${unassignedHtml}
             <input type="checkbox" checked={keepOrder} onChange={(e) => toggleKeepOrder(e.target.checked)} className="mt-1" />
             <span>
               <span className="font-medium">Garder les tables en ordre</span>
-              <span className="block text-xs text-foreground/60 mt-0.5">Les tables restent dans l'ordre du plan ; les catégories sont indiquées par le code couleur (avec légende).</span>
+              <span className="block text-xs text-foreground/60 mt-0.5">Les tables sont triées par numéro (Table 1, 2, 3…) ; les catégories sont indiquées par le code couleur avec une légende claire.</span>
             </span>
           </label>
         )}

@@ -460,20 +460,9 @@ export default function SeatingPlan() {
               Aucune table — clique sur « Nouvelle table » pour commencer.
             </div>
           ) : (
-            <div className="space-y-8">
-              {groupedTables.map(grp => (
-                <div key={grp.key}>
-                  {grp.name && (
-                    <div className="flex items-center gap-2 mb-3 border-b border-border pb-2">
-                      <span className="w-3 h-3 rounded-full shrink-0" style={{ background: grp.color }} />
-                      <h3 className="display text-lg">{grp.name}</h3>
-                      <span className="text-xs text-foreground/50">
-                        {grp.items.length} table{grp.items.length > 1 ? "s" : ""} · {grp.seated} invité{grp.seated > 1 ? "s" : ""}
-                      </span>
-                    </div>
-                  )}
-                  <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {grp.items.map(t => {
+            <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              {sortedTables.map(t => {
+
 
                 const occupants = guestsByTable[t.id] || [];
                 const cap = t.capacity ?? 999;

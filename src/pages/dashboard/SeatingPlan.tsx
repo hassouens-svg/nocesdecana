@@ -741,7 +741,33 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode, useCat
       </div>`;
     };
 
-    const tablesHtml = `<div class="tables-grid">${tables.map((t: any, i: number) => renderTable(t, i)).join("")}</div>`;
+    let tablesHtml: string;
+    if (useCategories) {
+      const groups: { name: string | null; color: string; items: any[] }[] = [];
+      tables.forEach((t: any) => {
+        const key = t.group_name || null;
+        let g = groups.find(x => x.name === key);
+        if (!g) { g = { name: key, color: t.group_color || "#C9A96E", items: [] }; groups.push(g); }
+        if (t.group_color) g.color = t.group_color;
+        g.items.push(t);
+      });
+      groups.sort((a, b) => (a.name ? 0 : 1) - (b.name ? 0 : 1));
+      let idx = 0;
+      tablesHtml = groups.map(g => {
+        const inner = g.items.map((t: any) => renderTable(t, idx++)).join("");
+        const label = g.name || "Sans catégorie";
+        return `<div style="margin-bottom:10mm">
+          <div style="display:flex;align-items:center;gap:8px;border-bottom:2px solid ${g.color};padding-bottom:4px;margin-bottom:6mm">
+            <span style="width:10px;height:10px;border-radius:50%;background:${g.color};display:inline-block"></span>
+            <span style="font-size:11pt;letter-spacing:3px;text-transform:uppercase;color:#555">${escapeXml(label)}</span>
+          </div>
+          <div class="tables-grid">${inner}</div>
+        </div>`;
+      }).join("");
+    } else {
+      tablesHtml = `<div class="tables-grid">${tables.map((t: any, i: number) => renderTable(t, i)).join("")}</div>`;
+    }
+
 
 
 

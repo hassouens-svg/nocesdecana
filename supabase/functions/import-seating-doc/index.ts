@@ -147,3 +147,60 @@ function json(body: unknown, status = 200) {
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })
 }
+
+const cell = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim()
+const isTableHeader = (s: string) =>
+  /^(table|tab\.?|tbl)\b/i.test(s) ||
+  /^(mari[ée]s?|honneur|présidence|presidence)\b/i.test(s)
+
+/**
+ * Détection déterministe des plans disposés en COLONNES :
+ * une cellule d'en-tête ("Table 4", "Table Émeraude", …) et, dessous,
+ * les invités de cette table dans la MÊME colonne. Aucun mélange possible.
+ */
+function extractColumnTables(grid: string[][]) {
+  const rows = grid.length
+  const headerRows = new Set<number>()
+  for (let r = 0; r < rows; r++) {
+    const line = grid[r] || []
+    let count = 0
+    for (const c of line) if (isTableHeader(cell(c))) count++
+    if (count >= 1) headerRows.add(r)
+  }
+  if (!headerRows.size) return []
+
+  const out: any[] = []
+  for (const r of Array.from(headerRows).sort((a, b) => a - b)) {
+    const line = grid[r] || []
+    for (let c = 0; c < line.length; c++) {
+      const name = cell(line[c])
+      if (!isTableHeader(name)) continue
+
+      const guests: string[] = []
+      let blanks = 0
+      for (let rr = r + 1; rr < rows; rr++) {
+        if (headerRows.has(rr)) break
+        const v = cell((grid[rr] || [])[c])
+        if (!v) { blanks++; if (blanks >= 6) break; continue }
+        blanks = 0
+        if (isTableHeader(v)) break
+        if (/^\d+([.,]\d+)?$/.test(v)) continue
+        if (v.length > 120) continue
+        guests.push(v)
+        if (guests.length >= 60) break
+      }
+      out.push({
+        name: name.slice(0, 120),
+        capacity: Math.max(1, Math.min(60, guests.length || 8)),
+        shape: 'round',
+        group_name: '',
+        notes: '',
+        guests,
+      })
+    }
+  }
+
+  const withGuests = out.filter(t => t.guests.length > 0)
+  return withGuests.length >= 2 ? withGuests : []
+}
+

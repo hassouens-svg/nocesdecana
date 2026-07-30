@@ -124,6 +124,29 @@ export default function SeatingPlan() {
     load();
   };
 
+  // Assigne une catégorie à la table (couleur héritée du groupe ou attribuée automatiquement)
+  const setTableGroup = async (t: any, name: string) => {
+    if (!name) {
+      await updateTable(t.id, { group_name: null, group_color: null });
+      return;
+    }
+    const existing = tables.find(x => x.group_name === name && x.group_color)?.group_color;
+    const used = new Set(tables.map(x => x.group_color).filter(Boolean));
+    const color = existing || (GROUP_COLORS.find(c => !used.has(c.v))?.v ?? GROUP_COLORS[0].v);
+    await updateTable(t.id, { group_name: name, group_color: color });
+  };
+
+  // Change la couleur de toute la catégorie
+  const setGroupColor = async (t: any, color: string) => {
+    if (t.group_name) {
+      await supabase.from("plan_tables").update({ group_color: color || null } as any).eq("wedding_id", wedding.id).eq("group_name", t.group_name);
+      load();
+    } else {
+      await updateTable(t.id, { group_color: color || null });
+    }
+  };
+
+
   const deleteTable = async (id: string) => {
     if (!confirm("Supprimer cette table ? Les invités seront remis dans la liste non assignés.")) return;
     await supabase.from("guests").update({ table_id: null, seat_number: null }).eq("table_id", id);

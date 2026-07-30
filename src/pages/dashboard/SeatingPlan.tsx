@@ -390,7 +390,15 @@ export default function SeatingPlan() {
 
       {mode === "plan" ? (
         <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>}>
-          <Plan2DCanvas tables={tables} guestsByTable={guestsByTable} onChanged={load} useCategories={useCategories} />
+          <Plan2DCanvas
+            tables={tables}
+            guestsByTable={guestsByTable}
+            onChanged={load}
+            useCategories={useCategories}
+            weddingId={wedding?.id}
+            weddingName={wedding ? `${wedding.partner1_name} & ${wedding.partner2_name}` : "Plan de salle"}
+            initialDecor={Array.isArray((wedding?.room_canvas as any)?.decor) ? (wedding!.room_canvas as any).decor : []}
+          />
         </Suspense>
       ) : (
       <div className="grid lg:grid-cols-[320px_1fr] gap-6">

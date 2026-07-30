@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, FileDown, LayoutGrid } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, FileDown, LayoutGrid, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 const Plan3DMode = lazy(() => import("@/components/seating/Plan3DMode"));
 const Plan2DCanvas = lazy(() => import("@/components/seating/Plan2DCanvas"));
+const SeatingImportModal = lazy(() => import("@/components/seating/SeatingImportModal"));
+
 
 const GROUP_COLORS = [
   { v: "#C9A96E", l: "Or" },
@@ -34,6 +36,8 @@ export default function SeatingPlan() {
   const [filter, setFilter] = useState<"all" | "yes" | "no_response" | "unassigned">("yes");
   const [search, setSearch] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+
 
 
 

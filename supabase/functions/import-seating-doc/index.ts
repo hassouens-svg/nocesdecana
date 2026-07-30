@@ -1,0 +1,128 @@
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+import { extractText } from 'https://esm.sh/unpdf@0.12.1'
+import mammoth from 'https://esm.sh/mammoth@1.8.0?target=deno'
+import * as XLSX from 'https://esm.sh/xlsx@0.18.5'
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
+
+  try {
+    const { fileBase64, mime, filename } = await req.json()
+    if (!fileBase64 || typeof fileBase64 !== 'string') {
+      return json({ error: 'fileBase64 required' }, 400)
+    }
+
+    const binary = atob(fileBase64)
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+
+    if (bytes.byteLength > 15 * 1024 * 1024) {
+      return json({ error: 'Fichier trop volumineux (15 Mo max)' }, 413)
+    }
+
+    const name = String(filename || '').toLowerCase()
+    const m = String(mime || '')
+    const isPdf = m.includes('pdf') || name.endsWith('.pdf')
+    const isDocx = m.includes('word') || name.endsWith('.docx') || name.endsWith('.doc')
+    const isXls = m.includes('sheet') || m.includes('excel') || m.includes('csv') ||
+      name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.csv')
+
+    let rawText = ''
+    if (isPdf) {
+      const r = await extractText(bytes, { mergePages: true })
+      rawText = String((r as any)?.text || '')
+    } else if (isXls) {
+      const wb = XLSX.read(bytes, { type: 'array' })
+      rawText = wb.SheetNames.map((sn) => {
+        const csv = XLSX.utils.sheet_to_csv(wb.Sheets[sn])
+        return `--- Feuille: ${sn} ---\n${csv}`
+      }).join('\n\n')
+    } else if (isDocx) {
+      try {
+        const r = await (mammoth as any).extractRawText({ buffer: bytes })
+        rawText = String(r?.value || '')
+      } catch {
+        return json({ error: 'Impossible de lire ce document Word' }, 400)
+      }
+    } else {
+      return json({ error: 'Format non supporté (PDF, Word ou Excel)' }, 400)
+    }
+
+    rawText = rawText.slice(0, 60000).trim()
+    if (!rawText) return json({ tables: [] })
+
+    const apiKey = Deno.env.get('LOVABLE_API_KEY')
+    if (!apiKey) return json({ error: 'IA indisponible' }, 500)
+
+    const systemPrompt = `Tu extrais un PLAN DE TABLE de mariage depuis un document brut (PDF, Word ou tableur converti en CSV).
+Retourne STRICTEMENT ce JSON :
+{
+  "tables": [
+    {
+      "name": "Table 1 / Table des mariés / …",
+      "capacity": 8,
+      "shape": "round" ou "rect",
+      "group_name": "catégorie du groupe (ex: Adultes, Enfants, Famille, Amis) ou \\"\\"",
+      "notes": "commentaire/remarque associé à cette table ou \\"\\"",
+      "guests": ["Prénom Nom", "…"]
+    }
+  ]
+}
+Règles :
+- Reconnais les catégories/regroupements de tables (titres de sections, colonnes "catégorie", couleurs décrites, etc.).
+- Reconnais les commentaires/remarques/observations et mets-les dans "notes" de la table concernée.
+- capacity : nombre de places si indiqué, sinon le nombre d'invités listés, sinon 8.
+- shape : "round" par défaut, "rect" si le document dit rectangulaire/rectangle/impériale.
+- Ne saute AUCUNE table ni AUCUN invité. Garde l'ordre du document.
+- Pas de texte hors JSON.`
+
+    const aiRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: `Document :\n\n${rawText}` },
+        ],
+        response_format: { type: 'json_object' },
+      }),
+    })
+
+    if (aiRes.status === 429) return json({ error: 'Trop de requêtes, réessaie dans un instant.' }, 429)
+    if (aiRes.status === 402) return json({ error: 'Crédits IA épuisés.' }, 402)
+    if (!aiRes.ok) {
+      const errTxt = await aiRes.text()
+      console.error('AI error', aiRes.status, errTxt)
+      return json({ error: 'IA indisponible', details: errTxt }, 502)
+    }
+
+    const aiJson = await aiRes.json()
+    let parsed: any = {}
+    try { parsed = JSON.parse(aiJson.choices?.[0]?.message?.content || '{}') } catch { parsed = {} }
+
+    const tables = Array.isArray(parsed.tables) ? parsed.tables.slice(0, 200).map((t: any, i: number) => ({
+      name: String(t.name || `Table ${i + 1}`).slice(0, 120),
+      capacity: Math.max(1, Math.min(60, parseInt(t.capacity) || (Array.isArray(t.guests) ? t.guests.length : 0) || 8)),
+      shape: t.shape === 'rect' ? 'rect' : 'round',
+      group_name: String(t.group_name || '').slice(0, 80),
+      notes: String(t.notes || '').slice(0, 1000),
+      guests: Array.isArray(t.guests) ? t.guests.slice(0, 60).map((g: any) => String(g || '').slice(0, 120)).filter(Boolean) : [],
+    })) : []
+
+    return json({ tables })
+  } catch (e) {
+    return json({ error: String((e as Error).message || e) }, 500)
+  }
+})
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
+}

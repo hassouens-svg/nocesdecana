@@ -10,13 +10,14 @@ type Props = {
   tables: any[];
   guestsByTable: Record<string, any[]>;
   onChanged: () => void;
+  useCategories?: boolean;
 };
 
 /**
  * Plan 2D : disposition libre des tables (glisser-déposer dans l'espace).
  * Les positions sont stockées dans plan_tables.position_x / position_y.
  */
-export default function Plan2DCanvas({ tables, guestsByTable, onChanged }: Props) {
+export default function Plan2DCanvas({ tables, guestsByTable, onChanged, useCategories = false }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<Record<string, { x: number; y: number }>>({});
   const [dragId, setDragId] = useState<string | null>(null);
@@ -106,7 +107,7 @@ export default function Plan2DCanvas({ tables, guestsByTable, onChanged }: Props
             const p = getPos(t);
             const occ = (guestsByTable[t.id] || []).length;
             const cap = t.capacity ?? 999;
-            const color = t.group_color || "#C9A96E";
+            const color = (useCategories && t.group_color) || "#C9A96E";
             return (
               <div
                 key={t.id}
@@ -127,7 +128,7 @@ export default function Plan2DCanvas({ tables, guestsByTable, onChanged }: Props
                 <div className="w-full h-full flex flex-col items-center justify-center text-center px-1 pointer-events-none">
                   <div className="text-[11px] md:text-sm font-medium truncate max-w-full">{t.name}</div>
                   <div className="text-[9px] md:text-[11px] text-foreground/60">{occ}/{cap === 999 ? "∞" : cap}</div>
-                  {t.group_name && (
+                  {useCategories && t.group_name && (
                     <div className="text-[8px] md:text-[10px] uppercase tracking-wider" style={{ color }}>{t.group_name}</div>
                   )}
                 </div>

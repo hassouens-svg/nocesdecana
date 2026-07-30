@@ -45,6 +45,48 @@ export default function SeatingPlan() {
     try { localStorage.setItem("seating_use_categories", v ? "1" : "0"); } catch { /* ignore */ }
   };
 
+  /* ---------- Auto-scroll vertical pendant le glisser-déposer ----------
+     Quand on tient un invité près du haut/bas de l'écran, la page défile
+     automatiquement pour pouvoir déposer sur une table plus bas ou plus haut. */
+  const dragging = !!(draggedGuest || draggedRosterId);
+  useEffect(() => {
+    if (!dragging) return;
+    const EDGE = 110;      // zone sensible en px
+    const MAX_SPEED = 22;  // px par frame
+    let speed = 0;
+    let raf = 0;
+
+    const step = () => {
+      if (speed !== 0) {
+        const el = (document.scrollingElement || document.documentElement) as HTMLElement;
+        el.scrollTop += speed;
+      }
+      raf = requestAnimationFrame(step);
+    };
+
+    const onDragOver = (e: DragEvent) => {
+      const y = e.clientY;
+      const h = window.innerHeight;
+      if (y < EDGE) speed = -Math.ceil(MAX_SPEED * ((EDGE - y) / EDGE));
+      else if (y > h - EDGE) speed = Math.ceil(MAX_SPEED * ((y - (h - EDGE)) / EDGE));
+      else speed = 0;
+    };
+    const stop = () => { speed = 0; };
+
+    document.addEventListener("dragover", onDragOver);
+    document.addEventListener("drop", stop);
+    document.addEventListener("dragend", stop);
+    raf = requestAnimationFrame(step);
+    return () => {
+      document.removeEventListener("dragover", onDragOver);
+      document.removeEventListener("drop", stop);
+      document.removeEventListener("dragend", stop);
+      cancelAnimationFrame(raf);
+    };
+  }, [dragging]);
+
+
+
 
 
 

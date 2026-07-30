@@ -522,7 +522,10 @@ export default function SeatingPlan() {
         </aside>
 
         {/* ---------- Tables ---------- */}
-        <div>
+        <div
+          ref={tablesScrollRef}
+          className="lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pr-2"
+        >
           <datalist id="table-groups">
             {groupNames.map(n => <option key={n} value={n} />)}
           </datalist>

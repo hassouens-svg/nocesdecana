@@ -799,9 +799,12 @@ export type Database = {
           capacity: number
           chair_count: number | null
           created_at: string
+          group_color: string | null
+          group_name: string | null
           id: string
           length: number
           name: string
+          notes: string | null
           position_3d: Json
           position_x: number | null
           position_y: number | null
@@ -816,9 +819,12 @@ export type Database = {
           capacity?: number
           chair_count?: number | null
           created_at?: string
+          group_color?: string | null
+          group_name?: string | null
           id?: string
           length?: number
           name: string
+          notes?: string | null
           position_3d?: Json
           position_x?: number | null
           position_y?: number | null
@@ -833,9 +839,12 @@ export type Database = {
           capacity?: number
           chair_count?: number | null
           created_at?: string
+          group_color?: string | null
+          group_name?: string | null
           id?: string
           length?: number
           name?: string
+          notes?: string | null
           position_3d?: Json
           position_x?: number | null
           position_y?: number | null
@@ -1902,9 +1911,12 @@ export type Database = {
           capacity: number
           chair_count: number | null
           created_at: string
+          group_color: string | null
+          group_name: string | null
           id: string
           length: number
           name: string
+          notes: string | null
           position_3d: Json
           position_x: number | null
           position_y: number | null

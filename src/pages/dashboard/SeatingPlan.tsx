@@ -2,17 +2,29 @@ import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, FileDown } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, Users, Search, Wand2, X, Printer, QrCode, Copy, List, Box, Loader2, FileDown, LayoutGrid } from "lucide-react";
 import { toast } from "sonner";
 
 const Plan3DMode = lazy(() => import("@/components/seating/Plan3DMode"));
+const Plan2DCanvas = lazy(() => import("@/components/seating/Plan2DCanvas"));
+
+const GROUP_COLORS = [
+  { v: "#C9A96E", l: "Or" },
+  { v: "#7C9A92", l: "Eucalyptus" },
+  { v: "#B56576", l: "Bordeaux" },
+  { v: "#6D6875", l: "Prune" },
+  { v: "#4A7C9E", l: "Bleu" },
+  { v: "#D08C60", l: "Terracotta" },
+  { v: "#5F8D4E", l: "Vert" },
+  { v: "#9A8C98", l: "Lilas" },
+];
 
 /**
- * Plan de table — 2 modes : Liste (drag-drop) et 3D (vue immersive).
+ * Plan de table — 3 modes : Liste (drag-drop), Plan 2D (disposition libre) et 3D.
  */
 export default function SeatingPlan() {
   const { wedding, refresh: refreshWedding } = useWedding();
-  const [mode, setMode] = useState<"list" | "3d">("list");
+  const [mode, setMode] = useState<"list" | "plan" | "3d">("list");
   const [tables, setTables] = useState<any[]>([]);
   const [guests, setGuests] = useState<any[]>([]);
   const [roster, setRoster] = useState<any[]>([]);
@@ -22,6 +34,7 @@ export default function SeatingPlan() {
   const [filter, setFilter] = useState<"all" | "yes" | "no_response" | "unassigned">("yes");
   const [search, setSearch] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
+
 
 
   const load = async () => {
@@ -63,23 +76,76 @@ export default function SeatingPlan() {
     total: guests.length,
   };
 
+  /* ---------- Regroupement des tables par catégorie ---------- */
+  const groupedTables = (() => {
+    const map = new Map<string, { key: string; name: string | null; color: string; items: any[]; seated: number }>();
+    tables.forEach(t => {
+      const key = t.group_name || "__none__";
+      if (!map.has(key)) {
+        map.set(key, { key, name: t.group_name || null, color: t.group_color || "#C9A96E", items: [], seated: 0 });
+      }
+      const g = map.get(key)!;
+      g.items.push(t);
+      g.seated += (guestsByTable[t.id] || []).length;
+      if (t.group_color) g.color = t.group_color;
+    });
+    return Array.from(map.values()).sort((a, b) => (a.name ? 0 : 1) - (b.name ? 0 : 1));
+  })();
+  const groupNames = Array.from(new Set(tables.map(t => t.group_name).filter(Boolean))) as string[];
+
+
   /* ---------- Tables ---------- */
   const addTable = async () => {
     const name = prompt("Nom / numéro de la table :", `Table ${tables.length + 1}`);
     if (!name) return;
     const capStr = prompt("Capacité max (laisser vide pour aucune limite) :", "8");
     const capacity = capStr && capStr.trim() ? Math.max(1, parseInt(capStr) || 8) : 999;
+    const groups = Array.from(new Set(tables.map(t => t.group_name).filter(Boolean)));
+    const group = prompt(
+      `Catégorie / groupe (ex. Adultes, Enfants, Famille) — laisser vide si aucune${groups.length ? `\nExistantes : ${groups.join(", ")}` : ""}`,
+      groups[0] || ""
+    );
+    const groupName = group && group.trim() ? group.trim() : null;
+    const existingColor = tables.find(t => t.group_name === groupName)?.group_color;
+    const color = groupName
+      ? existingColor || GROUP_COLORS[groups.length % GROUP_COLORS.length].v
+      : null;
     const { error } = await supabase.from("plan_tables").insert({
       wedding_id: wedding.id, name, capacity, chair_count: capacity,
-      shape: "round", position_x: 100, position_y: 100, rotation: 0,
-    });
+      shape: "round", position_x: 60 + (tables.length % 6) * 200, position_y: 60 + Math.floor(tables.length / 6) * 170, rotation: 0,
+      group_name: groupName, group_color: color,
+    } as any);
     if (error) toast.error(error.message); else load();
   };
+
 
   const updateTable = async (id: string, patch: any) => {
     await supabase.from("plan_tables").update(patch).eq("id", id);
     load();
   };
+
+  // Assigne une catégorie à la table (couleur héritée du groupe ou attribuée automatiquement)
+  const setTableGroup = async (t: any, name: string) => {
+    if (!name) {
+      await updateTable(t.id, { group_name: null, group_color: null });
+      return;
+    }
+    const existing = tables.find(x => x.group_name === name && x.group_color)?.group_color;
+    const used = new Set(tables.map(x => x.group_color).filter(Boolean));
+    const color = existing || (GROUP_COLORS.find(c => !used.has(c.v))?.v ?? GROUP_COLORS[0].v);
+    await updateTable(t.id, { group_name: name, group_color: color });
+  };
+
+  // Change la couleur de toute la catégorie
+  const setGroupColor = async (t: any, color: string) => {
+    if (t.group_name) {
+      await supabase.from("plan_tables").update({ group_color: color || null } as any).eq("wedding_id", wedding.id).eq("group_name", t.group_name);
+      load();
+    } else {
+      await updateTable(t.id, { group_color: color || null });
+    }
+  };
+
 
   const deleteTable = async (id: string) => {
     if (!confirm("Supprimer cette table ? Les invités seront remis dans la liste non assignés.")) return;
@@ -173,7 +239,9 @@ export default function SeatingPlan() {
       {/* Onglets Mode liste / Mode 3D */}
       <div className="flex border-b border-border mb-6 overflow-x-auto">
         <TabBtn active={mode === "list"} onClick={() => setMode("list")} icon={<List className="w-4 h-4" />} label="Mode liste" />
-        <TabBtn active={mode === "3d"} onClick={() => setMode("3d")} icon={<Box className="w-4 h-4" />} label="Mode 3D" badge="Nouveau" />
+        <TabBtn active={mode === "plan"} onClick={() => setMode("plan")} icon={<LayoutGrid className="w-4 h-4" />} label="Disposition salle" badge="Nouveau" />
+        <TabBtn active={mode === "3d"} onClick={() => setMode("3d")} icon={<Box className="w-4 h-4" />} label="Mode 3D" />
+
       </div>
 
       {mode === "3d" ? (
@@ -222,6 +290,11 @@ export default function SeatingPlan() {
         </div>
       )}
 
+      {mode === "plan" ? (
+        <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>}>
+          <Plan2DCanvas tables={tables} guestsByTable={guestsByTable} onChanged={load} />
+        </Suspense>
+      ) : (
       <div className="grid lg:grid-cols-[320px_1fr] gap-6">
         {/* ---------- Panneau invités ---------- */}
         <aside className="bg-card border border-border p-4 lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-8rem)] flex flex-col">
@@ -364,13 +437,30 @@ export default function SeatingPlan() {
 
         {/* ---------- Tables ---------- */}
         <div>
+          <datalist id="table-groups">
+            {groupNames.map(n => <option key={n} value={n} />)}
+          </datalist>
+
           {tables.length === 0 ? (
             <div className="bg-card border border-dashed border-border p-12 text-center text-foreground/50">
               Aucune table — clique sur « Nouvelle table » pour commencer.
             </div>
           ) : (
-            <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {tables.map(t => {
+            <div className="space-y-8">
+              {groupedTables.map(grp => (
+                <div key={grp.key}>
+                  {grp.name && (
+                    <div className="flex items-center gap-2 mb-3 border-b border-border pb-2">
+                      <span className="w-3 h-3 rounded-full shrink-0" style={{ background: grp.color }} />
+                      <h3 className="display text-lg">{grp.name}</h3>
+                      <span className="text-xs text-foreground/50">
+                        {grp.items.length} table{grp.items.length > 1 ? "s" : ""} · {grp.seated} invité{grp.seated > 1 ? "s" : ""}
+                      </span>
+                    </div>
+                  )}
+                  <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              {grp.items.map(t => {
+
                 const occupants = guestsByTable[t.id] || [];
                 const cap = t.capacity ?? 999;
                 const full = occupants.length >= cap;
@@ -402,6 +492,43 @@ export default function SeatingPlan() {
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
+
+                    {/* Catégorie + couleur */}
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="w-3 h-3 rounded-full shrink-0 border border-border" style={{ background: t.group_color || "transparent" }} />
+                      <input
+                        list="table-groups"
+                        defaultValue={t.group_name || ""}
+                        placeholder="Catégorie (ex. Adultes)"
+                        onBlur={e => {
+                          const v = e.target.value.trim();
+                          if (v === (t.group_name || "")) return;
+                          setTableGroup(t, v);
+                        }}
+                        className="flex-1 min-w-0 text-xs bg-secondary/40 border border-border px-2 py-1 focus:outline-none focus:border-gold-dark"
+                      />
+                      <select
+                        value={t.group_color || ""}
+                        onChange={e => setGroupColor(t, e.target.value)}
+                        className="text-xs bg-secondary/40 border border-border px-1 py-1 w-24"
+                      >
+                        <option value="">Couleur…</option>
+                        {GROUP_COLORS.map(c => <option key={c.v} value={c.v}>{c.l}</option>)}
+                      </select>
+                    </div>
+
+                    {/* Commentaire */}
+                    <textarea
+                      defaultValue={t.notes || ""}
+                      placeholder="Commentaire sur la table (ex. proche de la piste, service en premier…)"
+                      rows={2}
+                      onBlur={e => {
+                        if (e.target.value === (t.notes || "")) return;
+                        updateTable(t.id, { notes: e.target.value || null });
+                      }}
+                      className="w-full text-xs bg-secondary/30 border border-border px-2 py-1.5 mb-3 resize-y focus:outline-none focus:border-gold-dark"
+                    />
+
 
                     {/* Capacité */}
                     <div className="flex items-center gap-3 mb-3 text-xs">
@@ -501,8 +628,12 @@ export default function SeatingPlan() {
                   </div>
                 );
               })}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
+
 
           <div className="mt-6 bg-card border border-border p-4 text-xs text-foreground/70">
             <strong>Astuce :</strong> glisse-dépose un invité depuis le panneau de gauche vers une table.
@@ -511,6 +642,8 @@ export default function SeatingPlan() {
           </div>
         </div>
       </div>
+      )}
+
         </>
       )}
 
@@ -560,17 +693,44 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode }: any)
     const totalConfirmed = guests.filter((g: any) => g.rsvp_status === "yes").length;
     const totalSeated = guests.filter((g: any) => g.table_id).length;
 
-    const tablesHtml = tables.map((t: any, idx: number) => {
+    const renderTable = (t: any, idx: number) => {
       const list = (guestsByTable[t.id] || []).map((g, i) =>
         `<li><span class="num">${i + 1}.</span> ${escapeXml(g.first_name)} ${escapeXml(g.last_name || "")} ${g.rsvp_status === "yes" ? "" : `<em>(${g.rsvp_status === "no" ? "refusé" : "sans réponse"})</em>`}</li>`
       ).join("");
       const count = (guestsByTable[t.id] || []).length;
       const cap = t.capacity === 999 ? "∞" : t.capacity;
-      return `<div class="table-block">
+      const color = t.group_color || "#C9A96E";
+      return `<div class="table-block" style="border-left:3px solid ${escapeXml(color)}">
         <div class="table-head"><span class="idx">${String(idx + 1).padStart(2, "0")}</span><h3>${escapeXml(t.name)}</h3><span class="cap">${count} / ${cap}</span></div>
+        ${t.group_name ? `<div class="tag" style="color:${escapeXml(color)}">${escapeXml(t.group_name)}</div>` : ""}
         <ol>${list || '<li class="empty">— Aucun invité assigné —</li>'}</ol>
+        ${t.notes ? `<div class="note">${escapeXml(t.notes)}</div>` : ""}
       </div>`;
+    };
+
+    // Regroupement par catégorie
+    const groupsMap = new Map<string, { name: string | null; color: string; items: any[] }>();
+    tables.forEach((t: any) => {
+      const k = t.group_name || "__none__";
+      if (!groupsMap.has(k)) groupsMap.set(k, { name: t.group_name || null, color: t.group_color || "#C9A96E", items: [] });
+      groupsMap.get(k)!.items.push(t);
+    });
+    const groupsArr = Array.from(groupsMap.values()).sort((a, b) => (a.name ? 0 : 1) - (b.name ? 0 : 1));
+
+    let counter = 0;
+    const tablesHtml = groupsArr.map(grp => {
+      const seated = grp.items.reduce((s: number, t: any) => s + (guestsByTable[t.id] || []).length, 0);
+      const head = grp.name
+        ? `<div class="group-head" style="border-color:${escapeXml(grp.color)}">
+             <span class="dot" style="background:${escapeXml(grp.color)}"></span>
+             <span class="gname">${escapeXml(grp.name)}</span>
+             <span class="gmeta">${grp.items.length} table(s) · ${seated} invité(s)</span>
+           </div>`
+        : (groupsArr.length > 1 ? `<div class="group-head"><span class="gname">Sans catégorie</span></div>` : "");
+      const inner = grp.items.map((t: any) => renderTable(t, counter++)).join("");
+      return `<section class="group">${head}<div class="tables-grid">${inner}</div></section>`;
     }).join("");
+
 
     const unassignedHtml = unassigned.length
       ? `<div class="unassigned"><h3>Non assignés (${unassigned.length})</h3><ul>${unassigned.map((g) => `<li>${escapeXml(g.first_name)} ${escapeXml(g.last_name || "")}</li>`).join("")}</ul></div>`
@@ -598,6 +758,14 @@ body { font-family: Georgia, 'Times New Roman', serif; color: #1a1a1a; margin: 0
 h2 { text-align: center; font-weight: 400; letter-spacing: 4px; text-transform: uppercase; font-size: 10pt; color: #888; margin: 0 0 20px; }
 h2::before, h2::after { content: "—"; margin: 0 12px; color: #C9A96E; }
 .tables-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; }
+.group { margin-bottom: 22px; break-inside: avoid; }
+.group-head { display: flex; align-items: baseline; gap: 8px; border-bottom: 2px solid #E8DCC2; padding-bottom: 5px; margin-bottom: 10px; }
+.group-head .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.group-head .gname { font-size: 12pt; letter-spacing: 2px; text-transform: uppercase; }
+.group-head .gmeta { font-size: 8pt; color: #999; margin-left: auto; }
+.table-block .tag { font-size: 7.5pt; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+.table-block .note { margin-top: 6px; padding-top: 5px; border-top: 1px dashed #E8DCC2; font-size: 8.5pt; font-style: italic; color: #666; }
+
 .table-block { break-inside: avoid; border: 1px solid #E8DCC2; padding: 10px 12px; background: #FBF8F0; }
 .table-head { display: flex; align-items: baseline; gap: 8px; border-bottom: 1px solid #E8DCC2; padding-bottom: 6px; margin-bottom: 6px; }
 .table-head .idx { font-size: 8pt; color: #C9A96E; letter-spacing: 2px; }
@@ -625,7 +793,7 @@ footer { position: fixed; bottom: 6mm; left: 0; right: 0; text-align: center; fo
   </div>
 </div>
 <h2>Tables &amp; invités</h2>
-<div class="tables-grid">${tablesHtml || '<p>Aucune table</p>'}</div>
+${tablesHtml || '<p>Aucune table</p>'}
 ${unassignedHtml}
 <footer>${escapeXml(title)} · ${escapeXml(dateStr)}</footer>
 <script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>

@@ -912,6 +912,17 @@ h2::before, h2::after { content: "—"; margin: 0 12px; color: #C9A96E; }
 .unassigned h3 { margin: 0 0 6px; font-size: 11pt; color: #8a6608; }
 .unassigned ul { margin: 0; padding-left: 20px; font-size: 9.5pt; columns: 2; }
 footer { position: fixed; bottom: 6mm; left: 0; right: 0; text-align: center; font-size: 7pt; color: #bbb; letter-spacing: 2px; text-transform: uppercase; }
+.legend { border: 1px solid #E8DCC2; background: #FBF8F0; padding: 8px 12px; margin-bottom: 8mm; break-inside: avoid; }
+.legend-title { font-size: 8pt; letter-spacing: 3px; text-transform: uppercase; color: #999; margin-bottom: 6px; text-align: center; }
+.legend-items { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: center; }
+.legend-item { font-size: 9pt; color: #333; display: inline-flex; align-items: center; }
+.legend-item b { font-weight: 400; color: #888; margin-left: 5px; font-size: 8pt; }
+.chip { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 6px; border: 1px solid rgba(0,0,0,.12); }
+.cover .cats { margin: 40px auto 0; max-width: 120mm; }
+.cover .cats .ct { font-size: 8pt; letter-spacing: 3px; text-transform: uppercase; color: #999; margin-bottom: 10px; }
+.cover .cats .row { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px dotted #E8DCC2; padding: 5px 0; font-size: 10pt; }
+.cover .cats .row .n { display: flex; align-items: center; }
+.cover .cats .row .m { color: #888; font-size: 9pt; }
 </style></head><body>
 <div class="cover">
   <div class="mono">Plan de table</div>
@@ -923,6 +934,7 @@ footer { position: fixed; bottom: 6mm; left: 0; right: 0; text-align: center; fo
     <div class="stat"><div class="v">${totalSeated}</div><div class="l">Placés</div></div>
     <div class="stat"><div class="v">${totalConfirmed}</div><div class="l">Confirmés</div></div>
   </div>
+  ${catStats.length ? `<div class="cats"><div class="ct">Tables par catégorie</div>${catStats.map(s => `<div class="row"><span class="n"><span class="chip" style="background:${s.color}"></span>${escapeXml(s.name)}</span><span class="m">${s.tables} table${s.tables > 1 ? "s" : ""} · ${s.guests} invité${s.guests > 1 ? "s" : ""}</span></div>`).join("")}</div>` : ""}
 </div>
 <h2>Tables &amp; invités</h2>
 ${tablesHtml || '<p>Aucune table</p>'}

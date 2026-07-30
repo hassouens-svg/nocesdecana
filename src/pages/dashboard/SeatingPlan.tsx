@@ -754,6 +754,14 @@ body { font-family: Georgia, 'Times New Roman', serif; color: #1a1a1a; margin: 0
 h2 { text-align: center; font-weight: 400; letter-spacing: 4px; text-transform: uppercase; font-size: 10pt; color: #888; margin: 0 0 20px; }
 h2::before, h2::after { content: "—"; margin: 0 12px; color: #C9A96E; }
 .tables-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; }
+.group { margin-bottom: 22px; break-inside: avoid; }
+.group-head { display: flex; align-items: baseline; gap: 8px; border-bottom: 2px solid #E8DCC2; padding-bottom: 5px; margin-bottom: 10px; }
+.group-head .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.group-head .gname { font-size: 12pt; letter-spacing: 2px; text-transform: uppercase; }
+.group-head .gmeta { font-size: 8pt; color: #999; margin-left: auto; }
+.table-block .tag { font-size: 7.5pt; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+.table-block .note { margin-top: 6px; padding-top: 5px; border-top: 1px dashed #E8DCC2; font-size: 8.5pt; font-style: italic; color: #666; }
+
 .table-block { break-inside: avoid; border: 1px solid #E8DCC2; padding: 10px 12px; background: #FBF8F0; }
 .table-head { display: flex; align-items: baseline; gap: 8px; border-bottom: 1px solid #E8DCC2; padding-bottom: 6px; margin-bottom: 6px; }
 .table-head .idx { font-size: 8pt; color: #C9A96E; letter-spacing: 2px; }

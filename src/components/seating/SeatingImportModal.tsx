@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { X, Upload, Loader2, Trash2, Plus, Save, CheckCircle2, FileText } from "lucide-react";
+import { X, Upload, Loader2, Trash2, Plus, Save, CheckCircle2, FileText, AlertTriangle } from "lucide-react";
+
 
 type ImportedTable = {
   name: string;

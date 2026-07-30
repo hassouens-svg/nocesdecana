@@ -198,7 +198,9 @@ export default function SeatingPlan() {
       {/* Onglets Mode liste / Mode 3D */}
       <div className="flex border-b border-border mb-6 overflow-x-auto">
         <TabBtn active={mode === "list"} onClick={() => setMode("list")} icon={<List className="w-4 h-4" />} label="Mode liste" />
-        <TabBtn active={mode === "3d"} onClick={() => setMode("3d")} icon={<Box className="w-4 h-4" />} label="Mode 3D" badge="Nouveau" />
+        <TabBtn active={mode === "plan"} onClick={() => setMode("plan")} icon={<LayoutGrid className="w-4 h-4" />} label="Disposition salle" badge="Nouveau" />
+        <TabBtn active={mode === "3d"} onClick={() => setMode("3d")} icon={<Box className="w-4 h-4" />} label="Mode 3D" />
+
       </div>
 
       {mode === "3d" ? (

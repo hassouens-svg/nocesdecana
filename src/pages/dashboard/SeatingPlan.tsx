@@ -810,19 +810,28 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode, useCat
       </div>`;
     };
 
+    // Récap des catégories (nombre de tables / invités par catégorie) pour la page de garde
+    const collator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
+    const catStats: { name: string; color: string; tables: number; guests: number }[] = [];
+    if (useCategories) {
+      tables.forEach((t: any) => {
+        const label = t.group_name || "Sans catégorie";
+        let s = catStats.find(x => x.name === label);
+        if (!s) { s = { name: label, color: t.group_color || "#C9A96E", tables: 0, guests: 0 }; catStats.push(s); }
+        if (t.group_color) s.color = t.group_color;
+        s.tables += 1;
+        s.guests += (guestsByTable[t.id] || []).length;
+      });
+    }
+
     let tablesHtml: string;
     if (useCategories && keepOrder) {
-      // Ordre des tables conservé, la catégorie est signalée par le code couleur
-      const seen: { name: string; color: string }[] = [];
-      tables.forEach((t: any) => {
-        if (t.group_name && !seen.find(s => s.name === t.group_name)) {
-          seen.push({ name: t.group_name, color: t.group_color || "#C9A96E" });
-        }
-      });
-      const legend = seen.length
-        ? `<div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:8mm">${seen.map(s => `<span style="font-size:8.5pt;letter-spacing:2px;text-transform:uppercase;color:#555"><span style="width:9px;height:9px;border-radius:50%;background:${s.color};display:inline-block;margin-right:5px"></span>${escapeXml(s.name)}</span>`).join("")}</div>`
+      // Tables triées par numérotation chronologique ; la catégorie est signalée par le code couleur
+      const ordered = [...tables].sort((a: any, b: any) => collator.compare(a.name || "", b.name || ""));
+      const legend = catStats.length
+        ? `<div class="legend"><div class="legend-title">Légende des catégories</div><div class="legend-items">${catStats.map(s => `<span class="legend-item"><span class="chip" style="background:${s.color}"></span>${escapeXml(s.name)} <b>${s.tables} table${s.tables > 1 ? "s" : ""}</b></span>`).join("")}</div></div>`
         : "";
-      tablesHtml = `${legend}<div class="tables-grid">${tables.map((t: any, i: number) => renderTable(t, i, true)).join("")}</div>`;
+      tablesHtml = `${legend}<div class="tables-grid">${ordered.map((t: any, i: number) => renderTable(t, i, true)).join("")}</div>`;
     } else if (useCategories) {
       const groups: { name: string | null; color: string; items: any[] }[] = [];
       tables.forEach((t: any) => {

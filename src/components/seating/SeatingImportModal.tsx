@@ -264,6 +264,38 @@ export default function SeatingImportModal({ weddingId, onClose, onImported }: P
                 {filename} — {items.length} table(s). Modifie tout ce que tu veux avant d'enregistrer.
               </div>
 
+              {check && (
+                check.missing.length === 0 ? (
+                  <div className="flex items-start gap-2 border border-green-600/40 bg-green-600/10 p-3">
+                    <CheckCircle2 className="w-4 h-4 text-green-600 mt-0.5 shrink-0" />
+                    <div className="text-sm">
+                      <div className="font-medium text-green-700">Tout est bon</div>
+                      <div className="text-xs text-foreground/70">
+                        Les {check.total} personne(s) du plan figurent déjà dans ta liste d'invités.
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-2 border border-amber-500/50 bg-amber-500/10 p-3">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                    <div className="text-sm min-w-0">
+                      <div className="font-medium text-amber-700">
+                        {check.missing.length} personne(s) sur {check.total} ne sont pas dans la liste d'invités
+                      </div>
+                      <div className="text-xs text-foreground/70 mt-1">
+                        Elles seront créées automatiquement dans la liste d'invités si tu crées le plan. Corrige l'orthographe ci-dessous si c'est un doublon.
+                      </div>
+                      <ul className="text-xs text-foreground/80 mt-2 space-y-0.5 max-h-32 overflow-y-auto">
+                        {check.missing.map((m, k) => (
+                          <li key={k}>• <span className="font-medium">{m.name}</span> <span className="text-foreground/50">({m.table})</span></li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )
+              )}
+
+
               <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
                 {items.map((t, i) => (
                   <div key={i} className="border border-border p-3 space-y-2">

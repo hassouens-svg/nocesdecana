@@ -261,12 +261,22 @@ export default function SeatingPlan() {
 
       <div className="flex flex-wrap gap-2 mb-4">
         <button onClick={addTable} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Nouvelle table</button>
+        <button onClick={() => setImportOpen(true)} className="px-4 py-2 border border-gold-dark text-gold-dark text-sm flex items-center gap-2 hover:bg-gold-dark/5">
+          <Upload className="w-4 h-4" /> Importer un plan (Excel / PDF / Word)
+        </button>
         <button onClick={autoAssignConfirmed} className="px-4 py-2 border border-gold-dark text-gold-dark text-sm flex items-center gap-2 hover:bg-gold-dark/5">
           <Wand2 className="w-4 h-4" /> Auto-assigner les confirmés
         </button>
         <button onClick={() => setExportOpen(true)} className="px-4 py-2 bg-gold-dark text-ivory text-sm flex items-center gap-2 ml-auto"><FileDown className="w-4 h-4" /> Exporter le plan</button>
         <button onClick={() => window.print()} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2"><Printer className="w-4 h-4" /> Imprimer</button>
       </div>
+
+      {importOpen && (
+        <Suspense fallback={null}>
+          <SeatingImportModal weddingId={wedding.id} onClose={() => setImportOpen(false)} onImported={load} />
+        </Suspense>
+      )}
+
 
       {/* Lien hôtesses / check-in */}
       {wedding.checkin_token && (

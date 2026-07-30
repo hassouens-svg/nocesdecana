@@ -689,17 +689,44 @@ function ExportPlanDialog({ wedding, tables, guests, onClose, onPickMode }: any)
     const totalConfirmed = guests.filter((g: any) => g.rsvp_status === "yes").length;
     const totalSeated = guests.filter((g: any) => g.table_id).length;
 
-    const tablesHtml = tables.map((t: any, idx: number) => {
+    const renderTable = (t: any, idx: number) => {
       const list = (guestsByTable[t.id] || []).map((g, i) =>
         `<li><span class="num">${i + 1}.</span> ${escapeXml(g.first_name)} ${escapeXml(g.last_name || "")} ${g.rsvp_status === "yes" ? "" : `<em>(${g.rsvp_status === "no" ? "refusé" : "sans réponse"})</em>`}</li>`
       ).join("");
       const count = (guestsByTable[t.id] || []).length;
       const cap = t.capacity === 999 ? "∞" : t.capacity;
-      return `<div class="table-block">
+      const color = t.group_color || "#C9A96E";
+      return `<div class="table-block" style="border-left:3px solid ${escapeXml(color)}">
         <div class="table-head"><span class="idx">${String(idx + 1).padStart(2, "0")}</span><h3>${escapeXml(t.name)}</h3><span class="cap">${count} / ${cap}</span></div>
+        ${t.group_name ? `<div class="tag" style="color:${escapeXml(color)}">${escapeXml(t.group_name)}</div>` : ""}
         <ol>${list || '<li class="empty">— Aucun invité assigné —</li>'}</ol>
+        ${t.notes ? `<div class="note">${escapeXml(t.notes)}</div>` : ""}
       </div>`;
+    };
+
+    // Regroupement par catégorie
+    const groupsMap = new Map<string, { name: string | null; color: string; items: any[] }>();
+    tables.forEach((t: any) => {
+      const k = t.group_name || "__none__";
+      if (!groupsMap.has(k)) groupsMap.set(k, { name: t.group_name || null, color: t.group_color || "#C9A96E", items: [] });
+      groupsMap.get(k)!.items.push(t);
+    });
+    const groupsArr = Array.from(groupsMap.values()).sort((a, b) => (a.name ? 0 : 1) - (b.name ? 0 : 1));
+
+    let counter = 0;
+    const tablesHtml = groupsArr.map(grp => {
+      const seated = grp.items.reduce((s: number, t: any) => s + (guestsByTable[t.id] || []).length, 0);
+      const head = grp.name
+        ? `<div class="group-head" style="border-color:${escapeXml(grp.color)}">
+             <span class="dot" style="background:${escapeXml(grp.color)}"></span>
+             <span class="gname">${escapeXml(grp.name)}</span>
+             <span class="gmeta">${grp.items.length} table(s) · ${seated} invité(s)</span>
+           </div>`
+        : (groupsArr.length > 1 ? `<div class="group-head"><span class="gname">Sans catégorie</span></div>` : "");
+      const inner = grp.items.map((t: any) => renderTable(t, counter++)).join("");
+      return `<section class="group">${head}<div class="tables-grid">${inner}</div></section>`;
     }).join("");
+
 
     const unassignedHtml = unassigned.length
       ? `<div class="unassigned"><h3>Non assignés (${unassigned.length})</h3><ul>${unassigned.map((g) => `<li>${escapeXml(g.first_name)} ${escapeXml(g.last_name || "")}</li>`).join("")}</ul></div>`

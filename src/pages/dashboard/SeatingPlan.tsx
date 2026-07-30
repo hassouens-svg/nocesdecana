@@ -527,6 +527,7 @@ export default function SeatingPlan() {
                     </div>
 
                     {/* Catégorie + couleur */}
+                    {useCategories && (
                     <div className="flex items-center gap-2 mb-2">
                       <span className="w-3 h-3 rounded-full shrink-0 border border-border" style={{ background: t.group_color || "transparent" }} />
                       <input
@@ -549,6 +550,8 @@ export default function SeatingPlan() {
                         {GROUP_COLORS.map(c => <option key={c.v} value={c.v}>{c.l}</option>)}
                       </select>
                     </div>
+                    )}
+
 
                     {/* Commentaire */}
                     <textarea

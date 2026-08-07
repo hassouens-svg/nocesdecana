@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
-  ArrowLeft, Plus, Trash2, Users, Upload, Loader2, Check, X, FileText, MessageSquare,
+  ArrowLeft, Plus, Trash2, Users, Upload, Loader2, Check, X, FileText,
 } from "lucide-react";
 
 export const TASK_STATUSES = [
@@ -494,4 +494,3 @@ function ImportTasksModal({ wedding, pole, members, onClose, onDone }: any) {
   );
 }
 
-export { MessageSquare };

@@ -5,18 +5,25 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Plus, Trash2, ChevronLeft, Bold, Italic, Underline, List, ListOrdered,
   Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X, Upload,
-  Download, UserPlus, Users, Sparkles, Folder, FolderPlus, FolderInput, FolderOpen
+  Download, UserPlus, Users, Sparkles, Folder, FolderPlus, FolderInput, FolderOpen,
+  CheckCircle2, Circle, Clock, AlertCircle
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
+import { Link } from "react-router-dom";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
+import { splitTaskLines } from "@/lib/taskLines";
 
 const DEFAULT_FOLDERS = [
   { name: "Comptes rendus", format: "minutes" },
   { name: "Fiches de mission", format: "mission" },
 ];
+
+const TASK_STATUS_LABELS: Record<string, string> = {
+  todo: "À faire", in_progress: "En cours", waiting: "En attente", done: "Terminé", late: "En retard",
+};
 
 export default function MeetingMinutes() {
   const { wedding } = useWedding();
@@ -31,16 +38,18 @@ export default function MeetingMinutes() {
   const [taskModal, setTaskModal] = useState(false);
   const [folderModal, setFolderModal] = useState(false);
   const [moveMenuFor, setMoveMenuFor] = useState<string | null>(null);
+  const [recentTasks, setRecentTasks] = useState<any[]>([]);
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
 
   const load = async () => {
     if (!wedding) return;
-    const [m, p, t, f] = await Promise.all([
+    const [m, p, t, f, r] = await Promise.all([
       supabase.from("meeting_minutes").select("*").eq("wedding_id", wedding.id).order("meeting_date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }),
       supabase.from("team_poles").select("*").eq("wedding_id", wedding.id).order("position"),
       supabase.from("team_members").select("*").eq("wedding_id", wedding.id).order("first_name"),
       (supabase as any).from("document_folders").select("*").eq("wedding_id", wedding.id).order("position").order("created_at"),
+      supabase.from("tasks").select("id,title,status,due_date,assigned_to,pole_id,created_at").eq("wedding_id", wedding.id).order("created_at", { ascending: false }).limit(6),
     ]);
     let folderList: any[] = f.data || [];
     // Créer les dossiers par défaut au premier usage (aucun dossier existant)
@@ -54,6 +63,7 @@ export default function MeetingMinutes() {
     setPoles(p.data || []);
     setMembers(t.data || []);
     setFolders(folderList);
+    setRecentTasks(r.data || []);
   };
   useEffect(() => { load(); }, [wedding]);
 

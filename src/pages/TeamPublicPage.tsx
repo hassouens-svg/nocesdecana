@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, CheckCircle2, Circle, Clock, AlertCircle, Calendar, Wallet, ArrowLeft } from "lucide-react";
+import { Loader2, ArrowLeft } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
-
-const STATUS_LABELS: Record<string, string> = {
-  todo: "À faire", in_progress: "En cours", waiting: "En attente", done: "Terminé",
-};
+import { TeamTaskCard } from "@/components/team/TeamTaskCard";
 
 export default function TeamPublicPage() {
   const { slug } = useParams();
@@ -151,44 +148,9 @@ export default function TeamPublicPage() {
               <div className="bg-card border border-border p-12 text-center text-foreground/60">Aucune tâche assignée.</div>
             ) : (
               <div className="space-y-3">
-                {tasks.map(t => {
-                  const late = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";
-                  return (
-                    <div key={t.id} className={`bg-card border p-5 ${late ? "border-destructive" : "border-border"}`}>
-                      <div className="flex items-start justify-between gap-3 mb-2">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            {t.status === "done" ? <CheckCircle2 className="w-5 h-5 text-emerald-600" /> :
-                              t.status === "in_progress" ? <Clock className="w-5 h-5 text-blue-600" /> :
-                              late ? <AlertCircle className="w-5 h-5 text-destructive" /> :
-                              <Circle className="w-5 h-5 text-foreground/40" />}
-                            <h3 className="font-medium">{t.title}</h3>
-                          </div>
-                          {t.description && <p className="text-sm text-foreground/70 mt-2">{t.description}</p>}
-                          <div className="flex flex-wrap gap-3 mt-3 text-xs text-foreground/60">
-                            <span className="px-2 py-0.5 bg-secondary rounded-full">{STATUS_LABELS[t.status] || t.status}</span>
-                            {t.due_date && <span className={`flex items-center gap-1 ${late ? "text-destructive font-medium" : ""}`}><Calendar className="w-3 h-3" />{format(parseISO(t.due_date), "d MMM yyyy", { locale: fr })}{t.due_time ? ` · ${t.due_time.slice(0, 5)}` : ""}</span>}
-                            {Number(t.estimated_cost) > 0 && <span className="flex items-center gap-1"><Wallet className="w-3 h-3" />{Number(t.estimated_cost).toLocaleString("fr-FR")} €</span>}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-4">
-                        <div className="flex justify-between text-xs text-foreground/60 mb-1.5">
-                          <span>Avancement</span><span className="font-medium">{t.progress || 0}%</span>
-                        </div>
-                        <input type="range" min={0} max={100} step={5} value={t.progress || 0}
-                          onChange={(e) => updateProgress(t.id, Number(e.target.value))}
-                          className="w-full" />
-                        <div className="flex gap-2 mt-2">
-                          <button onClick={() => updateProgress(t.id, 0)} className="text-xs border border-border px-3 py-1 hover:bg-secondary">À faire</button>
-                          <button onClick={() => updateProgress(t.id, 50)} className="text-xs border border-border px-3 py-1 hover:bg-secondary">À mi-chemin</button>
-                          <button onClick={() => updateProgress(t.id, 100)} className="text-xs border border-border px-3 py-1 hover:bg-secondary bg-emerald-50 text-emerald-700">Terminé</button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                {tasks.map(t => (
+                  <TeamTaskCard key={t.id} task={t} accentColor={selected.pole_color} onUpdateProgress={updateProgress} />
+                ))}
               </div>
             )}
           </>

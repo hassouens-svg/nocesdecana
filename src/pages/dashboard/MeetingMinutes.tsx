@@ -583,8 +583,14 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onC
       priority: f.priority,
       status: "todo",
     }).select().single();
+    if (error) { setSaving(false); toast.error(error.message); return; }
+
+    // Lier l'équipier à la tâche pour qu'elle apparaisse dans le tableau du pôle
+    if (f.member_id) {
+      await supabase.from("task_assignees").insert({ task_id: data.id, member_id: f.member_id });
+    }
     setSaving(false);
-    if (error) { toast.error(error.message); return; }
+
 
     // Notify the assigned member by email
     if (f.member_id) {

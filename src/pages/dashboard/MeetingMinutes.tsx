@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Plus, Trash2, ChevronLeft, Bold, Italic, Underline, List, ListOrdered,
   Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X, Upload,
-  Download, UserPlus, Users, Sparkles
+  Download, UserPlus, Users, Sparkles, Folder, FolderPlus, FolderInput, FolderOpen
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
@@ -13,48 +13,91 @@ import { fr } from "date-fns/locale";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 
+const DEFAULT_FOLDERS = [
+  { name: "Comptes rendus", format: "minutes" },
+  { name: "Fiches de mission", format: "mission" },
+];
 
 export default function MeetingMinutes() {
   const { wedding } = useWedding();
   const [list, setList] = useState<any[]>([]);
+  const [folders, setFolders] = useState<any[]>([]);
+  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [active, setActive] = useState<any>(null);
   const [poles, setPoles] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
   const [taskModal, setTaskModal] = useState(false);
+  const [folderModal, setFolderModal] = useState(false);
+  const [moveMenuFor, setMoveMenuFor] = useState<string | null>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
 
   const load = async () => {
     if (!wedding) return;
-    const [m, p, t] = await Promise.all([
+    const [m, p, t, f] = await Promise.all([
       supabase.from("meeting_minutes").select("*").eq("wedding_id", wedding.id).order("meeting_date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }),
       supabase.from("team_poles").select("*").eq("wedding_id", wedding.id).order("position"),
       supabase.from("team_members").select("*").eq("wedding_id", wedding.id).order("first_name"),
+      (supabase as any).from("document_folders").select("*").eq("wedding_id", wedding.id).order("position").order("created_at"),
     ]);
+    let folderList: any[] = f.data || [];
+    // Créer les dossiers par défaut au premier usage (aucun dossier existant)
+    if (folderList.length === 0) {
+      const { data: created } = await (supabase as any).from("document_folders").insert(
+        DEFAULT_FOLDERS.map((d, i) => ({ wedding_id: wedding.id, name: d.name, format: d.format, position: i }))
+      ).select();
+      if (created) folderList = created;
+    }
     setList(m.data || []);
     setPoles(p.data || []);
     setMembers(t.data || []);
+    setFolders(folderList);
   };
   useEffect(() => { load(); }, [wedding]);
 
-  const createCR = async () => {
+  const folderById = (id: string | null) => folders.find((f) => f.id === id) || null;
+
+  const createDoc = async () => {
     if (!wedding) return;
+    const folder = folderById(activeFolderId);
+    const fmt = folder?.format || "minutes";
     const today = new Date().toISOString().slice(0, 10);
     const { data, error } = await supabase.from("meeting_minutes").insert({
-      wedding_id: wedding.id, title: "Nouvelle réunion", meeting_date: today, content_html: "",
-    }).select().single();
+      wedding_id: wedding.id,
+      title: fmt === "mission" ? "Nouvelle fiche de mission" : "Nouvelle réunion",
+      meeting_date: today, content_html: "",
+      folder_id: folder?.id || null, doc_format: fmt,
+    } as any).select().single();
     if (error) { toast.error("Erreur création"); return; }
     setList((l) => [data, ...l]);
     setActive(data);
   };
 
   const removeCR = async (id: string) => {
-    if (!confirm("Supprimer ce compte rendu ?")) return;
+    if (!confirm("Supprimer ce document ?")) return;
     await supabase.from("meeting_minutes").delete().eq("id", id);
     setList((l) => l.filter((x) => x.id !== id));
     if (active?.id === id) setActive(null);
+  };
+
+  const removeFolder = async (id: string) => {
+    if (!confirm("Supprimer ce dossier ? Les documents qu'il contient seront conservés (sans dossier).")) return;
+    const { error } = await (supabase as any).from("document_folders").delete().eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    setFolders((fs) => fs.filter((f) => f.id !== id));
+    setList((l) => l.map((x) => (x.folder_id === id ? { ...x, folder_id: null } : x)));
+    if (activeFolderId === id) setActiveFolderId(null);
+    toast.success("Dossier supprimé");
+  };
+
+  const moveDoc = async (docId: string, folderId: string | null) => {
+    setMoveMenuFor(null);
+    setList((l) => l.map((x) => (x.id === docId ? { ...x, folder_id: folderId } : x)));
+    const { error } = await supabase.from("meeting_minutes").update({ folder_id: folderId } as any).eq("id", docId);
+    if (error) { toast.error(error.message); load(); return; }
+    toast.success(folderId ? "Document déplacé dans le dossier" : "Document retiré du dossier");
   };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -79,12 +122,14 @@ export default function MeetingMinutes() {
       const detectedPoles: string[] = Array.isArray((extracted as any)?.poles) ? (extracted as any).poles : [];
       const aiTitle = String((extracted as any)?.title || "").trim();
       const aiDate = (extracted as any)?.meetingDate || null;
-      const title = aiTitle || file.name.replace(/\.pdf$/i, "").slice(0, 120) || "Compte rendu importé";
+      const title = aiTitle || file.name.replace(/\.pdf$/i, "").slice(0, 120) || "Document importé";
       const meeting_date = aiDate || new Date().toISOString().slice(0, 10);
+      const folder = folderById(activeFolderId);
       const { data, error } = await supabase.from("meeting_minutes").insert({
         wedding_id: wedding.id, title, meeting_date, content_html: finalHtml,
         detected_entities: { names: detectedNames, poles: detectedPoles } as any,
-      }).select().single();
+        folder_id: folder?.id || null, doc_format: folder?.format || "minutes",
+      } as any).select().single();
       if (error) throw error;
       setList((l) => [data, ...l]);
       setActive(data);
@@ -101,6 +146,9 @@ export default function MeetingMinutes() {
   // ----- Build PDF (jsPDF instance) -----
   const buildPdf = async (): Promise<jsPDF | null> => {
     if (!active || !editorRef.current) return null;
+    const isMission = active.doc_format === "mission";
+    const responsible = members.find((m) => m.id === active.responsible_member_id);
+    const responsibleName = responsible ? `${responsible.first_name} ${responsible.last_name || ""}`.trim() : "";
     const wrapper = document.createElement("div");
     wrapper.style.width = "794px";
     wrapper.style.padding = "48px";
@@ -116,9 +164,10 @@ export default function MeetingMinutes() {
     const pole = poles.find((p) => p.id === active.pole_id);
     wrapper.innerHTML = `
       <div style="border-bottom:2px solid #C9A961;padding-bottom:12px;margin-bottom:20px;">
-        <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666;">Compte rendu</div>
+        <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666;">${isMission ? "Fiche de mission" : "Compte rendu"}</div>
         <h1 style="font-size:26px;margin:6px 0 4px;font-weight:600;">${escapeHtml(active.title || "")}</h1>
-        <div style="font-size:12px;color:#555;">${escapeHtml(dateStr)}${pole ? " · " + escapeHtml(pole.name) : ""}${active.attendees ? " · " + escapeHtml(active.attendees) : ""}</div>
+        <div style="font-size:12px;color:#555;">${escapeHtml(dateStr)}${pole ? " · " + escapeHtml(pole.name) : ""}${responsibleName ? " · Responsable : " + escapeHtml(responsibleName) : ""}${active.attendees ? " · " + escapeHtml(active.attendees) : ""}</div>
+        ${isMission && active.description ? `<div style="margin-top:10px;font-size:13px;color:#333;background:#FAF7F2;border-left:3px solid #C9A961;padding:8px 12px;"><strong>Mission :</strong> ${escapeHtml(active.description)}</div>` : ""}
       </div>
       <div class="cr-body">${editorRef.current.innerHTML}</div>
     `;
@@ -157,7 +206,7 @@ export default function MeetingMinutes() {
   };
 
   const pdfFileName = () =>
-    (active?.title || "compte-rendu").replace(/[^\w\-]+/g, "_").slice(0, 60) + ".pdf";
+    (active?.title || "document").replace(/[^\w\-]+/g, "_").slice(0, 60) + ".pdf";
 
   // ----- Export PDF (download) -----
   const [exporting, setExporting] = useState(false);
@@ -244,7 +293,7 @@ export default function MeetingMinutes() {
     setActive((a: any) => ({ ...a, content_html: editorRef.current?.innerHTML || "" }));
   };
 
-  // ----- Save CR -----
+  // ----- Save doc -----
   const saveCR = async () => {
     if (!active) return;
     setSaving(true);
@@ -252,10 +301,12 @@ export default function MeetingMinutes() {
     const { error } = await supabase.from("meeting_minutes").update({
       title: active.title, meeting_date: active.meeting_date, pole_id: active.pole_id || null,
       attendees: active.attendees || null, content_html: html, inserted_task_ids: active.inserted_task_ids || [],
-    }).eq("id", active.id);
+      folder_id: active.folder_id || null, doc_format: active.doc_format || "minutes",
+      responsible_member_id: active.responsible_member_id || null, description: active.description || null,
+    } as any).eq("id", active.id);
     setSaving(false);
     if (error) { toast.error(error.message); return null; }
-    toast.success("Compte rendu enregistré");
+    toast.success("Document enregistré");
     setActive((a: any) => ({ ...a, content_html: html }));
     setList((l) => l.map((x) => x.id === active.id ? { ...x, ...active, content_html: html } : x));
     return html;
@@ -310,15 +361,17 @@ export default function MeetingMinutes() {
     }));
   };
 
-  // ====== Render ======
+  // ====== Render : éditeur ======
   if (active) {
     const pole = poles.find((p) => p.id === active.pole_id);
+    const isMission = active.doc_format === "mission";
+    const docFolder = folderById(active.folder_id);
     return (
-      <DashboardLayout title="Compte rendu">
+      <DashboardLayout title={isMission ? "Fiche de mission" : "Compte rendu"}>
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <button onClick={() => setActive(null)} className="flex items-center gap-2 text-sm text-foreground/70 hover:text-foreground">
-              <ChevronLeft className="w-4 h-4" /> Tous les comptes rendus
+              <ChevronLeft className="w-4 h-4" /> {docFolder ? `Dossier « ${docFolder.name} »` : "Tous les documents"}
             </button>
             <div className="flex gap-2 flex-wrap">
               <button onClick={exportPdf} disabled={exporting} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
@@ -397,6 +450,21 @@ export default function MeetingMinutes() {
                 {poles.map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
               </select>
             </div>
+            {isMission && (
+              <>
+                <div>
+                  <label className="text-xs uppercase tracking-widest text-foreground/50">Responsable</label>
+                  <select value={active.responsible_member_id || ""} onChange={(e) => setActive({ ...active, responsible_member_id: e.target.value || null })} className="w-full mt-1 px-3 py-2 border border-border bg-background">
+                    <option value="">— Choisir un membre —</option>
+                    {members.map((m) => (<option key={m.id} value={m.id}>{m.first_name} {m.last_name || ""}</option>))}
+                  </select>
+                </div>
+                <div className="md:col-span-2">
+                  <label className="text-xs uppercase tracking-widest text-foreground/50">Mission principale / descriptif</label>
+                  <input value={active.description || ""} onChange={(e) => setActive({ ...active, description: e.target.value })} placeholder="Ex. Coordination des prestataires le jour J" className="w-full mt-1 px-3 py-2 border border-border bg-background" />
+                </div>
+              </>
+            )}
             <div className="md:col-span-3">
               <label className="text-xs uppercase tracking-widest text-foreground/50">Présents (optionnel)</label>
               <input value={active.attendees || ""} onChange={(e) => setActive({ ...active, attendees: e.target.value })} placeholder="Noms séparés par des virgules" className="w-full mt-1 px-3 py-2 border border-border bg-background" />
@@ -430,7 +498,7 @@ export default function MeetingMinutes() {
               onMouseUp={saveRange}
               onKeyUp={saveRange}
               className="prose prose-sm max-w-none p-6 min-h-[400px] focus:outline-none [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-medium [&_h3]:mt-3 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2"
-              dangerouslySetInnerHTML={{ __html: active.content_html || "<p>Rédigez ici votre compte rendu…</p>" }}
+              dangerouslySetInnerHTML={{ __html: active.content_html || (isMission ? "<p>Décrivez ici la mission, les actions à mener, les contacts…</p>" : "<p>Rédigez ici votre compte rendu…</p>") }}
             />
           </div>
 
@@ -466,56 +534,135 @@ export default function MeetingMinutes() {
     );
   }
 
+  // ====== Render : dossiers & documents ======
+  const activeFolder = folderById(activeFolderId);
+  const visibleDocs = activeFolder ? list.filter((d) => d.folder_id === activeFolder.id) : list.filter((d) => !d.folder_id);
+  const newDocLabel = activeFolder?.format === "mission" ? "Nouvelle fiche de mission" : activeFolder ? "Nouveau compte rendu" : "Nouveau document";
+
   return (
-    <DashboardLayout title="Comptes rendus">
-      <div className="space-y-5">
+    <DashboardLayout title="Documents">
+      <div className="space-y-5" onClick={() => moveMenuFor && setMoveMenuFor(null)}>
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-foreground/70 max-w-2xl">Rédigez vos comptes rendus de réunion avec un éditeur riche (gras, listes, titres). Insérez des tâches qui se créent automatiquement, puis envoyez le CR par email à toute l'équipe concernée.</p>
+          <p className="text-foreground/70 max-w-2xl">Organisez vos documents en dossiers : comptes rendus de réunion, fiches de mission… Rédigez avec l'éditeur riche, insérez des tâches qui se créent automatiquement, puis envoyez par email à l'équipe concernée.</p>
           <div className="flex gap-2 flex-wrap">
             <input ref={fileInputRef} type="file" accept="application/pdf" className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) importPdf(f); }} />
+            <button onClick={() => setFolderModal(true)} className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary">
+              <FolderPlus className="w-4 h-4" /> Nouveau dossier
+            </button>
             <button onClick={() => fileInputRef.current?.click()} disabled={importing}
               className="flex items-center gap-2 px-4 py-2 border border-border text-sm hover:bg-secondary disabled:opacity-50">
               {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Importer un PDF
             </button>
-            <button onClick={createCR} className="flex items-center gap-2 px-4 py-2 bg-soft-black text-ivory text-sm hover:bg-gradient-gold hover:text-soft-black transition-all">
-              <Plus className="w-4 h-4" /> Nouveau compte rendu
+            <button onClick={createDoc} className="flex items-center gap-2 px-4 py-2 bg-soft-black text-ivory text-sm hover:bg-gradient-gold hover:text-soft-black transition-all">
+              <Plus className="w-4 h-4" /> {newDocLabel}
             </button>
           </div>
-
         </div>
 
-        {list.length === 0 ? (
-          <div className="bg-card border border-border p-12 text-center">
-            <FileText className="w-10 h-10 mx-auto text-foreground/30 mb-3" />
-            <div className="text-foreground/60">Aucun compte rendu pour l'instant.</div>
-            <button onClick={createCR} className="mt-4 px-4 py-2 bg-soft-black text-ivory text-sm">Créer le premier</button>
+        {activeFolder ? (
+          <div className="flex items-center gap-3">
+            <button onClick={() => setActiveFolderId(null)} className="flex items-center gap-2 text-sm text-foreground/70 hover:text-foreground">
+              <ChevronLeft className="w-4 h-4" /> Tous les dossiers
+            </button>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded flex items-center justify-center text-white bg-gradient-gold">
+                <FolderOpen className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="display text-2xl leading-tight">{activeFolder.name}</h2>
+                <div className="text-xs text-foreground/60">{activeFolder.format === "mission" ? "Format : fiche de mission (responsable + descriptif)" : "Format : compte rendu"}</div>
+              </div>
+            </div>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {list.map((cr) => {
-              const pole = poles.find((p) => p.id === cr.pole_id);
-              return (
-                <div key={cr.id} className="bg-card border border-border p-5 hover:shadow-md transition-shadow group">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="w-10 h-10 rounded flex items-center justify-center text-white" style={{ background: pole?.color || "#1A1A1A" }}>
-                      <FileText className="w-5 h-5" />
+          folders.length > 0 && (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {folders.map((f) => {
+                const count = list.filter((d) => d.folder_id === f.id).length;
+                return (
+                  <div key={f.id} className="bg-card border border-border p-5 hover:shadow-md transition-shadow group">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="w-10 h-10 rounded flex items-center justify-center text-white bg-gradient-gold">
+                        <Folder className="w-5 h-5" />
+                      </div>
+                      <button onClick={() => removeFolder(f.id)} className="opacity-0 group-hover:opacity-100 text-foreground/40 hover:text-destructive transition-opacity"><Trash2 className="w-4 h-4" /></button>
                     </div>
-                    <button onClick={() => removeCR(cr.id)} className="opacity-0 group-hover:opacity-100 text-foreground/40 hover:text-destructive transition-opacity"><Trash2 className="w-4 h-4" /></button>
+                    <button onClick={() => setActiveFolderId(f.id)} className="text-left w-full">
+                      <h3 className="display text-lg mb-1">{f.name}</h3>
+                      <div className="text-xs text-foreground/60">{count} document{count > 1 ? "s" : ""} · {f.format === "mission" ? "Fiches de mission" : "Comptes rendus"}</div>
+                    </button>
                   </div>
-                  <button onClick={() => setActive(cr)} className="text-left w-full">
-                    <h3 className="display text-lg mb-1">{cr.title}</h3>
-                    <div className="text-xs text-foreground/60 flex items-center gap-2 flex-wrap">
-                      {cr.meeting_date && <span>{format(parseISO(cr.meeting_date), "d MMMM yyyy", { locale: fr })}</span>}
-                      {pole && <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: pole.color }} />{pole.name}</span>}
-                    </div>
-                  </button>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+          )
+        )}
+
+        {visibleDocs.length === 0 ? (
+          <div className="bg-card border border-border p-12 text-center">
+            <FileText className="w-10 h-10 mx-auto text-foreground/30 mb-3" />
+            <div className="text-foreground/60">{activeFolder ? "Aucun document dans ce dossier." : list.length === 0 ? "Aucun document pour l'instant." : "Aucun document sans dossier."}</div>
+            <button onClick={createDoc} className="mt-4 px-4 py-2 bg-soft-black text-ivory text-sm">Créer le premier</button>
           </div>
+        ) : (
+          <>
+            {!activeFolder && folders.length > 0 && (
+              <div className="text-xs uppercase tracking-widest text-foreground/50">Sans dossier</div>
+            )}
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {visibleDocs.map((cr) => {
+                const pole = poles.find((p) => p.id === cr.pole_id);
+                return (
+                  <div key={cr.id} className="bg-card border border-border p-5 hover:shadow-md transition-shadow group relative">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="w-10 h-10 rounded flex items-center justify-center text-white" style={{ background: pole?.color || "#1A1A1A" }}>
+                        <FileText className="w-5 h-5" />
+                      </div>
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setMoveMenuFor(moveMenuFor === cr.id ? null : cr.id); }}
+                          title="Déplacer vers un dossier"
+                          className="text-foreground/40 hover:text-foreground p-0.5"
+                        ><FolderInput className="w-4 h-4" /></button>
+                        <button onClick={() => removeCR(cr.id)} className="text-foreground/40 hover:text-destructive p-0.5"><Trash2 className="w-4 h-4" /></button>
+                      </div>
+                    </div>
+                    <button onClick={() => setActive(cr)} className="text-left w-full">
+                      <h3 className="display text-lg mb-1">{cr.title}</h3>
+                      <div className="text-xs text-foreground/60 flex items-center gap-2 flex-wrap">
+                        {cr.doc_format === "mission" && <span className="px-2 py-0.5 bg-secondary rounded-full text-[10px] uppercase tracking-wider">Mission</span>}
+                        {cr.meeting_date && <span>{format(parseISO(cr.meeting_date), "d MMMM yyyy", { locale: fr })}</span>}
+                        {pole && <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: pole.color }} />{pole.name}</span>}
+                      </div>
+                    </button>
+                    {moveMenuFor === cr.id && (
+                      <div className="absolute right-3 top-12 z-20 bg-background border border-border shadow-lg w-52" onClick={(e) => e.stopPropagation()}>
+                        <div className="px-3 py-2 text-[10px] uppercase tracking-widest text-foreground/50 border-b border-border">Déplacer vers…</div>
+                        <button onClick={() => moveDoc(cr.id, null)} className="w-full text-left px-3 py-2 text-sm hover:bg-secondary">Aucun dossier</button>
+                        {folders.map((f) => (
+                          <button key={f.id} onClick={() => moveDoc(cr.id, f.id)} className="w-full text-left px-3 py-2 text-sm hover:bg-secondary flex items-center gap-2">
+                            <Folder className="w-3.5 h-3.5 text-gold-dark" /> {f.name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
       </div>
+
+      {folderModal && (
+        <FolderModal
+          weddingId={wedding!.id}
+          existingCount={folders.length}
+          onClose={() => setFolderModal(false)}
+          onCreated={(f: any) => { setFolders((fs) => [...fs, f]); setFolderModal(false); toast.success(`Dossier « ${f.name} » créé.`); }}
+        />
+      )}
     </DashboardLayout>
   );
 }
@@ -556,6 +703,61 @@ function textToHtml(text: string) {
       return `<p>${safe}</p>`;
     })
     .join("");
+}
+
+function FolderModal({ weddingId, existingCount, onClose, onCreated }: any) {
+  const [name, setName] = useState("");
+  const [fmt, setFmt] = useState("minutes");
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (!name.trim()) { toast.error("Nom du dossier requis"); return; }
+    setSaving(true);
+    const { data, error } = await (supabase as any).from("document_folders").insert({
+      wedding_id: weddingId, name: name.trim(), format: fmt, position: existingCount,
+    }).select().single();
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    onCreated(data);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-background border border-border max-w-md w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h3 className="display text-xl">Nouveau dossier</h3>
+          <button onClick={onClose}><X className="w-4 h-4" /></button>
+        </div>
+        <div>
+          <label className="text-xs text-foreground/60">Nom du dossier *</label>
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex. Contrats, Budget, Notes…" className="w-full mt-1 px-3 py-2 border border-border bg-card" />
+        </div>
+        <div>
+          <label className="text-xs text-foreground/60">Format des documents créés dans ce dossier</label>
+          <div className="mt-1 space-y-2">
+            <label className={`flex items-start gap-2 border p-3 cursor-pointer ${fmt === "minutes" ? "border-gold-dark bg-secondary/40" : "border-border"}`}>
+              <input type="radio" name="fmt" checked={fmt === "minutes"} onChange={() => setFmt("minutes")} className="mt-1" />
+              <span>
+                <span className="block text-sm font-medium">Compte rendu</span>
+                <span className="block text-xs text-foreground/60">Éditeur riche classique (gras, listes, titres) avec insertion de tâches.</span>
+              </span>
+            </label>
+            <label className={`flex items-start gap-2 border p-3 cursor-pointer ${fmt === "mission" ? "border-gold-dark bg-secondary/40" : "border-border"}`}>
+              <input type="radio" name="fmt" checked={fmt === "mission"} onChange={() => setFmt("mission")} className="mt-1" />
+              <span>
+                <span className="block text-sm font-medium">Fiche de mission</span>
+                <span className="block text-xs text-foreground/60">Responsable + descriptif de la mission en haut, éditeur riche et tâches comme un compte rendu.</span>
+              </span>
+            </label>
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <button onClick={onClose} className="px-4 py-2 text-sm border border-border">Annuler</button>
+          <button onClick={save} disabled={saving} className="px-4 py-2 text-sm bg-soft-black text-ivory disabled:opacity-50">{saving ? "…" : "Créer le dossier"}</button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onCreated }: any) {
@@ -728,4 +930,3 @@ function AddMemberModal({ weddingId, poles, defaultPoleId, initialName, onClose,
     </div>
   );
 }
-

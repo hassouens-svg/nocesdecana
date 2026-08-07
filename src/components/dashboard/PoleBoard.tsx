@@ -3,7 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
   ArrowLeft, Plus, Trash2, Users, Upload, Loader2, Check, X, FileText,
+  LayoutGrid, Table as TableIcon,
 } from "lucide-react";
+import { TaskBoard } from "@/components/dashboard/TaskBoard";
+import { TaskModal } from "@/components/dashboard/TaskModal";
 
 export const TASK_STATUSES = [
   { id: "todo", label: "À faire", color: "bg-secondary text-foreground/70" },
@@ -25,6 +28,7 @@ export function PoleBoard({ wedding, poles, members, tasks, taskAssignees, onCha
       <PoleDetail
         wedding={wedding}
         pole={openPole}
+        poles={poles}
         members={members}
         tasks={tasks.filter((t: any) => t.pole_id === openPole.id)}
         taskAssignees={taskAssignees}
@@ -90,12 +94,39 @@ export function PoleBoard({ wedding, poles, members, tasks, taskAssignees, onCha
 }
 
 /* ============================= POLE DETAIL ============================= */
-function PoleDetail({ wedding, pole, members, tasks, taskAssignees, onBack, onChange }: any) {
+function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, onBack, onChange }: any) {
   const [mission, setMission] = useState(pole.mission || "");
   const [description, setDescription] = useState(pole.description || "");
   const [respId, setRespId] = useState(pole.responsible_member_id || "");
   const [saving, setSaving] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [view, setView] = useState<"table" | "kanban">("table");
+  const [editTask, setEditTask] = useState<any>(null);
+
+  const moveTask = async (id: string, status: string) => {
+    const patch: any = { status };
+    if (status === "done") patch.progress = 100;
+    const { error } = await supabase.from("tasks").update(patch).eq("id", id);
+    if (error) toast.error(error.message);
+    else onChange();
+  };
+
+  const deleteTask = async (id: string) => {
+    await supabase.from("task_assignees").delete().eq("task_id", id);
+    const { error } = await supabase.from("tasks").delete().eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Tâche supprimée");
+    onChange();
+  };
+
+  const deleteTasks = async (ids: string[]) => {
+    if (!ids.length) return;
+    await supabase.from("task_assignees").delete().in("task_id", ids);
+    const { error } = await supabase.from("tasks").delete().in("id", ids);
+    if (error) { toast.error(error.message); onChange(); return; }
+    toast.success(`${ids.length} tâche${ids.length > 1 ? "s" : ""} supprimée${ids.length > 1 ? "s" : ""}`);
+    onChange();
+  };
 
   const poleMembers = useMemo(() => {
     const inPole = members.filter((m: any) => m.pole_id === pole.id);
@@ -181,10 +212,36 @@ function PoleDetail({ wedding, pole, members, tasks, taskAssignees, onBack, onCh
 
       {/* Tableau des tâches */}
       <div className="bg-card border border-border">
-        <div className="flex items-center justify-between p-4 border-b border-border">
+        <div className="flex items-center justify-between gap-2 flex-wrap p-4 border-b border-border">
           <h3 className="display text-xl">Tâches du pôle</h3>
-          <button onClick={addRow} className="text-xs px-3 py-1.5 bg-soft-black text-ivory flex items-center gap-1"><Plus className="w-3 h-3" /> Ligne</button>
+          <div className="flex items-center gap-2">
+            <div className="flex border border-border">
+              <button onClick={() => setView("table")} title="Vue tableau"
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs transition-colors ${view === "table" ? "bg-soft-black text-ivory" : "bg-card hover:bg-secondary"}`}>
+                <TableIcon className="w-3.5 h-3.5" /> Tableau
+              </button>
+              <button onClick={() => setView("kanban")} title="Vue kanban"
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs transition-colors ${view === "kanban" ? "bg-soft-black text-ivory" : "bg-card hover:bg-secondary"}`}>
+                <LayoutGrid className="w-3.5 h-3.5" /> Kanban
+              </button>
+            </div>
+            <button onClick={addRow} className="text-xs px-3 py-1.5 bg-soft-black text-ivory flex items-center gap-1"><Plus className="w-3 h-3" /> Ligne</button>
+          </div>
         </div>
+        {view === "kanban" ? (
+          <div className="p-4">
+            <TaskBoard
+              tasks={tasks}
+              poles={poles}
+              members={members}
+              taskAssignees={taskAssignees}
+              onEdit={(t: any) => setEditTask(t)}
+              onMove={moveTask}
+              onDelete={deleteTask}
+              onDeleteMany={deleteTasks}
+            />
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[900px]">
             <thead>
@@ -208,7 +265,20 @@ function PoleDetail({ wedding, pole, members, tasks, taskAssignees, onBack, onCh
             </tbody>
           </table>
         </div>
+        )}
       </div>
+
+      {editTask && (
+        <TaskModal
+          task={editTask}
+          assignees={taskAssignees[editTask.id] || []}
+          weddingId={wedding.id}
+          poles={poles}
+          members={members}
+          onClose={() => setEditTask(null)}
+          onSaved={() => { setEditTask(null); onChange(); }}
+        />
+      )}
 
       {importOpen && (
         <ImportTasksModal

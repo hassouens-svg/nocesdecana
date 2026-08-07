@@ -662,6 +662,7 @@ export type Database = {
           id: string
           inserted_task_ids: string[] | null
           meeting_date: string | null
+          mission: string | null
           pole_id: string | null
           responsible_member_id: string | null
           title: string
@@ -679,6 +680,7 @@ export type Database = {
           id?: string
           inserted_task_ids?: string[] | null
           meeting_date?: string | null
+          mission?: string | null
           pole_id?: string | null
           responsible_member_id?: string | null
           title?: string
@@ -696,6 +698,7 @@ export type Database = {
           id?: string
           inserted_task_ids?: string[] | null
           meeting_date?: string | null
+          mission?: string | null
           pole_id?: string | null
           responsible_member_id?: string | null
           title?: string
@@ -924,6 +927,7 @@ export type Database = {
       platform_config: {
         Row: {
           cgu_text: string | null
+          checklist_template_enabled: boolean
           id: string
           maintenance_message: string | null
           maintenance_mode: boolean | null
@@ -935,6 +939,7 @@ export type Database = {
         }
         Insert: {
           cgu_text?: string | null
+          checklist_template_enabled?: boolean
           id?: string
           maintenance_message?: string | null
           maintenance_mode?: boolean | null
@@ -946,6 +951,7 @@ export type Database = {
         }
         Update: {
           cgu_text?: string | null
+          checklist_template_enabled?: boolean
           id?: string
           maintenance_message?: string | null
           maintenance_mode?: boolean | null

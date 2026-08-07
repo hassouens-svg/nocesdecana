@@ -5,18 +5,25 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Plus, Trash2, ChevronLeft, Bold, Italic, Underline, List, ListOrdered,
   Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X, Upload,
-  Download, UserPlus, Users, Sparkles, Folder, FolderPlus, FolderInput, FolderOpen
+  Download, UserPlus, Users, Sparkles, Folder, FolderPlus, FolderInput, FolderOpen,
+  CheckCircle2, Circle, Clock, AlertCircle
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
+import { Link } from "react-router-dom";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
+import { splitTaskLines } from "@/lib/taskLines";
 
 const DEFAULT_FOLDERS = [
   { name: "Comptes rendus", format: "minutes" },
   { name: "Fiches de mission", format: "mission" },
 ];
+
+const TASK_STATUS_LABELS: Record<string, string> = {
+  todo: "À faire", in_progress: "En cours", waiting: "En attente", done: "Terminé", late: "En retard",
+};
 
 export default function MeetingMinutes() {
   const { wedding } = useWedding();
@@ -31,16 +38,18 @@ export default function MeetingMinutes() {
   const [taskModal, setTaskModal] = useState(false);
   const [folderModal, setFolderModal] = useState(false);
   const [moveMenuFor, setMoveMenuFor] = useState<string | null>(null);
+  const [recentTasks, setRecentTasks] = useState<any[]>([]);
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
 
   const load = async () => {
     if (!wedding) return;
-    const [m, p, t, f] = await Promise.all([
+    const [m, p, t, f, r] = await Promise.all([
       supabase.from("meeting_minutes").select("*").eq("wedding_id", wedding.id).order("meeting_date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }),
       supabase.from("team_poles").select("*").eq("wedding_id", wedding.id).order("position"),
       supabase.from("team_members").select("*").eq("wedding_id", wedding.id).order("first_name"),
       (supabase as any).from("document_folders").select("*").eq("wedding_id", wedding.id).order("position").order("created_at"),
+      supabase.from("tasks").select("id,title,status,due_date,assigned_to,pole_id,created_at").eq("wedding_id", wedding.id).order("created_at", { ascending: false }).limit(6),
     ]);
     let folderList: any[] = f.data || [];
     // Créer les dossiers par défaut au premier usage (aucun dossier existant)
@@ -54,6 +63,7 @@ export default function MeetingMinutes() {
     setPoles(p.data || []);
     setMembers(t.data || []);
     setFolders(folderList);
+    setRecentTasks(r.data || []);
   };
   useEffect(() => { load(); }, [wedding]);
 
@@ -385,14 +395,21 @@ export default function MeetingMinutes() {
   };
 
   const insertTaskBlock = (task: any) => {
-    const assignee = task.assigned_to ? ` · ${task.assigned_to}` : "";
-    const due = task.due_date ? ` · échéance ${format(parseISO(task.due_date), "d MMM yyyy", { locale: fr })}` : "";
+    const assignee = String(task.assigned_to || "").trim();
+    const due = task.due_date ? `Échéance : ${format(parseISO(task.due_date), "d MMM yyyy", { locale: fr })}` : "";
+    // Découpe la tâche en lignes : le nom de l'assigné en haut, les missions en dessous.
+    const lines = splitTaskLines(task.title);
+    const bodyLines = lines.length > 0 ? lines : [String(task.title || "")];
+    const linesHtml = bodyLines.map((l: string) => `<div style="margin:2px 0;">• ${escapeHtml(l)}</div>`).join("");
     const html = `<div contenteditable="false" data-task-id="${task.id}" style="border-left:3px solid #C9A961;background:#FAF7F2;padding:10px 14px;margin:10px 0;font-style:normal;">
-<strong>✓ Tâche créée :</strong> ${escapeHtml(task.title)}<span style="color:#666;font-size:13px;">${escapeHtml(assignee + due)}</span>
+<div style="font-weight:600;">✓ Tâche créée${assignee ? ` — <span style="color:#8a6d2f;">${escapeHtml(assignee)}</span>` : ""}</div>
+<div style="margin-top:4px;">${linesHtml}</div>
+${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due)}</div>` : ""}
 </div><p><br/></p>`;
     restoreRange();
     document.execCommand("insertHTML", false, html);
     saveRange();
+    setRecentTasks((r) => [task, ...r.filter((x) => x.id !== task.id)].slice(0, 5));
     setActive((a: any) => ({
       ...a,
       content_html: editorRef.current?.innerHTML || "",
@@ -539,7 +556,7 @@ export default function MeetingMinutes() {
               <ToolBtn onClick={() => exec("insertOrderedList")} title="Liste numérotée"><ListOrdered className="w-4 h-4" /></ToolBtn>
               <Sep />
               <button onClick={() => { saveRange(); setTaskModal(true); }} className="flex items-center gap-1.5 px-3 py-1.5 bg-soft-black text-ivory text-xs hover:bg-gradient-gold hover:text-soft-black transition-all rounded">
-                <ListChecks className="w-3.5 h-3.5" /> Insérer une tâche
+                <ListChecks className="w-3.5 h-3.5" /> Insérer une action
               </button>
               {pole && <div className="ml-auto text-xs text-foreground/60 flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{ background: pole.color }} />{pole.name}</div>}
             </div>
@@ -555,7 +572,9 @@ export default function MeetingMinutes() {
             />
           </div>
 
-          <p className="text-xs text-foreground/50">Cliquez « Insérer une tâche » pour créer une tâche réelle (assignation, échéance) qui sera ajoutée à vos tâches générales. À l'envoi, l'email part à tous les membres du pôle concerné (ou à toute l'équipe si « Toutes les équipes »).</p>
+          <p className="text-xs text-foreground/50">Cliquez « Insérer une action » pour créer une tâche réelle (assignation, échéance) qui sera ajoutée à vos tâches générales. À l'envoi, l'email part à tous les membres du pôle concerné (ou à toute l'équipe si « Toutes les équipes »).</p>
+
+          <RecentTasksPanel tasks={recentTasks} poles={poles} />
         </div>
 
         {taskModal && (
@@ -706,6 +725,8 @@ export default function MeetingMinutes() {
             </div>
           </>
         )}
+
+        <RecentTasksPanel tasks={recentTasks} poles={poles} />
       </div>
 
       {folderModal && (
@@ -717,6 +738,49 @@ export default function MeetingMinutes() {
         />
       )}
     </DashboardLayout>
+  );
+}
+
+/* Aperçu des tâches & actions les plus récentes, sans avoir à ouvrir l'onglet Tâches. */
+function RecentTasksPanel({ tasks, poles }: any) {
+  return (
+    <div className="bg-card border border-border p-5">
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
+        <div className="text-xs uppercase tracking-widest text-foreground/50">Tâches & actions récentes</div>
+        <Link to="/dashboard/taches" className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-soft-black text-ivory hover:bg-gradient-gold hover:text-soft-black transition-all">
+          <ListChecks className="w-3.5 h-3.5" /> Voir toutes les tâches et actions
+        </Link>
+      </div>
+      {tasks.length === 0 ? (
+        <div className="text-sm text-foreground/50 py-2">Aucune tâche pour le moment.</div>
+      ) : (
+        <div className="divide-y divide-border">
+          {tasks.map((t: any) => {
+            const pole = poles.find((p: any) => p.id === t.pole_id);
+            const late = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";
+            const segs = splitTaskLines(t.title);
+            const short = segs.length > 1 ? `${segs[0]}… (+${segs.length - 1})` : (segs[0] || t.title);
+            return (
+              <div key={t.id} className="py-2.5 flex items-center gap-3">
+                {t.status === "done" ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> :
+                  t.status === "in_progress" ? <Clock className="w-4 h-4 text-blue-600 shrink-0" /> :
+                    late ? <AlertCircle className="w-4 h-4 text-destructive shrink-0" /> :
+                      <Circle className="w-4 h-4 text-foreground/40 shrink-0" />}
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm truncate">{short}</div>
+                  <div className="text-[11px] text-foreground/50 flex items-center gap-2 flex-wrap mt-0.5">
+                    {t.assigned_to && <span>👤 {t.assigned_to}</span>}
+                    {pole && <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: pole.color }} />{pole.name}</span>}
+                    {t.due_date && <span className={late ? "text-destructive font-medium" : ""}>📅 {format(parseISO(t.due_date), "d MMM yyyy", { locale: fr })}</span>}
+                  </div>
+                </div>
+                <span className="text-[10px] px-2 py-0.5 bg-secondary rounded-full shrink-0">{TASK_STATUS_LABELS[t.status] || t.status}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 

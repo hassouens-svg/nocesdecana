@@ -34,7 +34,9 @@ const PRIORITY_COLORS: Record<string, string> = {
 
 const POLE_COLORS = ["#C9A96E", "#7A8B7A", "#B98A6E", "#6E8AB9", "#B96E9C", "#9CB96E", "#6EB9B0", "#B9A86E"];
 
-const TABS = ["Vue d'ensemble", "Tableau", "Pôles & Équipe", "Gantt"] as const;
+const BOARD_STATUSES = [...STATUSES, { id: "late", label: "En retard" }] as { id: string; label: string }[];
+
+const TABS = ["Vue d'ensemble", "Tableau", "Par pôle", "Pôles & Équipe", "Gantt"] as const;
 type Tab = typeof TABS[number];
 
 export default function Tasks() {

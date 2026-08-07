@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import { buildOrgChartData, buildOrgChartPdf } from "@/lib/orgChartPdf";
 import { generateTasksPdf } from "@/lib/tasksPdf";
 import { PoleBoard } from "@/components/dashboard/PoleBoard";
+import { TaskBoard } from "@/components/dashboard/TaskBoard";
+import { TaskModal, Modal } from "@/components/dashboard/TaskModal";
 
 import { format as fmtDate } from "date-fns";
 import {
@@ -19,22 +21,7 @@ import {
 } from "date-fns";
 import { fr } from "date-fns/locale";
 
-const STATUSES = [
-  { id: "todo", label: "À faire" },
-  { id: "in_progress", label: "En cours" },
-  { id: "waiting", label: "En attente" },
-  { id: "done", label: "Terminé" },
-] as const;
-
-const PRIORITY_COLORS: Record<string, string> = {
-  high: "bg-red-100 text-red-800",
-  medium: "bg-orange-100 text-orange-800",
-  low: "bg-secondary text-foreground/70",
-};
-
 const POLE_COLORS = ["#C9A96E", "#7A8B7A", "#B98A6E", "#6E8AB9", "#B96E9C", "#9CB96E", "#6EB9B0", "#B9A86E"];
-
-const BOARD_STATUSES = [...STATUSES, { id: "late", label: "En retard" }] as { id: string; label: string }[];
 
 const TABS = ["Vue d'ensemble", "Tableau", "Par pôle", "Pôles & Équipe", "Gantt"] as const;
 type Tab = typeof TABS[number];
@@ -52,6 +39,15 @@ export default function Tasks() {
   const [filterDate, setFilterDate] = useState("");
   const [filterPole, setFilterPole] = useState("");
   const [filterMember, setFilterMember] = useState("");
+  const [checklistEnabled, setChecklistEnabled] = useState(false);
+
+  // Le bouton « Checklist type » n'est visible que si le superadmin l'a activé
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.from("platform_config").select("checklist_template_enabled").limit(1).maybeSingle();
+      setChecklistEnabled(!!(data as any)?.checklist_template_enabled);
+    })();
+  }, []);
 
   const load = async () => {
     if (!wedding) return;
@@ -206,6 +202,15 @@ export default function Tasks() {
     toast.success("Tâche supprimée");
   };
 
+  const deleteTasks = async (ids: string[]) => {
+    if (!ids.length) return;
+    await supabase.from("task_assignees").delete().in("task_id", ids);
+    const { error } = await supabase.from("tasks").delete().in("id", ids);
+    if (error) { toast.error(error.message); load(); return; }
+    setTasks((ts) => ts.filter((t) => !ids.includes(t.id)));
+    toast.success(`${ids.length} tâche${ids.length > 1 ? "s" : ""} supprimée${ids.length > 1 ? "s" : ""}`);
+  };
+
   if (!wedding) return null;
 
   const stats = {
@@ -228,7 +233,9 @@ export default function Tasks() {
           ))}
         </div>
         <div className="flex gap-2 flex-wrap">
-          <button onClick={loadTemplate} className="px-3 py-2 border border-border bg-card text-xs md:text-sm flex items-center gap-2"><Sparkles className="w-4 h-4 text-gold-dark" /> Checklist type</button>
+          {checklistEnabled && (
+            <button onClick={loadTemplate} className="px-3 py-2 border border-border bg-card text-xs md:text-sm flex items-center gap-2"><Sparkles className="w-4 h-4 text-gold-dark" /> Checklist type</button>
+          )}
           <button onClick={async () => {
             if (!tasks.length) { toast.error("Aucune tâche à exporter"); return; }
             try {
@@ -275,7 +282,7 @@ export default function Tasks() {
               <button onClick={() => { setFilterDate(""); setFilterPole(""); setFilterMember(""); }} className="text-xs text-foreground/60 hover:text-foreground underline">Réinitialiser</button>
             )}
           </div>
-          <Board
+          <TaskBoard
             tasks={filteredTasks}
             poles={poles}
             members={members}
@@ -283,6 +290,7 @@ export default function Tasks() {
             onEdit={(t: any) => { setEditingTask(t); setTaskOpen(true); }}
             onMove={moveTask}
             onDelete={deleteTask}
+            onDeleteMany={deleteTasks}
           />
         </div>
       )}
@@ -383,68 +391,6 @@ function Stat({ label, value }: { label: string; value: any }) {
     <div className="bg-card border border-border p-4">
       <div className="text-[10px] uppercase tracking-widest text-foreground/50">{label}</div>
       <div className="display text-2xl mt-1">{value}</div>
-    </div>
-  );
-}
-
-/* ------------------------------ BOARD ------------------------------- */
-function Board({ tasks, poles, members, taskAssignees, onEdit, onMove, onDelete }: any) {
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4">
-      {BOARD_STATUSES.map(col => (
-        <div key={col.id} className="bg-secondary/40 p-3 rounded">
-          <div className="text-xs uppercase tracking-widest text-foreground/60 mb-3 px-2">{col.label} ({tasks.filter((t: any) => t.status === col.id).length})</div>
-          <div className="space-y-2">
-            {tasks.filter((t: any) => t.status === col.id).map((t: any) => {
-              const pole = poles.find((p: any) => p.id === t.pole_id);
-              const assigneeIds = taskAssignees[t.id] || [];
-              const assignees = assigneeIds.map((id: string) => members.find((m: any) => m.id === id)).filter(Boolean);
-              const late = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";
-              return (
-                <div key={t.id} onClick={() => onEdit(t)} className={`relative bg-card p-3 cursor-pointer hover:shadow-soft border ${late ? "border-destructive" : "border-border"}`}
-                  style={pole ? { borderLeft: `4px solid ${pole.color}` } : undefined}>
-                  <div className="flex justify-between items-start gap-2">
-                    <div className="font-medium text-sm">{t.title}</div>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); if (confirm("Supprimer cette tâche ?")) onDelete(t.id); }}
-                      className="shrink-0 text-foreground/40 hover:text-destructive p-0.5 -mr-1 -mt-1"
-                      aria-label="Supprimer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                    {pole
-                      ? <span className="text-[10px] px-2 py-0.5 rounded-full text-white font-medium" style={{ background: pole.color }}>● {pole.name}</span>
-                      : <span className="text-[10px] px-2 py-0.5 rounded-full bg-secondary text-foreground/60">Sans pôle</span>}
-                    {t.priority && <span className={`text-[10px] px-2 py-0.5 ${PRIORITY_COLORS[t.priority]}`}>{t.priority}</span>}
-                    {Number(t.estimated_cost) > 0 && <span className="text-[10px] px-2 py-0.5 bg-secondary text-foreground/70">{Number(t.estimated_cost).toLocaleString("fr-FR")} €</span>}
-                  </div>
-                  {assignees.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-2">
-                      {assignees.map((m: any) => (
-                        <span key={m.id} className="text-[10px] px-2 py-0.5 bg-secondary rounded-full text-foreground/70">👤 {m.first_name} {m.last_name || ""}</span>
-                      ))}
-                    </div>
-                  )}
-                  {(t.progress > 0 || t.status === "in_progress") && (
-                    <div className="mt-2">
-                      <div className="h-1 bg-secondary rounded-full overflow-hidden"><div className="h-full bg-gold-dark" style={{ width: `${t.progress || 0}%` }} /></div>
-                      <div className="text-[10px] text-foreground/50 mt-0.5">{t.progress || 0}%</div>
-                    </div>
-                  )}
-                  {t.due_date && <div className={`text-xs mt-2 ${late ? "text-destructive font-medium" : "text-foreground/60"}`}>📅 {format(parseISO(t.due_date), "d MMM")}{t.due_time ? ` · ${t.due_time.slice(0, 5)}` : ""}</div>}
-                  <div className="flex flex-wrap gap-1 mt-3">
-                    {BOARD_STATUSES.filter(c => c.id !== t.status).map(c => (
-                      <button key={c.id} onClick={(e) => { e.stopPropagation(); onMove(t.id, c.id); }} className="text-[10px] text-foreground/50 hover:text-foreground border border-border px-2 py-0.5">→ {c.label}</button>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ))}
     </div>
   );
 }
@@ -787,248 +733,4 @@ function MemberModal({ member, weddingId, poles, onClose, onSaved }: any) {
   );
 }
 
-function TaskModal({ task, assignees, weddingId, poles, members, onClose, onSaved }: any) {
-  const [f, setF] = useState({
-    title: task?.title || "",
-    description: task?.description || "",
-    category: task?.category || "",
-    priority: task?.priority || "medium",
-    start_date: task?.start_date || "",
-    due_date: task?.due_date || "",
-    start_time: task?.start_time || "",
-    due_time: task?.due_time || "",
-    status: task?.status || "todo",
-    pole_id: task?.pole_id || "",
-    assigneeIds: assignees || [],
-    progress: task?.progress ?? 0,
-    estimated_cost: task?.estimated_cost ?? 0,
-    deposit_paid: task?.deposit_paid ?? 0,
-  });
-
-  // Un membre peut appartenir à plusieurs pôles : on affiche tous les membres, peu importe le pôle de la tâche
-  const filteredMembers = members;
-
-  const save = async () => {
-    if (!f.title) { toast.error("Titre requis"); return; }
-    const pole = poles.find((p: any) => p.id === f.pole_id);
-    const payload: any = {
-      title: f.title,
-      description: f.description,
-      category: f.category || (pole?.name ?? null),
-      priority: f.priority,
-      start_date: f.start_date || null,
-      due_date: f.due_date || null,
-      start_time: f.start_time || null,
-      due_time: f.due_time || null,
-      status: f.status,
-      pole_id: f.pole_id || null,
-      member_id: null,
-      progress: Number(f.progress) || 0,
-      estimated_cost: Number(f.estimated_cost) || 0,
-      deposit_paid: Number(f.deposit_paid) || 0,
-    };
-    if (payload.status === "done" && !payload.progress) payload.progress = 100;
-
-    const previousAssignees = assignees || [];
-    let taskId = task?.id;
-    if (taskId) {
-      const r = await supabase.from("tasks").update(payload).eq("id", taskId);
-      if (r.error) { toast.error(r.error.message); return; }
-    } else {
-      const r = await supabase.from("tasks").insert({ ...payload, wedding_id: weddingId }).select().maybeSingle();
-      if (r.error) { toast.error(r.error.message); return; }
-      taskId = r.data?.id;
-    }
-
-    // Update assignees
-    if (taskId) {
-      await supabase.from("task_assignees").delete().eq("task_id", taskId);
-      if (f.assigneeIds.length) {
-        const inserts = f.assigneeIds.map((mid: string) => ({ task_id: taskId, member_id: mid }));
-        await supabase.from("task_assignees").insert(inserts);
-      }
-    }
-
-    // Notify newly-assigned members (email + push)
-    const newAssignees = f.assigneeIds.filter((id: string) => !previousAssignees.includes(id));
-    for (const mid of newAssignees) {
-      const member = members.find((m: any) => m.id === mid);
-      if (member) {
-        const taskUrl = member.share_token ? `${window.location.origin}/equipe/${member.share_token}` : `${window.location.origin}/dashboard/taches`;
-        const { data: w } = await supabase.from("weddings").select("partner1_name, partner2_name").eq("id", weddingId).maybeSingle();
-        if (member.email) {
-          supabase.functions.invoke("send-transactional-email", {
-            body: {
-              templateName: "task-assigned",
-              recipientEmail: member.email,
-              idempotencyKey: `task-assigned-${taskId}-${mid}`,
-              templateData: {
-                memberName: `${member.first_name || ""} ${member.last_name || ""}`.trim(),
-                partner1: w?.partner1_name, partner2: w?.partner2_name,
-                taskTitle: payload.title,
-                taskDescription: payload.description,
-                dueDate: payload.due_date,
-                priority: payload.priority,
-                poleName: pole?.name,
-                taskUrl,
-              },
-            },
-          }).catch(() => {});
-        }
-        // Try to find user_id via auth mapping if available; otherwise skip push
-        if (member.user_id) {
-          supabase.functions.invoke("push-send", {
-            body: {
-              user_ids: [member.user_id],
-              pref_key: "task_assigned",
-              title: "Nouvelle tâche attribuée",
-              body: payload.title,
-              url: "/dashboard/taches",
-              tag: `task-${taskId}`,
-            },
-          }).catch(() => {});
-        }
-      }
-    }
-
-    // Lien budget auto
-    if (taskId && Number(payload.estimated_cost) > 0) {
-      const cat = pole?.name || payload.category || "Tâches";
-      if (task?.budget_item_id) {
-        await supabase.from("budget_items").update({
-          category: cat, vendor_name: payload.title,
-          estimated_amount: payload.estimated_cost,
-          actual_amount: payload.deposit_paid,
-          payment_status: payload.deposit_paid >= payload.estimated_cost ? "paid" : (payload.deposit_paid > 0 ? "deposit" : "none"),
-        }).eq("id", task.budget_item_id);
-      } else {
-        const ins = await supabase.from("budget_items").insert({
-          wedding_id: weddingId, category: cat, vendor_name: payload.title,
-          estimated_amount: payload.estimated_cost, actual_amount: payload.deposit_paid,
-          payment_status: payload.deposit_paid >= payload.estimated_cost ? "paid" : (payload.deposit_paid > 0 ? "deposit" : "none"),
-        }).select().maybeSingle();
-        if (ins.data?.id) await supabase.from("tasks").update({ budget_item_id: ins.data.id }).eq("id", taskId);
-      }
-    }
-
-    toast.success("Tâche enregistrée");
-    onSaved();
-  };
-
-  const del = async () => {
-    if (!task?.id || !confirm("Supprimer cette tâche ?")) return;
-    if (task.budget_item_id) await supabase.from("budget_items").delete().eq("id", task.budget_item_id);
-    await supabase.from("tasks").delete().eq("id", task.id);
-    onSaved();
-  };
-
-  return (
-    <Modal title={task?.id ? "Modifier la tâche" : "Nouvelle tâche"} onClose={onClose} wide>
-      <input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Titre" className="w-full bg-card border border-border py-2 px-3" />
-      <textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="Description" rows={2} className="w-full bg-card border border-border py-2 px-3" />
-
-      <div className="grid grid-cols-2 gap-3">
-        <select value={f.pole_id} onChange={e => setF({ ...f, pole_id: e.target.value })} className="bg-card border border-border py-2 px-3">
-          <option value="">Sans pôle</option>
-          {poles.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        <select value={f.priority} onChange={e => setF({ ...f, priority: e.target.value })} className="bg-card border border-border py-2 px-3">
-          <option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option>
-        </select>
-        <select value={f.status} onChange={e => setF({ ...f, status: e.target.value })} className="bg-card border border-border py-2 px-3 col-span-2">
-          {STATUSES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
-        </select>
-        <div className="col-span-2">
-          <div className="text-xs text-foreground/60 mb-1">Attribuer à</div>
-          <div className="max-h-36 overflow-y-auto border border-border p-2 space-y-1 bg-card">
-            {filteredMembers.length === 0 && <div className="text-xs text-foreground/40">Aucun membre disponible</div>}
-            {filteredMembers.map((m: any) => (
-              <label key={m.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-secondary/50 px-1 rounded">
-                <input type="checkbox" checked={f.assigneeIds.includes(m.id)} onChange={(e) => {
-                  const ids = new Set(f.assigneeIds);
-                  if (e.target.checked) ids.add(m.id); else ids.delete(m.id);
-                  setF({ ...f, assigneeIds: Array.from(ids) });
-                }} className="accent-gold-dark" />
-                <span>{m.first_name} {m.last_name || ""}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-        <div className="col-span-2">
-          <div className="flex gap-2 mb-2">
-            <button type="button" onClick={() => { const d = f.due_date || f.start_date || ""; setF({ ...f, start_date: d, due_date: d }); }}
-              className={`px-3 py-1.5 text-xs border ${f.start_date && f.due_date && f.start_date === f.due_date ? "bg-soft-black text-ivory border-soft-black" : "border-border bg-card"}`}>
-              Date fixe
-            </button>
-            <button type="button" onClick={() => setF({ ...f, start_date: f.start_date && f.start_date !== f.due_date ? f.start_date : "" })}
-              className={`px-3 py-1.5 text-xs border ${(!f.start_date || !f.due_date || f.start_date !== f.due_date) ? "bg-soft-black text-ivory border-soft-black" : "border-border bg-card"}`}>
-              Plage de dates
-            </button>
-          </div>
-          {f.start_date && f.due_date && f.start_date === f.due_date ? (
-            <div className="grid grid-cols-2 gap-3">
-              <label className="text-xs text-foreground/60 block">Date du jour
-                <input type="date" value={f.due_date} onChange={e => setF({ ...f, due_date: e.target.value, start_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
-              </label>
-              <label className="text-xs text-foreground/60 block">Heure
-                <input type="time" value={f.due_time} onChange={e => setF({ ...f, due_time: e.target.value, start_time: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
-              </label>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <label className="text-xs text-foreground/60 block">Début
-                  <input type="date" value={f.start_date} onChange={e => setF({ ...f, start_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
-                </label>
-                <label className="text-xs text-foreground/60 block">Heure début
-                  <input type="time" value={f.start_time} onChange={e => setF({ ...f, start_time: e.target.value })} className="w-full bg-card border border-border py-2 px-3" />
-                </label>
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs text-foreground/60 block">Échéance
-                  <input type="date" value={f.due_date} onChange={e => setF({ ...f, due_date: e.target.value })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
-                </label>
-                <label className="text-xs text-foreground/60 block">Heure échéance
-                  <input type="time" value={f.due_time} onChange={e => setF({ ...f, due_time: e.target.value })} className="w-full bg-card border border-border py-2 px-3" />
-                </label>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div>
-        <div className="text-xs text-foreground/60 mb-1">Avancement : {f.progress}%</div>
-        <input type="range" min={0} max={100} step={5} value={f.progress} onChange={e => setF({ ...f, progress: Number(e.target.value) })} className="w-full" />
-      </div>
-
-      <div className="border-t border-border pt-3">
-        <div className="flex items-center gap-2 text-sm mb-2"><Wallet className="w-4 h-4 text-gold-dark" /><span className="font-medium">Budget</span><span className="text-xs text-foreground/50">(si renseigné, une ligne sera ajoutée au module Budget)</span></div>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="text-xs text-foreground/60">Coût estimé (€)
-            <input type="number" min="0" step="0.01" value={f.estimated_cost} onChange={e => setF({ ...f, estimated_cost: e.target.value as any })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
-          </label>
-          <label className="text-xs text-foreground/60">Acompte versé (€)
-            <input type="number" min="0" step="0.01" value={f.deposit_paid} onChange={e => setF({ ...f, deposit_paid: e.target.value as any })} className="w-full mt-1 bg-card border border-border py-2 px-3" />
-          </label>
-        </div>
-      </div>
-
-      <div className="flex justify-between gap-3 pt-3">
-        {task?.id && <button onClick={del} className="text-destructive text-sm flex items-center gap-1"><Trash2 className="w-4 h-4" /> Supprimer</button>}
-        <button onClick={save} className="ml-auto px-6 py-2 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
-      </div>
-    </Modal>
-  );
-}
-
-function Modal({ title, onClose, children, wide }: any) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className={`bg-background w-full ${wide ? "max-w-2xl" : "max-w-lg"} p-6 max-h-[90vh] overflow-y-auto space-y-3`} onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-2"><h2 className="display text-2xl">{title}</h2><button onClick={onClose}><X /></button></div>
-        {children}
-      </div>
-    </div>
-  );
-}
+/* TaskModal et Modal sont désormais dans @/components/dashboard/TaskModal */

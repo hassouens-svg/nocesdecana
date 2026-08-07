@@ -725,6 +725,8 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
             </div>
           </>
         )}
+
+        <RecentTasksPanel tasks={recentTasks} poles={poles} />
       </div>
 
       {folderModal && (
@@ -736,6 +738,49 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
         />
       )}
     </DashboardLayout>
+  );
+}
+
+/* Aperçu des tâches & actions les plus récentes, sans avoir à ouvrir l'onglet Tâches. */
+function RecentTasksPanel({ tasks, poles }: any) {
+  return (
+    <div className="bg-card border border-border p-5">
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
+        <div className="text-xs uppercase tracking-widest text-foreground/50">Tâches & actions récentes</div>
+        <Link to="/dashboard/taches" className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-soft-black text-ivory hover:bg-gradient-gold hover:text-soft-black transition-all">
+          <ListChecks className="w-3.5 h-3.5" /> Voir toutes les tâches et actions
+        </Link>
+      </div>
+      {tasks.length === 0 ? (
+        <div className="text-sm text-foreground/50 py-2">Aucune tâche pour le moment.</div>
+      ) : (
+        <div className="divide-y divide-border">
+          {tasks.map((t: any) => {
+            const pole = poles.find((p: any) => p.id === t.pole_id);
+            const late = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";
+            const segs = splitTaskLines(t.title);
+            const short = segs.length > 1 ? `${segs[0]}… (+${segs.length - 1})` : (segs[0] || t.title);
+            return (
+              <div key={t.id} className="py-2.5 flex items-center gap-3">
+                {t.status === "done" ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> :
+                  t.status === "in_progress" ? <Clock className="w-4 h-4 text-blue-600 shrink-0" /> :
+                    late ? <AlertCircle className="w-4 h-4 text-destructive shrink-0" /> :
+                      <Circle className="w-4 h-4 text-foreground/40 shrink-0" />}
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm truncate">{short}</div>
+                  <div className="text-[11px] text-foreground/50 flex items-center gap-2 flex-wrap mt-0.5">
+                    {t.assigned_to && <span>👤 {t.assigned_to}</span>}
+                    {pole && <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: pole.color }} />{pole.name}</span>}
+                    {t.due_date && <span className={late ? "text-destructive font-medium" : ""}>📅 {format(parseISO(t.due_date), "d MMM yyyy", { locale: fr })}</span>}
+                  </div>
+                </div>
+                <span className="text-[10px] px-2 py-0.5 bg-secondary rounded-full shrink-0">{TASK_STATUS_LABELS[t.status] || t.status}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 

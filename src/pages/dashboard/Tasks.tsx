@@ -190,6 +190,22 @@ export default function Tasks() {
     load();
   };
 
+  const moveTask = async (id: string, status: string) => {
+    const patch: any = { status };
+    if (status === "done") patch.progress = 100;
+    setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    const { error } = await supabase.from("tasks").update(patch).eq("id", id);
+    if (error) { toast.error(error.message); load(); }
+  };
+
+  const deleteTask = async (id: string) => {
+    await supabase.from("task_assignees").delete().eq("task_id", id);
+    const { error } = await supabase.from("tasks").delete().eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    setTasks((ts) => ts.filter((t) => t.id !== id));
+    toast.success("Tâche supprimée");
+  };
+
   if (!wedding) return null;
 
   const stats = {
@@ -243,6 +259,34 @@ export default function Tasks() {
         <Overview stats={stats} poles={poles} members={members} tasks={tasks} taskAssignees={taskAssignees} />
       )}
       {tab === "Tableau" && (
+        <div>
+          <div className="flex flex-wrap items-center gap-2 mb-4">
+            <Filter className="w-4 h-4 text-foreground/50" />
+            <input type="date" value={filterDate} onChange={(e) => setFilterDate(e.target.value)} className="px-2 py-1.5 border border-border bg-card text-xs" />
+            <select value={filterPole} onChange={(e) => setFilterPole(e.target.value)} className="px-2 py-1.5 border border-border bg-card text-xs">
+              <option value="">Tous les pôles</option>
+              {poles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            <select value={filterMember} onChange={(e) => setFilterMember(e.target.value)} className="px-2 py-1.5 border border-border bg-card text-xs">
+              <option value="">Tous les membres</option>
+              {members.map((m) => <option key={m.id} value={m.id}>{m.first_name} {m.last_name || ""}</option>)}
+            </select>
+            {(filterDate || filterPole || filterMember) && (
+              <button onClick={() => { setFilterDate(""); setFilterPole(""); setFilterMember(""); }} className="text-xs text-foreground/60 hover:text-foreground underline">Réinitialiser</button>
+            )}
+          </div>
+          <Board
+            tasks={filteredTasks}
+            poles={poles}
+            members={members}
+            taskAssignees={taskAssignees}
+            onEdit={(t: any) => { setEditingTask(t); setTaskOpen(true); }}
+            onMove={moveTask}
+            onDelete={deleteTask}
+          />
+        </div>
+      )}
+      {tab === "Par pôle" && (
         <PoleBoard
           wedding={wedding}
           poles={poles}

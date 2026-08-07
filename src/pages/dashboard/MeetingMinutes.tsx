@@ -146,7 +146,8 @@ export default function MeetingMinutes() {
   // ----- Build PDF (jsPDF instance) -----
   const buildPdf = async (): Promise<jsPDF | null> => {
     if (!active || !editorRef.current) return null;
-    const isMission = active.doc_format === "mission";
+    const docFolder = folderById(active.folder_id);
+    const isMission = active.doc_format === "mission" || docFolder?.format === "mission";
     const responsible = members.find((m) => m.id === active.responsible_member_id);
     const responsibleName = responsible ? `${responsible.first_name} ${responsible.last_name || ""}`.trim() : "";
     const wrapper = document.createElement("div");
@@ -162,12 +163,16 @@ export default function MeetingMinutes() {
     wrapper.style.top = "0";
     const dateStr = active.meeting_date ? format(parseISO(active.meeting_date), "d MMMM yyyy", { locale: fr }) : "";
     const pole = poles.find((p) => p.id === active.pole_id);
+    const metaLine = isMission
+      ? [responsibleName ? `Responsable : ${responsibleName}` : "", pole ? pole.name : "", dateStr].filter(Boolean).map(escapeHtml).join(" · ")
+      : [dateStr, pole ? pole.name : "", active.attendees || ""].filter(Boolean).map(escapeHtml).join(" · ");
     wrapper.innerHTML = `
       <div style="border-bottom:2px solid #C9A961;padding-bottom:12px;margin-bottom:20px;">
-        <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666;">${isMission ? "Fiche de mission" : "Compte rendu"}</div>
+        <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666;">${escapeHtml(docFolder?.name || (isMission ? "Fiche de mission" : "Compte rendu"))}</div>
         <h1 style="font-size:26px;margin:6px 0 4px;font-weight:600;">${escapeHtml(active.title || "")}</h1>
-        <div style="font-size:12px;color:#555;">${escapeHtml(dateStr)}${pole ? " · " + escapeHtml(pole.name) : ""}${responsibleName ? " · Responsable : " + escapeHtml(responsibleName) : ""}${active.attendees ? " · " + escapeHtml(active.attendees) : ""}</div>
-        ${isMission && active.description ? `<div style="margin-top:10px;font-size:13px;color:#333;background:#FAF7F2;border-left:3px solid #C9A961;padding:8px 12px;"><strong>Mission :</strong> ${escapeHtml(active.description)}</div>` : ""}
+        ${metaLine ? `<div style="font-size:12px;color:#555;">${metaLine}</div>` : ""}
+        ${isMission && active.mission ? `<div style="margin-top:10px;font-size:13px;color:#333;background:#FAF7F2;border-left:3px solid #C9A961;padding:8px 12px;"><strong>Mission principale :</strong> ${escapeHtml(active.mission)}</div>` : ""}
+        ${isMission && active.description ? `<div style="margin-top:8px;font-size:13px;color:#333;background:#FAF7F2;border-left:3px solid #C9A961;padding:8px 12px;"><strong>Description :</strong> ${escapeHtml(active.description)}</div>` : ""}
       </div>
       <div class="cr-body">${editorRef.current.innerHTML}</div>
     `;
@@ -186,21 +191,54 @@ export default function MeetingMinutes() {
     document.body.appendChild(wrapper);
     const canvas = await html2canvas(wrapper, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
     document.body.removeChild(wrapper);
+
+    // Découpe intelligente : marges sur chaque page + coupe sur une ligne blanche
+    // pour ne jamais couper une ligne de texte en deux.
     const pdf = new jsPDF({ unit: "pt", format: "a4" });
     const pageW = pdf.internal.pageSize.getWidth();
     const pageH = pdf.internal.pageSize.getHeight();
-    const imgW = pageW;
-    const imgH = (canvas.height * imgW) / canvas.width;
-    let heightLeft = imgH;
-    let position = 0;
-    const imgData = canvas.toDataURL("image/jpeg", 0.92);
-    pdf.addImage(imgData, "JPEG", 0, position, imgW, imgH);
-    heightLeft -= pageH;
-    while (heightLeft > 0) {
-      position -= pageH;
-      pdf.addPage();
-      pdf.addImage(imgData, "JPEG", 0, position, imgW, imgH);
-      heightLeft -= pageH;
+    const margin = 40;
+    const contentW = pageW - margin * 2;
+    const contentH = pageH - margin * 2;
+    const pxPerPt = canvas.width / contentW;
+    const sliceH = Math.floor(contentH * pxPerPt);
+
+    const ctx = canvas.getContext("2d")!;
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const isWhiteRow = (y: number) => {
+      const rowStart = y * canvas.width * 4;
+      for (let x = 0; x < canvas.width; x += 3) {
+        const i = rowStart + x * 4;
+        if (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245) return false;
+      }
+      return true;
+    };
+    const findCut = (from: number, ideal: number) => {
+      const minY = from + Math.floor(sliceH * 0.55);
+      for (let y = Math.min(ideal, canvas.height - 1); y > minY; y--) {
+        if (isWhiteRow(y)) return y;
+      }
+      return ideal;
+    };
+
+    let start = 0;
+    let page = 0;
+    while (start < canvas.height) {
+      let end = Math.min(start + sliceH, canvas.height);
+      if (end < canvas.height) end = findCut(start, end);
+      const h = Math.max(end - start, 1);
+      const pageCanvas = document.createElement("canvas");
+      pageCanvas.width = canvas.width;
+      pageCanvas.height = h;
+      const pctx = pageCanvas.getContext("2d")!;
+      pctx.fillStyle = "#ffffff";
+      pctx.fillRect(0, 0, pageCanvas.width, h);
+      pctx.drawImage(canvas, 0, start, canvas.width, h, 0, 0, canvas.width, h);
+      const img = pageCanvas.toDataURL("image/jpeg", 0.92);
+      if (page > 0) pdf.addPage();
+      pdf.addImage(img, "JPEG", margin, margin, contentW, h / pxPerPt);
+      start = end;
+      page++;
     }
     return pdf;
   };
@@ -303,6 +341,7 @@ export default function MeetingMinutes() {
       attendees: active.attendees || null, content_html: html, inserted_task_ids: active.inserted_task_ids || [],
       folder_id: active.folder_id || null, doc_format: active.doc_format || "minutes",
       responsible_member_id: active.responsible_member_id || null, description: active.description || null,
+      mission: active.mission || null,
     } as any).eq("id", active.id);
     setSaving(false);
     if (error) { toast.error(error.message); return null; }
@@ -364,10 +403,10 @@ export default function MeetingMinutes() {
   // ====== Render : éditeur ======
   if (active) {
     const pole = poles.find((p) => p.id === active.pole_id);
-    const isMission = active.doc_format === "mission";
     const docFolder = folderById(active.folder_id);
+    const isMission = active.doc_format === "mission" || docFolder?.format === "mission";
     return (
-      <DashboardLayout title={isMission ? "Fiche de mission" : "Compte rendu"}>
+      <DashboardLayout title={docFolder?.name || (isMission ? "Fiche de mission" : "Compte rendu")}>
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <button onClick={() => setActive(null)} className="flex items-center gap-2 text-sm text-foreground/70 hover:text-foreground">
@@ -439,36 +478,50 @@ export default function MeetingMinutes() {
               <label className="text-xs uppercase tracking-widest text-foreground/50">Titre</label>
               <input value={active.title} onChange={(e) => setActive({ ...active, title: e.target.value })} className="w-full mt-1 px-3 py-2 border border-border bg-background text-lg" />
             </div>
-            <div>
-              <label className="text-xs uppercase tracking-widest text-foreground/50">Date</label>
-              <input type="date" value={active.meeting_date || ""} onChange={(e) => setActive({ ...active, meeting_date: e.target.value || null })} className="w-full mt-1 px-3 py-2 border border-border bg-background" />
-            </div>
-            <div>
-              <label className="text-xs uppercase tracking-widest text-foreground/50">Pôle concerné</label>
-              <select value={active.pole_id || ""} onChange={(e) => setActive({ ...active, pole_id: e.target.value || null })} className="w-full mt-1 px-3 py-2 border border-border bg-background">
-                <option value="">Toutes les équipes</option>
-                {poles.map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
-              </select>
-            </div>
-            {isMission && (
+            {isMission ? (
               <>
                 <div>
-                  <label className="text-xs uppercase tracking-widest text-foreground/50">Responsable</label>
+                  <label className="text-xs uppercase tracking-widest text-foreground/50">Nom du responsable</label>
                   <select value={active.responsible_member_id || ""} onChange={(e) => setActive({ ...active, responsible_member_id: e.target.value || null })} className="w-full mt-1 px-3 py-2 border border-border bg-background">
                     <option value="">— Choisir un membre —</option>
                     {members.map((m) => (<option key={m.id} value={m.id}>{m.first_name} {m.last_name || ""}</option>))}
                   </select>
                 </div>
-                <div className="md:col-span-2">
-                  <label className="text-xs uppercase tracking-widest text-foreground/50">Mission principale / descriptif</label>
-                  <input value={active.description || ""} onChange={(e) => setActive({ ...active, description: e.target.value })} placeholder="Ex. Coordination des prestataires le jour J" className="w-full mt-1 px-3 py-2 border border-border bg-background" />
+                <div>
+                  <label className="text-xs uppercase tracking-widest text-foreground/50">Pôle concerné</label>
+                  <select value={active.pole_id || ""} onChange={(e) => setActive({ ...active, pole_id: e.target.value || null })} className="w-full mt-1 px-3 py-2 border border-border bg-background">
+                    <option value="">Toutes les équipes</option>
+                    {poles.map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
+                  </select>
+                </div>
+                <div className="md:col-span-3">
+                  <label className="text-xs uppercase tracking-widest text-foreground/50">Mission principale</label>
+                  <input value={active.mission || ""} onChange={(e) => setActive({ ...active, mission: e.target.value })} placeholder="Ex. Assurer l'accueil des invités à l'église et à la soirée" className="w-full mt-1 px-3 py-2 border border-border bg-background" />
+                </div>
+                <div className="md:col-span-3">
+                  <label className="text-xs uppercase tracking-widest text-foreground/50">Description</label>
+                  <textarea value={active.description || ""} onChange={(e) => setActive({ ...active, description: e.target.value })} rows={3} placeholder="Détails de la mission, périmètre, points d'attention…" className="w-full mt-1 px-3 py-2 border border-border bg-background resize-y" />
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label className="text-xs uppercase tracking-widest text-foreground/50">Date</label>
+                  <input type="date" value={active.meeting_date || ""} onChange={(e) => setActive({ ...active, meeting_date: e.target.value || null })} className="w-full mt-1 px-3 py-2 border border-border bg-background" />
+                </div>
+                <div>
+                  <label className="text-xs uppercase tracking-widest text-foreground/50">Pôle concerné</label>
+                  <select value={active.pole_id || ""} onChange={(e) => setActive({ ...active, pole_id: e.target.value || null })} className="w-full mt-1 px-3 py-2 border border-border bg-background">
+                    <option value="">Toutes les équipes</option>
+                    {poles.map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
+                  </select>
+                </div>
+                <div className="md:col-span-3">
+                  <label className="text-xs uppercase tracking-widest text-foreground/50">Présents (optionnel)</label>
+                  <input value={active.attendees || ""} onChange={(e) => setActive({ ...active, attendees: e.target.value })} placeholder="Noms séparés par des virgules" className="w-full mt-1 px-3 py-2 border border-border bg-background" />
                 </div>
               </>
             )}
-            <div className="md:col-span-3">
-              <label className="text-xs uppercase tracking-widest text-foreground/50">Présents (optionnel)</label>
-              <input value={active.attendees || ""} onChange={(e) => setActive({ ...active, attendees: e.target.value })} placeholder="Noms séparés par des virgules" className="w-full mt-1 px-3 py-2 border border-border bg-background" />
-            </div>
           </div>
 
           {/* Toolbar */}
@@ -823,7 +876,7 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onC
           <h3 className="display text-xl">Nouvelle tâche</h3>
           <button onClick={onClose}><X className="w-4 h-4" /></button>
         </div>
-        <input autoFocus placeholder="Que faire ?" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className="w-full px-3 py-2 border border-border bg-card" />
+        <textarea autoFocus placeholder="Que faire ? Décrivez la tâche…" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} rows={3} className="w-full px-3 py-2 border border-border bg-card resize-y min-h-[80px]" />
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-xs text-foreground/60">Assigner à</label>

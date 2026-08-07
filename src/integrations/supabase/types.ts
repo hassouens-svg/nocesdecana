@@ -148,6 +148,44 @@ export type Database = {
         }
         Relationships: []
       }
+      document_folders: {
+        Row: {
+          created_at: string
+          format: string
+          id: string
+          name: string
+          position: number
+          updated_at: string
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          format?: string
+          id?: string
+          name: string
+          position?: number
+          updated_at?: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          format?: string
+          id?: string
+          name?: string
+          position?: number
+          updated_at?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_folders_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_send_log: {
         Row: {
           created_at: string
@@ -617,11 +655,15 @@ export type Database = {
           attendees: string | null
           content_html: string
           created_at: string
+          description: string | null
           detected_entities: Json | null
+          doc_format: string
+          folder_id: string | null
           id: string
           inserted_task_ids: string[] | null
           meeting_date: string | null
           pole_id: string | null
+          responsible_member_id: string | null
           title: string
           updated_at: string
           wedding_id: string
@@ -630,11 +672,15 @@ export type Database = {
           attendees?: string | null
           content_html?: string
           created_at?: string
+          description?: string | null
           detected_entities?: Json | null
+          doc_format?: string
+          folder_id?: string | null
           id?: string
           inserted_task_ids?: string[] | null
           meeting_date?: string | null
           pole_id?: string | null
+          responsible_member_id?: string | null
           title?: string
           updated_at?: string
           wedding_id: string
@@ -643,21 +689,39 @@ export type Database = {
           attendees?: string | null
           content_html?: string
           created_at?: string
+          description?: string | null
           detected_entities?: Json | null
+          doc_format?: string
+          folder_id?: string | null
           id?: string
           inserted_task_ids?: string[] | null
           meeting_date?: string | null
           pole_id?: string | null
+          responsible_member_id?: string | null
           title?: string
           updated_at?: string
           wedding_id?: string
         }
         Relationships: [
           {
+            foreignKeyName: "meeting_minutes_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "document_folders"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "meeting_minutes_pole_id_fkey"
             columns: ["pole_id"]
             isOneToOne: false
             referencedRelation: "team_poles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meeting_minutes_responsible_member_id_fkey"
+            columns: ["responsible_member_id"]
+            isOneToOne: false
+            referencedRelation: "team_members"
             referencedColumns: ["id"]
           },
           {

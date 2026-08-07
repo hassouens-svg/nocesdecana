@@ -34,7 +34,9 @@ const PRIORITY_COLORS: Record<string, string> = {
 
 const POLE_COLORS = ["#C9A96E", "#7A8B7A", "#B98A6E", "#6E8AB9", "#B96E9C", "#9CB96E", "#6EB9B0", "#B9A86E"];
 
-const TABS = ["Vue d'ensemble", "Tableau", "Pôles & Équipe", "Gantt"] as const;
+const BOARD_STATUSES = [...STATUSES, { id: "late", label: "En retard" }] as { id: string; label: string }[];
+
+const TABS = ["Vue d'ensemble", "Tableau", "Par pôle", "Pôles & Équipe", "Gantt"] as const;
 type Tab = typeof TABS[number];
 
 export default function Tasks() {
@@ -188,6 +190,22 @@ export default function Tasks() {
     load();
   };
 
+  const moveTask = async (id: string, status: string) => {
+    const patch: any = { status };
+    if (status === "done") patch.progress = 100;
+    setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    const { error } = await supabase.from("tasks").update(patch).eq("id", id);
+    if (error) { toast.error(error.message); load(); }
+  };
+
+  const deleteTask = async (id: string) => {
+    await supabase.from("task_assignees").delete().eq("task_id", id);
+    const { error } = await supabase.from("tasks").delete().eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    setTasks((ts) => ts.filter((t) => t.id !== id));
+    toast.success("Tâche supprimée");
+  };
+
   if (!wedding) return null;
 
   const stats = {
@@ -241,6 +259,34 @@ export default function Tasks() {
         <Overview stats={stats} poles={poles} members={members} tasks={tasks} taskAssignees={taskAssignees} />
       )}
       {tab === "Tableau" && (
+        <div>
+          <div className="flex flex-wrap items-center gap-2 mb-4">
+            <Filter className="w-4 h-4 text-foreground/50" />
+            <input type="date" value={filterDate} onChange={(e) => setFilterDate(e.target.value)} className="px-2 py-1.5 border border-border bg-card text-xs" />
+            <select value={filterPole} onChange={(e) => setFilterPole(e.target.value)} className="px-2 py-1.5 border border-border bg-card text-xs">
+              <option value="">Tous les pôles</option>
+              {poles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            <select value={filterMember} onChange={(e) => setFilterMember(e.target.value)} className="px-2 py-1.5 border border-border bg-card text-xs">
+              <option value="">Tous les membres</option>
+              {members.map((m) => <option key={m.id} value={m.id}>{m.first_name} {m.last_name || ""}</option>)}
+            </select>
+            {(filterDate || filterPole || filterMember) && (
+              <button onClick={() => { setFilterDate(""); setFilterPole(""); setFilterMember(""); }} className="text-xs text-foreground/60 hover:text-foreground underline">Réinitialiser</button>
+            )}
+          </div>
+          <Board
+            tasks={filteredTasks}
+            poles={poles}
+            members={members}
+            taskAssignees={taskAssignees}
+            onEdit={(t: any) => { setEditingTask(t); setTaskOpen(true); }}
+            onMove={moveTask}
+            onDelete={deleteTask}
+          />
+        </div>
+      )}
+      {tab === "Par pôle" && (
         <PoleBoard
           wedding={wedding}
           poles={poles}
@@ -344,8 +390,8 @@ function Stat({ label, value }: { label: string; value: any }) {
 /* ------------------------------ BOARD ------------------------------- */
 function Board({ tasks, poles, members, taskAssignees, onEdit, onMove, onDelete }: any) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-      {STATUSES.map(col => (
+    <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4">
+      {BOARD_STATUSES.map(col => (
         <div key={col.id} className="bg-secondary/40 p-3 rounded">
           <div className="text-xs uppercase tracking-widest text-foreground/60 mb-3 px-2">{col.label} ({tasks.filter((t: any) => t.status === col.id).length})</div>
           <div className="space-y-2">
@@ -389,7 +435,7 @@ function Board({ tasks, poles, members, taskAssignees, onEdit, onMove, onDelete 
                   )}
                   {t.due_date && <div className={`text-xs mt-2 ${late ? "text-destructive font-medium" : "text-foreground/60"}`}>📅 {format(parseISO(t.due_date), "d MMM")}{t.due_time ? ` · ${t.due_time.slice(0, 5)}` : ""}</div>}
                   <div className="flex flex-wrap gap-1 mt-3">
-                    {STATUSES.filter(c => c.id !== t.status).map(c => (
+                    {BOARD_STATUSES.filter(c => c.id !== t.status).map(c => (
                       <button key={c.id} onClick={(e) => { e.stopPropagation(); onMove(t.id, c.id); }} className="text-[10px] text-foreground/50 hover:text-foreground border border-border px-2 py-0.5">→ {c.label}</button>
                     ))}
                   </div>

@@ -395,14 +395,21 @@ export default function MeetingMinutes() {
   };
 
   const insertTaskBlock = (task: any) => {
-    const assignee = task.assigned_to ? ` · ${task.assigned_to}` : "";
-    const due = task.due_date ? ` · échéance ${format(parseISO(task.due_date), "d MMM yyyy", { locale: fr })}` : "";
+    const assignee = String(task.assigned_to || "").trim();
+    const due = task.due_date ? `Échéance : ${format(parseISO(task.due_date), "d MMM yyyy", { locale: fr })}` : "";
+    // Découpe la tâche en lignes : le nom de l'assigné en haut, les missions en dessous.
+    const lines = splitTaskLines(task.title);
+    const bodyLines = lines.length > 0 ? lines : [String(task.title || "")];
+    const linesHtml = bodyLines.map((l: string) => `<div style="margin:2px 0;">• ${escapeHtml(l)}</div>`).join("");
     const html = `<div contenteditable="false" data-task-id="${task.id}" style="border-left:3px solid #C9A961;background:#FAF7F2;padding:10px 14px;margin:10px 0;font-style:normal;">
-<strong>✓ Tâche créée :</strong> ${escapeHtml(task.title)}<span style="color:#666;font-size:13px;">${escapeHtml(assignee + due)}</span>
+<div style="font-weight:600;">✓ Tâche créée${assignee ? ` — <span style="color:#8a6d2f;">${escapeHtml(assignee)}</span>` : ""}</div>
+<div style="margin-top:4px;">${linesHtml}</div>
+${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due)}</div>` : ""}
 </div><p><br/></p>`;
     restoreRange();
     document.execCommand("insertHTML", false, html);
     saveRange();
+    setRecentTasks((r) => [task, ...r.filter((x) => x.id !== task.id)].slice(0, 5));
     setActive((a: any) => ({
       ...a,
       content_html: editorRef.current?.innerHTML || "",
@@ -549,7 +556,7 @@ export default function MeetingMinutes() {
               <ToolBtn onClick={() => exec("insertOrderedList")} title="Liste numérotée"><ListOrdered className="w-4 h-4" /></ToolBtn>
               <Sep />
               <button onClick={() => { saveRange(); setTaskModal(true); }} className="flex items-center gap-1.5 px-3 py-1.5 bg-soft-black text-ivory text-xs hover:bg-gradient-gold hover:text-soft-black transition-all rounded">
-                <ListChecks className="w-3.5 h-3.5" /> Insérer une tâche
+                <ListChecks className="w-3.5 h-3.5" /> Insérer une action
               </button>
               {pole && <div className="ml-auto text-xs text-foreground/60 flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{ background: pole.color }} />{pole.name}</div>}
             </div>
@@ -565,7 +572,9 @@ export default function MeetingMinutes() {
             />
           </div>
 
-          <p className="text-xs text-foreground/50">Cliquez « Insérer une tâche » pour créer une tâche réelle (assignation, échéance) qui sera ajoutée à vos tâches générales. À l'envoi, l'email part à tous les membres du pôle concerné (ou à toute l'équipe si « Toutes les équipes »).</p>
+          <p className="text-xs text-foreground/50">Cliquez « Insérer une action » pour créer une tâche réelle (assignation, échéance) qui sera ajoutée à vos tâches générales. À l'envoi, l'email part à tous les membres du pôle concerné (ou à toute l'équipe si « Toutes les équipes »).</p>
+
+          <RecentTasksPanel tasks={recentTasks} poles={poles} />
         </div>
 
         {taskModal && (

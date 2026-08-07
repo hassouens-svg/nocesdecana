@@ -390,8 +390,8 @@ function Stat({ label, value }: { label: string; value: any }) {
 /* ------------------------------ BOARD ------------------------------- */
 function Board({ tasks, poles, members, taskAssignees, onEdit, onMove, onDelete }: any) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-      {STATUSES.map(col => (
+    <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4">
+      {BOARD_STATUSES.map(col => (
         <div key={col.id} className="bg-secondary/40 p-3 rounded">
           <div className="text-xs uppercase tracking-widest text-foreground/60 mb-3 px-2">{col.label} ({tasks.filter((t: any) => t.status === col.id).length})</div>
           <div className="space-y-2">
@@ -435,7 +435,7 @@ function Board({ tasks, poles, members, taskAssignees, onEdit, onMove, onDelete 
                   )}
                   {t.due_date && <div className={`text-xs mt-2 ${late ? "text-destructive font-medium" : "text-foreground/60"}`}>📅 {format(parseISO(t.due_date), "d MMM")}{t.due_time ? ` · ${t.due_time.slice(0, 5)}` : ""}</div>}
                   <div className="flex flex-wrap gap-1 mt-3">
-                    {STATUSES.filter(c => c.id !== t.status).map(c => (
+                    {BOARD_STATUSES.filter(c => c.id !== t.status).map(c => (
                       <button key={c.id} onClick={(e) => { e.stopPropagation(); onMove(t.id, c.id); }} className="text-[10px] text-foreground/50 hover:text-foreground border border-border px-2 py-0.5">→ {c.label}</button>
                     ))}
                   </div>

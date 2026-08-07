@@ -31,6 +31,7 @@ export default function AdminConfig() {
       support_email: cfg.support_email, cgu_text: cfg.cgu_text, privacy_text: cfg.privacy_text,
       signups_enabled: cfg.signups_enabled, maintenance_mode: cfg.maintenance_mode,
       maintenance_message: cfg.maintenance_message, plan_limits: cfg.plan_limits,
+      checklist_template_enabled: !!cfg.checklist_template_enabled,
     }).eq("id", cfg.id);
     setSaving(false);
     if (error) toast.error(error.message); else toast.success("Configuration enregistrée");
@@ -58,6 +59,11 @@ export default function AdminConfig() {
             <textarea value={cfg.maintenance_message || ""} onChange={(e) => setCfg({ ...cfg, maintenance_message: e.target.value })} rows={3}
               placeholder="Message affiché aux visiteurs" className="mt-2 w-full border border-slate-300 rounded px-3 py-2 text-sm" />
           )}
+
+          <div className="flex items-center gap-2 mt-4">
+            <input type="checkbox" checked={!!cfg.checklist_template_enabled} onChange={(e) => setCfg({ ...cfg, checklist_template_enabled: e.target.checked })} />
+            <span className="text-sm">Afficher le bouton « Checklist type » dans le module Tâches des couples</span>
+          </div>
         </Section>
 
         <Section title="Limites par plan (nombre d'invités max)">

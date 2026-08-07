@@ -10,6 +10,8 @@ import {
 import { toast } from "sonner";
 import { buildOrgChartData, buildOrgChartPdf } from "@/lib/orgChartPdf";
 import { generateTasksPdf } from "@/lib/tasksPdf";
+import { PoleBoard } from "@/components/dashboard/PoleBoard";
+
 import { format as fmtDate } from "date-fns";
 import {
   addMonths, format, parseISO, differenceInDays,

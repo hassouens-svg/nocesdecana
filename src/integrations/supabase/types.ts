@@ -1117,6 +1117,7 @@ export type Database = {
           assigned_to: string | null
           budget_item_id: string | null
           category: string | null
+          comment: string | null
           created_at: string
           deposit_paid: number | null
           description: string | null
@@ -1138,6 +1139,7 @@ export type Database = {
           assigned_to?: string | null
           budget_item_id?: string | null
           category?: string | null
+          comment?: string | null
           created_at?: string
           deposit_paid?: number | null
           description?: string | null
@@ -1159,6 +1161,7 @@ export type Database = {
           assigned_to?: string | null
           budget_item_id?: string | null
           category?: string | null
+          comment?: string | null
           created_at?: string
           deposit_paid?: number | null
           description?: string | null
@@ -1258,31 +1261,48 @@ export type Database = {
         Row: {
           color: string
           created_at: string
+          description: string | null
           icon: string | null
           id: string
+          mission: string | null
           name: string
           position: number
+          responsible_member_id: string | null
           wedding_id: string
         }
         Insert: {
           color?: string
           created_at?: string
+          description?: string | null
           icon?: string | null
           id?: string
+          mission?: string | null
           name: string
           position?: number
+          responsible_member_id?: string | null
           wedding_id: string
         }
         Update: {
           color?: string
           created_at?: string
+          description?: string | null
           icon?: string | null
           id?: string
+          mission?: string | null
           name?: string
           position?: number
+          responsible_member_id?: string | null
           wedding_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "team_poles_responsible_member_id_fkey"
+            columns: ["responsible_member_id"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       timeline_slots: {
         Row: {
@@ -1974,10 +1994,13 @@ export type Database = {
         Returns: {
           color: string
           created_at: string
+          description: string | null
           icon: string | null
           id: string
+          mission: string | null
           name: string
           position: number
+          responsible_member_id: string | null
           wedding_id: string
         }[]
         SetofOptions: {
@@ -2051,6 +2074,7 @@ export type Database = {
           assigned_to: string | null
           budget_item_id: string | null
           category: string | null
+          comment: string | null
           created_at: string
           deposit_paid: number | null
           description: string | null

@@ -18,7 +18,7 @@ async function fetchDataUrl(url: string): Promise<string | null> {
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  todo: "À faire", in_progress: "En cours", waiting: "En attente", done: "Terminé",
+  todo: "À faire", in_progress: "En cours", waiting: "En attente", done: "Terminé", late: "En retard",
 };
 const PRIORITY_LABEL: Record<string, string> = { high: "Haute", medium: "Moyenne", low: "Basse" };
 

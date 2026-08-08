@@ -665,6 +665,7 @@ export type Database = {
           mission: string | null
           pole_id: string | null
           responsible_member_id: string | null
+          results_html: string | null
           title: string
           updated_at: string
           wedding_id: string
@@ -683,6 +684,7 @@ export type Database = {
           mission?: string | null
           pole_id?: string | null
           responsible_member_id?: string | null
+          results_html?: string | null
           title?: string
           updated_at?: string
           wedding_id: string
@@ -701,6 +703,7 @@ export type Database = {
           mission?: string | null
           pole_id?: string | null
           responsible_member_id?: string | null
+          results_html?: string | null
           title?: string
           updated_at?: string
           wedding_id?: string

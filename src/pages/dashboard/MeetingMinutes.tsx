@@ -6,7 +6,7 @@ import {
   Plus, Trash2, ChevronLeft, Bold, Italic, Underline, List, ListOrdered,
   Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X, Upload,
   Download, UserPlus, Users, Sparkles, Folder, FolderPlus, FolderInput, FolderOpen,
-  CheckCircle2, Circle, Clock, AlertCircle
+  CheckCircle2, Circle, Clock, AlertCircle, PanelRight, Table
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
@@ -41,6 +41,19 @@ export default function MeetingMinutes() {
   const [recentTasks, setRecentTasks] = useState<any[]>([]);
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const savedResultsRangeRef = useRef<Range | null>(null);
+  const columnsWrapRef = useRef<HTMLDivElement>(null);
+  const [resultsOpen, setResultsOpen] = useState(false);
+  const [resultsPct, setResultsPct] = useState(45);
+  const [tableActive, setTableActive] = useState(false);
+
+  // Ouvre la colonne Résultats si le document en contient déjà ; réinitialise au changement de document.
+  useEffect(() => {
+    const html = String(active?.results_html || "");
+    setResultsOpen(html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").trim().length > 0);
+    setTableActive(false);
+  }, [active?.id]);
 
   const load = async () => {
     if (!wedding) return;
@@ -176,6 +189,16 @@ export default function MeetingMinutes() {
     const metaLine = isMission
       ? [responsibleName ? `Responsable : ${responsibleName}` : "", pole ? pole.name : "", dateStr].filter(Boolean).map(escapeHtml).join(" · ")
       : [dateStr, pole ? pole.name : "", active.attendees || ""].filter(Boolean).map(escapeHtml).join(" · ");
+    const resultsHtml = currentResultsHtml();
+    const hasResults = resultsHtml.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").trim().length > 0;
+    const colHeader = (label: string) =>
+      `<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#8a6d2f;border-bottom:1px solid #e5ddcf;padding-bottom:4px;margin-bottom:8px;">${label}</div>`;
+    const bodyHtml = hasResults
+      ? `<div style="display:flex;align-items:flex-start;">
+          <div style="flex:1 1 0;min-width:0;">${colHeader("Besoins")}<div class="cr-body">${editorRef.current.innerHTML}</div></div>
+          <div style="flex:1 1 0;min-width:0;border-left:1px solid #e5ddcf;padding-left:20px;margin-left:20px;">${colHeader("Résultats")}<div class="cr-body">${resultsHtml}</div></div>
+        </div>`
+      : `<div class="cr-body">${editorRef.current.innerHTML}</div>`;
     wrapper.innerHTML = `
       <div style="border-bottom:2px solid #C9A961;padding-bottom:12px;margin-bottom:20px;">
         <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#666;">${escapeHtml(docFolder?.name || (isMission ? "Fiche de mission" : "Compte rendu"))}</div>
@@ -184,7 +207,7 @@ export default function MeetingMinutes() {
         ${isMission && active.mission ? `<div style="margin-top:10px;font-size:13px;color:#333;background:#FAF7F2;border-left:3px solid #C9A961;padding:8px 12px;"><strong>Mission principale :</strong> ${escapeHtml(active.mission)}</div>` : ""}
         ${isMission && active.description ? `<div style="margin-top:8px;font-size:13px;color:#333;background:#FAF7F2;border-left:3px solid #C9A961;padding:8px 12px;"><strong>Description :</strong> ${escapeHtml(active.description)}</div>` : ""}
       </div>
-      <div class="cr-body">${editorRef.current.innerHTML}</div>
+      ${bodyHtml}
     `;
     const style = document.createElement("style");
     style.textContent = `
@@ -196,6 +219,9 @@ export default function MeetingMinutes() {
       .cr-body ol { padding-left:22px; margin:6px 0; list-style:decimal; }
       .cr-body li { margin:3px 0; }
       .cr-body strong { font-weight:700; }
+      .cr-body table { width:100%; border-collapse:collapse; margin:8px 0; }
+      .cr-body td, .cr-body th { border:1px solid #d8cfbd; padding:5px 8px; font-size:12px; vertical-align:top; }
+      .cr-body th { background:#FAF7F2; }
     `;
     wrapper.prepend(style);
     document.body.appendChild(wrapper);
@@ -341,23 +367,137 @@ export default function MeetingMinutes() {
     setActive((a: any) => ({ ...a, content_html: editorRef.current?.innerHTML || "" }));
   };
 
+  // ----- Colonne « Résultats » -----
+  const currentResultsHtml = () =>
+    resultsOpen ? (resultsRef.current?.innerHTML || "") : String(active?.results_html || "");
+
+  const saveResultsRange = () => {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && resultsRef.current?.contains(sel.anchorNode)) {
+      savedResultsRangeRef.current = sel.getRangeAt(0).cloneRange();
+    }
+  };
+  const restoreResultsRange = () => {
+    const r = savedResultsRangeRef.current;
+    if (!r) { resultsRef.current?.focus(); return; }
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(r);
+  };
+  const syncResults = () => setActive((a: any) => ({ ...a, results_html: resultsRef.current?.innerHTML || "" }));
+  const execResults = (cmd: string, val?: string) => {
+    restoreResultsRange();
+    document.execCommand(cmd, false, val);
+    saveResultsRange();
+    syncResults();
+  };
+
+  // ----- Tableaux dans la colonne Résultats -----
+  const currentCell = (): HTMLTableCellElement | null => {
+    const sel = window.getSelection();
+    let node: Node | null = sel && sel.rangeCount > 0 ? sel.anchorNode : null;
+    while (node && node !== resultsRef.current) {
+      if (node instanceof HTMLTableCellElement) return node;
+      node = node.parentNode;
+    }
+    return null;
+  };
+  const currentTable = (): HTMLTableElement | null => {
+    let node: Node | null = currentCell();
+    while (node && node !== resultsRef.current) {
+      if (node instanceof HTMLTableElement) return node;
+      node = node.parentNode;
+    }
+    return null;
+  };
+  const refreshTableState = () => { saveResultsRange(); setTableActive(!!currentTable()); };
+
+  const insertTable = () => {
+    restoreResultsRange();
+    const th = `<th style="border:1px solid #d8cfbd;padding:6px 8px;font-weight:600;background:#FAF7F2;">&nbsp;</th>`;
+    const td = `<td style="border:1px solid #d8cfbd;padding:6px 8px;">&nbsp;</td>`;
+    const html = `<table style="width:100%;border-collapse:collapse;margin:8px 0;font-size:14px;"><tbody><tr>${th}${th}</tr><tr>${td}${td}</tr><tr>${td}${td}</tr></tbody></table><p><br/></p>`;
+    document.execCommand("insertHTML", false, html);
+    saveResultsRange();
+    syncResults();
+    setTableActive(true);
+  };
+
+  const mkCell = (head: boolean) => {
+    const c = document.createElement(head ? "th" : "td");
+    c.setAttribute("style", head
+      ? "border:1px solid #d8cfbd;padding:6px 8px;font-weight:600;background:#FAF7F2;"
+      : "border:1px solid #d8cfbd;padding:6px 8px;");
+    c.innerHTML = "&nbsp;";
+    return c;
+  };
+
+  const tableOp = (op: "addRow" | "delRow" | "addCol" | "delCol" | "delTable") => {
+    const tbl = currentTable();
+    const cellEl = currentCell();
+    if (!tbl || !cellEl) { toast.info("Cliquez d'abord dans une cellule du tableau."); return; }
+    const row = cellEl.parentElement as HTMLTableRowElement;
+    const rows = Array.from(tbl.rows);
+    const rIdx = rows.indexOf(row);
+    const cIdx = cellEl.cellIndex;
+    if (op === "delTable") {
+      tbl.remove();
+    } else if (op === "addRow") {
+      const newRow = tbl.insertRow(rIdx + 1);
+      for (let i = 0; i < row.cells.length; i++) newRow.appendChild(mkCell(false));
+    } else if (op === "delRow") {
+      row.remove();
+      if (tbl.rows.length === 0) tbl.remove();
+    } else if (op === "addCol") {
+      rows.forEach((r) => {
+        const head = r.cells[cIdx]?.tagName === "TH";
+        r.insertBefore(mkCell(head), r.cells[cIdx + 1] || null);
+      });
+    } else if (op === "delCol") {
+      rows.forEach((r) => { if (r.cells[cIdx]) r.deleteCell(cIdx); });
+      if (tbl.rows[0] && tbl.rows[0].cells.length === 0) tbl.remove();
+    }
+    syncResults();
+    setTableActive(!!currentTable());
+  };
+
+  // Glisser pour élargir / réduire la colonne Résultats
+  const startDividerDrag = (e: any) => {
+    e.preventDefault();
+    const wrap = columnsWrapRef.current;
+    if (!wrap) return;
+    const onMove = (ev: MouseEvent) => {
+      const rect = wrap.getBoundingClientRect();
+      const leftPct = ((ev.clientX - rect.left) / rect.width) * 100;
+      const clamped = Math.min(70, Math.max(30, leftPct));
+      setResultsPct(100 - clamped);
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
   // ----- Save doc -----
   const saveCR = async () => {
     if (!active) return;
     setSaving(true);
     const html = editorRef.current?.innerHTML || "";
+    const resultsHtml = currentResultsHtml();
     const { error } = await supabase.from("meeting_minutes").update({
       title: active.title, meeting_date: active.meeting_date, pole_id: active.pole_id || null,
       attendees: active.attendees || null, content_html: html, inserted_task_ids: active.inserted_task_ids || [],
       folder_id: active.folder_id || null, doc_format: active.doc_format || "minutes",
       responsible_member_id: active.responsible_member_id || null, description: active.description || null,
-      mission: active.mission || null,
+      mission: active.mission || null, results_html: resultsHtml || null,
     } as any).eq("id", active.id);
     setSaving(false);
     if (error) { toast.error(error.message); return null; }
     toast.success("Document enregistré");
-    setActive((a: any) => ({ ...a, content_html: html }));
-    setList((l) => l.map((x) => x.id === active.id ? { ...x, ...active, content_html: html } : x));
+    setActive((a: any) => ({ ...a, content_html: html, results_html: resultsHtml }));
+    setList((l) => l.map((x) => x.id === active.id ? { ...x, ...active, content_html: html, results_html: resultsHtml } : x));
     return html;
   };
 
@@ -374,6 +514,11 @@ export default function MeetingMinutes() {
         console.error("PDF upload failed", e);
         toast.warning("PDF non joint (envoi sans pièce jointe)");
       }
+      const resHtml = currentResultsHtml();
+      const hasRes = resHtml.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").trim().length > 0;
+      const contentHtml = hasRes
+        ? `${html}<hr style="margin:18px 0;border:none;border-top:1px solid #ddd;"/><h3 style="margin:0 0 8px;">Résultats</h3>${resHtml}`
+        : html;
       const { data, error } = await supabase.functions.invoke("send-meeting-minutes", {
         body: {
           weddingId: wedding!.id,
@@ -381,7 +526,7 @@ export default function MeetingMinutes() {
           title: active.title,
           meetingDate: active.meeting_date ? format(parseISO(active.meeting_date), "d MMMM yyyy", { locale: fr }) : "",
           poleId: active.pole_id || null,
-          contentHtml: html,
+          contentHtml,
           pdfUrl,
           pdfFileName: pdfFileName(),
         },
@@ -558,21 +703,90 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
               <button onClick={() => { saveRange(); setTaskModal(true); }} className="flex items-center gap-1.5 px-3 py-1.5 bg-soft-black text-ivory text-xs hover:bg-gradient-gold hover:text-soft-black transition-all rounded">
                 <ListChecks className="w-3.5 h-3.5" /> Insérer une action
               </button>
+              <button
+                onClick={() => (resultsOpen ? (syncResults(), setResultsOpen(false)) : setResultsOpen(true))}
+                title="Afficher / masquer la colonne Résultats à droite (texte et tableaux, exportés dans le PDF)"
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs border transition-all rounded ${resultsOpen ? "bg-gold-dark text-white border-gold-dark" : "border-border hover:bg-secondary"}`}
+              >
+                <PanelRight className="w-3.5 h-3.5" /> Insérer des résultats
+              </button>
               {pole && <div className="ml-auto text-xs text-foreground/60 flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{ background: pole.color }} />{pole.name}</div>}
             </div>
-            <div
-              ref={editorRef}
-              contentEditable
-              suppressContentEditableWarning
-              onBlur={saveRange}
-              onMouseUp={saveRange}
-              onKeyUp={saveRange}
-              className="prose prose-sm max-w-none p-6 min-h-[400px] focus:outline-none [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-medium [&_h3]:mt-3 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2"
-              dangerouslySetInnerHTML={{ __html: active.content_html || (isMission ? "<p>Décrivez ici la mission, les actions à mener, les contacts…</p>" : "<p>Rédigez ici votre compte rendu…</p>") }}
-            />
+            <div ref={columnsWrapRef} className={resultsOpen ? "flex flex-col lg:flex-row" : ""}>
+              <div
+                className={resultsOpen ? "min-w-0 w-full lg:[width:var(--lp)]" : ""}
+                style={resultsOpen ? ({ ["--lp" as any]: `${100 - resultsPct}%` } as any) : undefined}
+              >
+                {resultsOpen && <div className="px-6 pt-3 text-[10px] uppercase tracking-widest text-foreground/50">Besoins</div>}
+                <div
+                  ref={editorRef}
+                  contentEditable
+                  suppressContentEditableWarning
+                  onBlur={saveRange}
+                  onMouseUp={saveRange}
+                  onKeyUp={saveRange}
+                  className="prose prose-sm max-w-none p-6 min-h-[400px] focus:outline-none [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-medium [&_h3]:mt-3 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2"
+                  dangerouslySetInnerHTML={{ __html: active.content_html || (isMission ? "<p>Décrivez ici la mission, les actions à mener, les contacts…</p>" : "<p>Rédigez ici votre compte rendu…</p>") }}
+                />
+              </div>
+              {resultsOpen && (
+                <div
+                  onMouseDown={startDividerDrag}
+                  className="hidden lg:block w-1.5 self-stretch cursor-col-resize bg-border/60 hover:bg-gold-dark/60 transition-colors"
+                  title="Glisser pour élargir ou réduire les colonnes"
+                />
+              )}
+              {resultsOpen && (
+                <div
+                  className="min-w-0 w-full lg:[width:var(--rp)] border-t lg:border-t-0 border-border flex flex-col"
+                  style={{ ["--rp" as any]: `${resultsPct}%` } as any}
+                >
+                  <div className="flex items-center justify-between gap-2 px-4 pt-3">
+                    <div className="text-[10px] uppercase tracking-widest text-foreground/50">Résultats</div>
+                    <button
+                      onClick={() => { syncResults(); setResultsOpen(false); }}
+                      title="Masquer la colonne (le contenu est conservé)"
+                      className="text-foreground/40 hover:text-foreground p-0.5"
+                    ><X className="w-3.5 h-3.5" /></button>
+                  </div>
+                  <div className="flex items-center gap-1 flex-wrap px-2 py-1.5 border-b border-border bg-secondary/20">
+                    <ToolBtn onClick={() => execResults("bold")} title="Gras"><Bold className="w-3.5 h-3.5" /></ToolBtn>
+                    <ToolBtn onClick={() => execResults("italic")} title="Italique"><Italic className="w-3.5 h-3.5" /></ToolBtn>
+                    <ToolBtn onClick={() => execResults("underline")} title="Souligné"><Underline className="w-3.5 h-3.5" /></ToolBtn>
+                    <ToolBtn onClick={() => execResults("insertUnorderedList")} title="Liste à puces"><List className="w-3.5 h-3.5" /></ToolBtn>
+                    <Sep />
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); insertTable(); }}
+                      className="flex items-center gap-1 px-2 py-1 text-[11px] border border-border hover:bg-secondary rounded"
+                      title="Insérer un tableau"
+                    ><Table className="w-3.5 h-3.5" /> Tableau</button>
+                    {tableActive && (
+                      <>
+                        <Sep />
+                        <button onMouseDown={(e) => { e.preventDefault(); tableOp("addRow"); }} className="px-2 py-1 text-[11px] border border-border hover:bg-secondary rounded" title="Ajouter une ligne sous la ligne courante">+ Ligne</button>
+                        <button onMouseDown={(e) => { e.preventDefault(); tableOp("delRow"); }} className="px-2 py-1 text-[11px] border border-border hover:bg-secondary rounded" title="Supprimer la ligne courante">− Ligne</button>
+                        <button onMouseDown={(e) => { e.preventDefault(); tableOp("addCol"); }} className="px-2 py-1 text-[11px] border border-border hover:bg-secondary rounded" title="Ajouter une colonne à droite">+ Colonne</button>
+                        <button onMouseDown={(e) => { e.preventDefault(); tableOp("delCol"); }} className="px-2 py-1 text-[11px] border border-border hover:bg-secondary rounded" title="Supprimer la colonne courante">− Colonne</button>
+                        <button onMouseDown={(e) => { e.preventDefault(); tableOp("delTable"); }} className="px-2 py-1 text-[11px] border border-destructive/40 text-destructive hover:bg-destructive/10 rounded" title="Supprimer le tableau"><Trash2 className="w-3.5 h-3.5" /></button>
+                      </>
+                    )}
+                  </div>
+                  <div
+                    ref={resultsRef}
+                    contentEditable
+                    suppressContentEditableWarning
+                    onBlur={saveResultsRange}
+                    onMouseUp={refreshTableState}
+                    onKeyUp={refreshTableState}
+                    className="prose prose-sm max-w-none p-6 min-h-[400px] flex-1 focus:outline-none [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-medium [&_h3]:mt-3 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_table]:w-full [&_table]:border-collapse [&_td]:align-top"
+                    dangerouslySetInnerHTML={{ __html: active.results_html || "<p>Notez ici les résultats : décisions, chiffres, tableaux…</p>" }}
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
-          <p className="text-xs text-foreground/50">Cliquez « Insérer une action » pour créer une tâche réelle (assignation, échéance) qui sera ajoutée à vos tâches générales. À l'envoi, l'email part à tous les membres du pôle concerné (ou à toute l'équipe si « Toutes les équipes »).</p>
+          <p className="text-xs text-foreground/50">Cliquez « Insérer une action » pour créer une tâche réelle (assignation, échéance) qui sera ajoutée à vos tâches générales. « Insérer des résultats » ouvre une colonne à droite (texte et tableaux modifiables, largeur ajustable par glisser) qui apparaît dans le PDF et l'email, en regard des besoins. À l'envoi, l'email part à tous les membres du pôle concerné (ou à toute l'équipe si « Toutes les équipes »).</p>
 
           <RecentTasksPanel tasks={recentTasks} poles={poles} />
         </div>

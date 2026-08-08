@@ -35,6 +35,7 @@ export default function Tasks() {
   const [taskOpen, setTaskOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<any>(null);
   const [taskAssignees, setTaskAssignees] = useState<Record<string, string[]>>({});
+  const [taskPoles, setTaskPoles] = useState<Record<string, string[]>>({});
 
   const [filterDate, setFilterDate] = useState("");
   const [filterPole, setFilterPole] = useState("");
@@ -61,12 +62,20 @@ export default function Tasks() {
     setPoles(p.data || []);
     setMembers(m.data || []);
     if (taskList.length) {
-      const { data: ta } = await supabase.from("task_assignees").select("task_id, member_id").in("task_id", taskList.map((x: any) => x.id));
+      const ids = taskList.map((x: any) => x.id);
+      const [{ data: ta }, { data: tp }] = await Promise.all([
+        supabase.from("task_assignees").select("task_id, member_id").in("task_id", ids),
+        (supabase as any).from("task_poles").select("task_id, pole_id").in("task_id", ids),
+      ]);
       const map: Record<string, string[]> = {};
       (ta || []).forEach((a: any) => { (map[a.task_id] ||= []).push(a.member_id); });
       setTaskAssignees(map);
+      const pmap: Record<string, string[]> = {};
+      (tp || []).forEach((row: any) => { (pmap[row.task_id] ||= []).push(row.pole_id); });
+      setTaskPoles(pmap);
     } else {
       setTaskAssignees({});
+      setTaskPoles({});
     }
   };
   useEffect(() => { load(); }, [wedding]);
@@ -301,6 +310,7 @@ export default function Tasks() {
           members={members}
           tasks={tasks}
           taskAssignees={taskAssignees}
+          taskPoles={taskPoles}
           onChange={load}
         />
       )}

@@ -1185,6 +1185,39 @@ export type Database = {
           },
         ]
       }
+      task_poles: {
+        Row: {
+          created_at: string
+          pole_id: string
+          task_id: string
+        }
+        Insert: {
+          created_at?: string
+          pole_id: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          pole_id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_poles_pole_id_fkey"
+            columns: ["pole_id"]
+            isOneToOne: false
+            referencedRelation: "team_poles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_poles_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           assigned_to: string | null

@@ -19,8 +19,12 @@ export const TASK_STATUSES = [
 const fullName = (m: any) => [m?.first_name, m?.last_name].filter(Boolean).join(" ").trim();
 
 /* =========================== POLE CARDS GRID =========================== */
-export function PoleBoard({ wedding, poles, members, tasks, taskAssignees, onChange }: any) {
+export function PoleBoard({ wedding, poles, members, tasks, taskAssignees, taskPoles = {}, onChange }: any) {
   const [openPoleId, setOpenPoleId] = useState<string | null>(null);
+
+  // Une tâche appartient à un pôle si c'est son pôle principal OU si elle y est rattachée (multi-pôles)
+  const tasksForPole = (pid: string) =>
+    tasks.filter((t: any) => t.pole_id === pid || (taskPoles[t.id] || []).includes(pid));
 
   const openPole = poles.find((p: any) => p.id === openPoleId);
   if (openPoleId && openPole) {
@@ -30,8 +34,9 @@ export function PoleBoard({ wedding, poles, members, tasks, taskAssignees, onCha
         pole={openPole}
         poles={poles}
         members={members}
-        tasks={tasks.filter((t: any) => t.pole_id === openPole.id)}
+        tasks={tasksForPole(openPole.id)}
         taskAssignees={taskAssignees}
+        taskPoles={taskPoles}
         onBack={() => setOpenPoleId(null)}
         onChange={onChange}
       />
@@ -50,7 +55,7 @@ export function PoleBoard({ wedding, poles, members, tasks, taskAssignees, onCha
   return (
     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {poles.map((p: any) => {
-        const pt = tasks.filter((t: any) => t.pole_id === p.id);
+        const pt = tasksForPole(p.id);
         const done = pt.filter((t: any) => t.status === "done").length;
         const late = pt.filter((t: any) => t.status === "late" || (t.due_date && new Date(t.due_date) < new Date() && t.status !== "done")).length;
         const resp = members.find((m: any) => m.id === p.responsible_member_id);
@@ -94,7 +99,7 @@ export function PoleBoard({ wedding, poles, members, tasks, taskAssignees, onCha
 }
 
 /* ============================= POLE DETAIL ============================= */
-function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, onBack, onChange }: any) {
+function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, taskPoles = {}, onBack, onChange }: any) {
   const [mission, setMission] = useState(pole.mission || "");
   const [description, setDescription] = useState(pole.description || "");
   const [respId, setRespId] = useState(pole.responsible_member_id || "");
@@ -111,20 +116,50 @@ function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, onBac
     else onChange();
   };
 
-  const deleteTask = async (id: string) => {
-    await supabase.from("task_assignees").delete().eq("task_id", id);
-    const { error } = await supabase.from("tasks").delete().eq("id", id);
-    if (error) { toast.error(error.message); return; }
-    toast.success("Tâche supprimée");
+  /* Retire une tâche de CE pôle uniquement : si elle est rattachée à d'autres pôles
+     (ex. pôle de la personne assignée), elle y reste visible. Elle n'est définitivement
+     supprimée que si ce pôle est son unique rattachement. */
+  const removeFromPole = async (id: string) => {
+    const task = tasks.find((t: any) => t.id === id);
+    const links: string[] = taskPoles[id] || (task?.pole_id ? [task.pole_id] : []);
+    const others = links.filter((pid: string) => pid !== pole.id);
+    const shared = others.length > 0 || (!!task?.pole_id && task.pole_id !== pole.id);
+    if (shared) {
+      await (supabase as any).from("task_poles").delete().eq("task_id", id).eq("pole_id", pole.id);
+      if (task?.pole_id === pole.id) {
+        await supabase.from("tasks").update({ pole_id: others[0] || null }).eq("id", id);
+      }
+      toast.success(`Tâche retirée du pôle « ${pole.name} » — elle reste visible dans ses autres pôles.`);
+    } else {
+      await supabase.from("task_assignees").delete().eq("task_id", id);
+      await (supabase as any).from("task_poles").delete().eq("task_id", id);
+      const { error } = await supabase.from("tasks").delete().eq("id", id);
+      if (error) { toast.error(error.message); return; }
+      toast.success("Tâche supprimée (elle n'était rattachée à aucun autre pôle)");
+    }
     onChange();
   };
 
-  const deleteTasks = async (ids: string[]) => {
+  const removeManyFromPole = async (ids: string[]) => {
     if (!ids.length) return;
-    await supabase.from("task_assignees").delete().in("task_id", ids);
-    const { error } = await supabase.from("tasks").delete().in("id", ids);
-    if (error) { toast.error(error.message); onChange(); return; }
-    toast.success(`${ids.length} tâche${ids.length > 1 ? "s" : ""} supprimée${ids.length > 1 ? "s" : ""}`);
+    let detached = 0, deleted = 0;
+    for (const id of ids) {
+      const task = tasks.find((t: any) => t.id === id);
+      const links: string[] = taskPoles[id] || (task?.pole_id ? [task.pole_id] : []);
+      const others = links.filter((pid: string) => pid !== pole.id);
+      const shared = others.length > 0 || (!!task?.pole_id && task.pole_id !== pole.id);
+      if (shared) {
+        await (supabase as any).from("task_poles").delete().eq("task_id", id).eq("pole_id", pole.id);
+        if (task?.pole_id === pole.id) await supabase.from("tasks").update({ pole_id: others[0] || null }).eq("id", id);
+        detached++;
+      } else {
+        await supabase.from("task_assignees").delete().eq("task_id", id);
+        await (supabase as any).from("task_poles").delete().eq("task_id", id);
+        await supabase.from("tasks").delete().eq("id", id);
+        deleted++;
+      }
+    }
+    toast.success([detached ? `${detached} retirée(s) du pôle` : "", deleted ? `${deleted} supprimée(s) définitivement` : ""].filter(Boolean).join(" · "));
     onChange();
   };
 
@@ -237,8 +272,8 @@ function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, onBac
               taskAssignees={taskAssignees}
               onEdit={(t: any) => setEditTask(t)}
               onMove={moveTask}
-              onDelete={deleteTask}
-              onDeleteMany={deleteTasks}
+              onDelete={removeFromPole}
+              onDeleteMany={removeManyFromPole}
             />
           </div>
         ) : (
@@ -260,7 +295,7 @@ function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, onBac
                 <tr><td colSpan={7} className="p-6 text-center text-foreground/50 text-sm">Aucune tâche. Ajoutez une ligne ou importez un document.</td></tr>
               )}
               {tasks.map((t: any) => (
-                <TaskRow key={t.id} task={t} members={poleMembers} assignees={taskAssignees[t.id] || []} onChange={onChange} />
+                <TaskRow key={t.id} task={t} members={poleMembers} assignees={taskAssignees[t.id] || []} onChange={onChange} onRemove={removeFromPole} />
               ))}
             </tbody>
           </table>
@@ -294,7 +329,7 @@ function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, onBac
 }
 
 /* ============================== TASK ROW ============================== */
-function TaskRow({ task, members, assignees, onChange }: any) {
+function TaskRow({ task, members, assignees, onChange, onRemove }: any) {
   const [f, setF] = useState({
     title: task.title || "", description: task.description || "",
     due_date: task.due_date || "", comment: task.comment || "",
@@ -329,10 +364,9 @@ function TaskRow({ task, members, assignees, onChange }: any) {
     onChange();
   };
 
-  const del = async () => {
-    if (!confirm("Supprimer cette tâche ?")) return;
-    await supabase.from("tasks").delete().eq("id", task.id);
-    onChange();
+  const del = () => {
+    if (!confirm("Retirer cette tâche de ce pôle ? Si elle n'est rattachée à aucun autre pôle, elle sera définitivement supprimée.")) return;
+    onRemove(task.id);
   };
 
   const names = assignees.map((id: string) => fullName(members.find((m: any) => m.id === id))).filter(Boolean);

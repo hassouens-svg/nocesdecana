@@ -39,6 +39,7 @@ export default function MeetingMinutes() {
   const [folderModal, setFolderModal] = useState(false);
   const [moveMenuFor, setMoveMenuFor] = useState<string | null>(null);
   const [recentTasks, setRecentTasks] = useState<any[]>([]);
+  const [taskPoles, setTaskPoles] = useState<Record<string, string[]>>({});
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -62,7 +63,7 @@ export default function MeetingMinutes() {
       supabase.from("team_poles").select("*").eq("wedding_id", wedding.id).order("position"),
       supabase.from("team_members").select("*").eq("wedding_id", wedding.id).order("first_name"),
       (supabase as any).from("document_folders").select("*").eq("wedding_id", wedding.id).order("position").order("created_at"),
-      supabase.from("tasks").select("id,title,status,due_date,assigned_to,pole_id,created_at").eq("wedding_id", wedding.id).order("created_at", { ascending: false }).limit(6),
+      supabase.from("tasks").select("id,title,status,due_date,assigned_to,pole_id,created_at").eq("wedding_id", wedding.id).order("created_at", { ascending: false }).limit(50),
     ]);
     let folderList: any[] = f.data || [];
     // Créer les dossiers par défaut au premier usage (aucun dossier existant)
@@ -77,6 +78,14 @@ export default function MeetingMinutes() {
     setMembers(t.data || []);
     setFolders(folderList);
     setRecentTasks(r.data || []);
+    // Liaisons tâches ↔ pôles : une même tâche peut être visible dans plusieurs pôles
+    const taskIds = (r.data || []).map((x: any) => x.id);
+    const tpMap: Record<string, string[]> = {};
+    if (taskIds.length) {
+      const { data: tp } = await (supabase as any).from("task_poles").select("task_id, pole_id").in("task_id", taskIds);
+      (tp || []).forEach((row: any) => { (tpMap[row.task_id] ||= []).push(row.pole_id); });
+    }
+    setTaskPoles(tpMap);
   };
   useEffect(() => { load(); }, [wedding]);
 
@@ -786,9 +795,9 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
             </div>
           </div>
 
-          <p className="text-xs text-foreground/50">Cliquez « Insérer une action » pour créer une tâche réelle (assignation, échéance) qui sera ajoutée à vos tâches générales. « Insérer des résultats » ouvre une colonne à droite (texte et tableaux modifiables, largeur ajustable par glisser) qui apparaît dans le PDF et l'email, en regard des besoins. À l'envoi, l'email part à tous les membres du pôle concerné (ou à toute l'équipe si « Toutes les équipes »).</p>
+          <p className="text-xs text-foreground/50">Cliquez « Insérer une action » pour créer une tâche réelle (assignation, échéance) : elle est rattachée au pôle de cette fiche, quelle que soit la personne assignée — et aussi au pôle de cette personne s'il est différent. « Insérer des résultats » ouvre une colonne à droite (texte et tableaux modifiables, largeur ajustable par glisser) qui apparaît dans le PDF et l'email, en regard des besoins. À l'envoi, l'email part à tous les membres du pôle concerné (ou à toute l'équipe si « Toutes les équipes »).</p>
 
-          <RecentTasksPanel tasks={recentTasks} poles={poles} />
+          <RecentTasksPanel tasks={recentTasks} poles={poles} poleId={active.pole_id || null} taskPoles={taskPoles} />
         </div>
 
         {taskModal && (
@@ -939,8 +948,6 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
             </div>
           </>
         )}
-
-        <RecentTasksPanel tasks={recentTasks} poles={poles} />
       </div>
 
       {folderModal && (
@@ -955,22 +962,35 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
   );
 }
 
-/* Aperçu des tâches & actions les plus récentes, sans avoir à ouvrir l'onglet Tâches. */
-function RecentTasksPanel({ tasks, poles }: any) {
+/* Aperçu des tâches & actions récentes, affiché uniquement dans l'éditeur d'une fiche.
+   Si la fiche est rattachée à un pôle, seules les tâches de CE pôle sont listées. */
+function RecentTasksPanel({ tasks, poles, poleId, taskPoles = {} }: any) {
+  const pole = poles.find((p: any) => p.id === poleId);
+  const shown = (poleId
+    ? tasks.filter((t: any) => t.pole_id === poleId || (taskPoles[t.id] || []).includes(poleId))
+    : tasks
+  ).slice(0, 6);
   return (
     <div className="bg-card border border-border p-5">
       <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
-        <div className="text-xs uppercase tracking-widest text-foreground/50">Tâches & actions récentes</div>
+        <div className="text-xs uppercase tracking-widest text-foreground/50 flex items-center gap-2 flex-wrap">
+          Tâches & actions récentes
+          {pole && (
+            <span className="flex items-center gap-1.5 px-2 py-0.5 bg-secondary rounded-full normal-case tracking-normal text-[11px]">
+              <span className="w-2 h-2 rounded-full" style={{ background: pole.color }} /> Pôle {pole.name} uniquement
+            </span>
+          )}
+        </div>
         <Link to="/dashboard/taches" className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-soft-black text-ivory hover:bg-gradient-gold hover:text-soft-black transition-all">
           <ListChecks className="w-3.5 h-3.5" /> Voir toutes les tâches et actions
         </Link>
       </div>
-      {tasks.length === 0 ? (
-        <div className="text-sm text-foreground/50 py-2">Aucune tâche pour le moment.</div>
+      {shown.length === 0 ? (
+        <div className="text-sm text-foreground/50 py-2">{pole ? `Aucune tâche rattachée au pôle « ${pole.name} » pour le moment.` : "Aucune tâche pour le moment."}</div>
       ) : (
         <div className="divide-y divide-border">
-          {tasks.map((t: any) => {
-            const pole = poles.find((p: any) => p.id === t.pole_id);
+          {shown.map((t: any) => {
+            const tPole = poles.find((p: any) => p.id === t.pole_id);
             const late = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";
             const segs = splitTaskLines(t.title);
             const short = segs.length > 1 ? `${segs[0]}… (+${segs.length - 1})` : (segs[0] || t.title);
@@ -984,7 +1004,7 @@ function RecentTasksPanel({ tasks, poles }: any) {
                   <div className="text-sm truncate">{short}</div>
                   <div className="text-[11px] text-foreground/50 flex items-center gap-2 flex-wrap mt-0.5">
                     {t.assigned_to && <span>👤 {t.assigned_to}</span>}
-                    {pole && <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: pole.color }} />{pole.name}</span>}
+                    {tPole && <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full" style={{ background: tPole.color }} />{tPole.name}</span>}
                     {t.due_date && <span className={late ? "text-destructive font-medium" : ""}>📅 {format(parseISO(t.due_date), "d MMM yyyy", { locale: fr })}</span>}
                   </div>
                 </div>
@@ -1100,7 +1120,8 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onC
 
   const onMember = (id: string) => {
     const m = members.find((x: any) => x.id === id);
-    setF({ ...f, member_id: id, assigned_to: m ? `${m.first_name} ${m.last_name || ""}`.trim() : f.assigned_to, pole_id: m?.pole_id || f.pole_id });
+    // Le pôle reste celui de la fiche : il ne dépend plus du pôle de la personne assignée.
+    setF({ ...f, member_id: id, assigned_to: m ? `${m.first_name} ${m.last_name || ""}`.trim() : f.assigned_to });
   };
 
   const save = async () => {
@@ -1121,6 +1142,19 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onC
     // Lier l'équipier à la tâche pour qu'elle apparaisse dans le tableau du pôle
     if (f.member_id) {
       await supabase.from("task_assignees").insert({ task_id: data.id, member_id: f.member_id });
+    }
+
+    // Rattacher la tâche au pôle de la fiche (prépondérant) ET au pôle de la personne
+    // assignée : elle apparaît dans les deux pôles, et la retirer d'un pôle la laisse dans l'autre.
+    const poleIds = new Set<string>();
+    if (f.pole_id) poleIds.add(f.pole_id);
+    const assignedMember = members.find((x: any) => x.id === f.member_id);
+    if (assignedMember?.pole_id) poleIds.add(assignedMember.pole_id);
+    if (poleIds.size) {
+      await (supabase as any).from("task_poles").upsert(
+        [...poleIds].map((pid) => ({ task_id: data.id, pole_id: pid })),
+        { onConflict: "task_id,pole_id", ignoreDuplicates: true }
+      );
     }
     setSaving(false);
 
@@ -1169,6 +1203,9 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onC
               <option value="">—</option>
               {poles.map((p: any) => (<option key={p.id} value={p.id}>{p.name}</option>))}
             </select>
+            {defaultPoleId && f.pole_id === defaultPoleId && (
+              <p className="text-[10px] text-foreground/50 mt-1">Pôle de cette fiche : la tâche y reste rattachée quelle que soit la personne assignée.</p>
+            )}
           </div>
           <div>
             <label className="text-xs text-foreground/60">Échéance</label>

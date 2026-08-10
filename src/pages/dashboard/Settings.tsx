@@ -4,7 +4,9 @@ import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
-import { Upload, Loader2, ExternalLink, Copy, Camera } from "lucide-react";
+import { Upload, Loader2, ExternalLink, Copy, Camera, GraduationCap, Lightbulb, MessageCircleQuestion } from "lucide-react";
+import { Link } from "react-router-dom";
+import { resetAllHints } from "@/components/guides/PageHint";
 
 export default function Settings() {
   const { wedding, refresh } = useWedding();
@@ -179,6 +181,38 @@ export default function Settings() {
       </div>
       <div className="mt-6">
         <NotificationSettings />
+      </div>
+
+      {/* Guides & aide */}
+      <div className="mt-6 border border-border bg-card p-5 md:p-6">
+        <div className="text-xs uppercase tracking-widest text-foreground/60 flex items-center gap-2 mb-3">
+          <GraduationCap className="w-3.5 h-3.5" /> Guides & aide
+        </div>
+        <p className="text-sm text-foreground/70 mb-4">
+          Retrouvez des guides illustrés et de courtes vidéos pour chaque espace, ou posez vos questions à l'assistant IA.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            to="/dashboard/guides"
+            className="px-5 py-2.5 bg-gold-dark text-soft-black text-xs uppercase tracking-widest hover:bg-gold-dark/90 transition-colors flex items-center gap-2"
+          >
+            <GraduationCap className="w-3.5 h-3.5" /> Ouvrir les guides
+          </Link>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("ndc:open-help-chat"))}
+            className="px-5 py-2.5 border border-border text-xs uppercase tracking-widest hover:border-gold-dark hover:text-gold-dark transition-all flex items-center gap-2"
+          >
+            <MessageCircleQuestion className="w-3.5 h-3.5" /> Poser une question à l'assistant
+          </button>
+          <button
+            type="button"
+            onClick={() => { resetAllHints(); toast.success("Les astuces s'afficheront à nouveau sur chaque page"); }}
+            className="px-5 py-2.5 border border-border text-xs uppercase tracking-widest hover:border-gold-dark hover:text-gold-dark transition-all flex items-center gap-2"
+          >
+            <Lightbulb className="w-3.5 h-3.5" /> Réafficher les astuces de page
+          </button>
+        </div>
       </div>
       <style>{`.input { width: 100%; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); padding: 0.5rem 0.75rem; }`}</style>
     </DashboardLayout>

@@ -6,13 +6,15 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Home, Users, ListChecks, Wallet, UtensilsCrossed, Briefcase,
   LayoutDashboard, Image as ImageIcon, Mail, Gift, Palette, BookOpen,
-  Settings, ExternalLink, Moon, Sun, LogOut, Loader2, Grid3x3, Menu, X, Clock, FileText, Sparkles
+  Settings, ExternalLink, Moon, Sun, LogOut, Loader2, Grid3x3, Menu, X, Clock, FileText, Sparkles, GraduationCap
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { DemoBanner } from "@/components/demo/DemoBanner";
 import { useTour } from "@/components/tour/TourContext";
 import { PostLoginInstallPrompt } from "@/components/install/PostLoginInstallPrompt";
+import { PageHint } from "@/components/guides/PageHint";
+import { HelpChat } from "@/components/guides/HelpChat";
 import { useAuth } from "@/hooks/useAuth";
 
 const NAV = [
@@ -32,6 +34,7 @@ const NAV = [
   { to: "/dashboard/moodboard", icon: Palette, label: "Moodboard" },
   { to: "/dashboard/journal", icon: BookOpen, label: "Journal" },
   { to: "/dashboard/livre-dor", icon: BookOpen, label: "Livre d'or" },
+  { to: "/dashboard/guides", icon: GraduationCap, label: "Guides" },
   { to: "/dashboard/parametres", icon: Settings, label: "Paramètres" },
 ];
 
@@ -159,6 +162,8 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
       </div>
       {wedding.is_demo && wedding.demo_expires_at && <DemoBanner expiresAt={wedding.demo_expires_at} />}
       {!wedding.is_demo && <PostLoginInstallPrompt userId={user?.id} />}
+      <PageHint />
+      <HelpChat />
     </div>
   );
 }

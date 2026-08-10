@@ -40,6 +40,7 @@ import Gifts from "./pages/dashboard/Gifts";
 import SeatingPlan from "./pages/dashboard/SeatingPlan";
 import Settings from "./pages/dashboard/Settings";
 import Guestbook from "./pages/dashboard/Guestbook";
+import Guides from "./pages/dashboard/Guides";
 import Timelines from "./pages/dashboard/Timelines";
 import MeetingMinutes from "./pages/dashboard/MeetingMinutes";
 import AdminLogin from "./pages/admin/AdminLogin";
@@ -83,6 +84,7 @@ const App = () => (
           <Route path="/dashboard/moodboard" element={<Moodboard />} />
           <Route path="/dashboard/journal" element={<Journal />} />
           <Route path="/dashboard/livre-dor" element={<Guestbook />} />
+          <Route path="/dashboard/guides" element={<Guides />} />
           <Route path="/dashboard/parametres" element={<Settings />} />
           <Route path="/admin/connexion" element={<AdminLogin />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />

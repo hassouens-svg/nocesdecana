@@ -50,6 +50,9 @@ import AdminWeddingDetail from "./pages/admin/AdminWeddingDetail";
 import AdminAccounts from "./pages/admin/AdminAccounts";
 import AdminConfig from "./pages/admin/AdminConfig";
 import AdminVendors from "./pages/admin/AdminVendors";
+import AdminMessages from "./pages/admin/AdminMessages";
+import { HelpChat } from "./components/guides/HelpChat";
+import { ContactSupport } from "./components/guides/ContactSupport";
 
 const queryClient = new QueryClient();
 
@@ -94,6 +97,7 @@ const App = () => (
           <Route path="/admin/config" element={<AdminConfig />} />
           <Route path="/admin/prestataires" element={<AdminVendors />} />
           <Route path="/admin/candidatures-prestataires" element={<AdminVendorSubmissions />} />
+          <Route path="/admin/messages" element={<AdminMessages />} />
           <Route path="/prestataires/inscription" element={<VendorSignup />} />
           <Route path="/souvenirs" element={<SouvenirsIndex />} />
           <Route path="/souvenirs/:slug" element={<SouvenirsFeed />} />
@@ -109,6 +113,9 @@ const App = () => (
           <Route path="/:slug/photos" element={<PhotoUpload />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        {/* Assistant IA + contact : disponibles sur tout le site */}
+        <HelpChat />
+        <ContactSupport />
         </TourProvider>
       </BrowserRouter>
     </TooltipProvider>

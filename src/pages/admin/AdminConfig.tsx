@@ -43,8 +43,9 @@ export default function AdminConfig() {
     <AdminLayout title="Configuration de la plateforme">
       <div className="max-w-3xl space-y-6">
         <Section title="Général">
-          <Label>Email support affiché</Label>
+          <Label>Email de contact & notifications</Label>
           <Input value={cfg.support_email || ""} onChange={(v) => setCfg({ ...cfg, support_email: v })} />
+          <p className="text-xs text-slate-500 mt-1">Cette adresse reçoit les messages du formulaire « Nous contacter » du site et les alertes (nouveaux comptes mariage, sessions démo).</p>
 
           <div className="flex items-center gap-2 mt-4">
             <input type="checkbox" checked={cfg.signups_enabled} onChange={(e) => setCfg({ ...cfg, signups_enabled: e.target.checked })} />

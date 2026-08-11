@@ -14,6 +14,8 @@ import { template as taskAssigned } from './task-assigned.tsx'
 import { template as timelineExport } from './timeline-export.tsx'
 import { template as orgChart } from './org-chart.tsx'
 import { template as meetingMinutes } from './meeting-minutes.tsx'
+import { template as adminSupportMessage } from './admin-support-message.tsx'
+import { template as adminNewSignup } from './admin-new-signup.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'rsvp-confirmation': rsvpConfirmation,
@@ -22,4 +24,6 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'timeline-export': timelineExport,
   'org-chart': orgChart,
   'meeting-minutes': meetingMinutes,
+  'admin-support-message': adminSupportMessage,
+  'admin-new-signup': adminNewSignup,
 }

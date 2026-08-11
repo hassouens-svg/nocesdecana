@@ -23,6 +23,13 @@ export function DemoButton({ className = "", label = "Essayer en démo (5 min)" 
       const json = await res.json();
       if (!res.ok || json.error) throw new Error(json.error || "Erreur création démo");
 
+      // Notification admin (non bloquante)
+      void fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/notify-admin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({ kind: "new_demo" }),
+      }).catch(() => {});
+
       // Sign in with the temporary credentials
       const { error: sErr } = await supabase.auth.signInWithPassword({
         email: json.email,

@@ -14,7 +14,6 @@ import { DemoBanner } from "@/components/demo/DemoBanner";
 import { useTour } from "@/components/tour/TourContext";
 import { PostLoginInstallPrompt } from "@/components/install/PostLoginInstallPrompt";
 import { PageHint } from "@/components/guides/PageHint";
-import { HelpChat } from "@/components/guides/HelpChat";
 import { useAuth } from "@/hooks/useAuth";
 
 const NAV = [
@@ -163,7 +162,6 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
       {wedding.is_demo && wedding.demo_expires_at && <DemoBanner expiresAt={wedding.demo_expires_at} />}
       {!wedding.is_demo && <PostLoginInstallPrompt userId={user?.id} />}
       <PageHint />
-      <HelpChat />
     </div>
   );
 }

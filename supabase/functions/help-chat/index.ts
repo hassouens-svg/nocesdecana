@@ -1,5 +1,4 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod";
 
 const MsgSchema = z.object({
@@ -13,6 +12,7 @@ const BodySchema = z.object({
 const KNOWLEDGE = `Tu es l'assistant d'aide officiel de « Noces de Cana », une application web d'organisation de mariages.
 Tu réponds UNIQUEMENT aux questions sur l'utilisation de l'application. Si la question n'a aucun rapport, redirige poliment vers les fonctionnalités de l'app.
 Tu réponds en français, de façon concise et chaleureuse, en markdown (listes courtes, gras pour les noms d'onglets et de boutons). Tu ne inventes jamais une fonctionnalité qui n'existe pas.
+L'interlocuteur peut être un visiteur sans compte (landing page, page publique) : si la réponse concerne le tableau de bord, précise qu'il faut d'abord créer un compte gratuitement (page Inscription, bouton « Créer mon mariage »). Pour une question commerciale, un tarif ou un problème technique, invite à utiliser le bouton « Contact » (formulaire « Nous contacter ») pour écrire à l'équipe.
 
 # NAVIGATION (tableau de bord)
 Accueil · Invités · Plan de table · Tâches · Déroulé Jour J · Documents · Budget · Menus · Prestataires · Ma Page · Galerie · Personnaliser invitation · Cadeaux & Dons · Moodboard · Journal · Livre d'or · Guides · Paramètres.
@@ -135,18 +135,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
 
   try {
-    // Authentification : l'assistant est réservé aux utilisateurs connectés
-    const authHeader = req.headers.get("authorization") || "";
-    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-    if (!token) return json({ error: "Connectez-vous pour utiliser l'assistant." }, 401);
-
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-    );
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) return json({ error: "Session invalide, reconnectez-vous." }, 401);
-
+    // Authentification facultative : l'assistant répond aussi aux visiteurs non connectés
+    // (la base de connaissances ne contient que de l'aide publique sur les fonctionnalités).
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
     if (!apiKey) return json({ error: "Assistant non configuré." }, 500);
 

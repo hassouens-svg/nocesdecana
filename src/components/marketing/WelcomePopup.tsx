@@ -39,10 +39,19 @@ export const WelcomePopup = () => {
       v.currentTime = 0;
       v.play().catch(() => {});
       setMuted(false);
+      setEnded(false);
     } else {
       v.muted = true;
       setMuted(true);
     }
+  };
+
+  const replay = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    setEnded(false);
+    v.currentTime = 0;
+    v.play().catch(() => {});
   };
 
   return (

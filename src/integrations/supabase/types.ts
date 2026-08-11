@@ -1605,6 +1605,8 @@ export type Database = {
       }
       vendors: {
         Row: {
+          category: string | null
+          city: string | null
           company_name: string | null
           contact_email: string | null
           contact_phone: string | null
@@ -1616,6 +1618,8 @@ export type Database = {
           first_name: string | null
           id: string
           last_name: string | null
+          latitude: number | null
+          longitude: number | null
           name: string
           notes: string | null
           payment_due_date: string | null
@@ -1629,6 +1633,8 @@ export type Database = {
           youtube_url: string | null
         }
         Insert: {
+          category?: string | null
+          city?: string | null
           company_name?: string | null
           contact_email?: string | null
           contact_phone?: string | null
@@ -1640,6 +1646,8 @@ export type Database = {
           first_name?: string | null
           id?: string
           last_name?: string | null
+          latitude?: number | null
+          longitude?: number | null
           name: string
           notes?: string | null
           payment_due_date?: string | null
@@ -1653,6 +1661,8 @@ export type Database = {
           youtube_url?: string | null
         }
         Update: {
+          category?: string | null
+          city?: string | null
           company_name?: string | null
           contact_email?: string | null
           contact_phone?: string | null
@@ -1664,6 +1674,8 @@ export type Database = {
           first_name?: string | null
           id?: string
           last_name?: string | null
+          latitude?: number | null
+          longitude?: number | null
           name?: string
           notes?: string | null
           payment_due_date?: string | null

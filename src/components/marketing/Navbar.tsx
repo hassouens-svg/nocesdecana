@@ -15,6 +15,7 @@ export const Navbar = () => {
         <nav className="hidden md:flex items-center gap-9 text-sm">
           <a href="#features" className="text-foreground/80 hover:text-gold-dark transition-colors">Fonctionnalités</a>
           <a href="#templates" className="text-foreground/80 hover:text-gold-dark transition-colors">Templates</a>
+          <Link to="/prestataires" className="text-foreground/80 hover:text-gold-dark transition-colors">Prestataires</Link>
           <Link to="/souvenirs" className="text-foreground/80 hover:text-gold-dark transition-colors">Souvenirs</Link>
           <a href="#testimonials" className="text-foreground/80 hover:text-gold-dark transition-colors">Témoignages</a>
           <button onClick={openContact} className="text-foreground/80 hover:text-gold-dark transition-colors">Contact</button>
@@ -34,6 +35,7 @@ export const Navbar = () => {
           <div className="container-editorial py-6 flex flex-col gap-4">
             <a href="#features" onClick={() => setOpen(false)}>Fonctionnalités</a>
             <a href="#templates" onClick={() => setOpen(false)}>Templates</a>
+            <Link to="/prestataires" onClick={() => setOpen(false)}>Prestataires</Link>
             <Link to="/souvenirs" onClick={() => setOpen(false)}>Souvenirs</Link>
             <a href="#testimonials" onClick={() => setOpen(false)}>Témoignages</a>
             <button onClick={() => { setOpen(false); openContact(); }} className="text-left">Contact</button>

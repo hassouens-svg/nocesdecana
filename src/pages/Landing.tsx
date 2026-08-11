@@ -265,7 +265,7 @@ const Landing = () => {
               {MODULES.map((m) => (
                 <div key={m.title} className="bg-ivory border border-border rounded-2xl p-5 text-center hover:shadow-soft hover:border-gold/40 transition-all">
                   <div className="w-10 h-10 mx-auto mb-3 rounded-full bg-gold/15 flex items-center justify-center">
-                    <m.icon className="w-4.5 h-4.5 text-gold-dark" strokeWidth={1.8} />
+                    <m.icon className="w-5 h-5 text-gold-dark" strokeWidth={1.8} />
                   </div>
                   <h3 className="text-sm font-semibold text-soft-black mb-1">{m.title}</h3>
                   <p className="text-[11px] text-foreground/55 leading-snug">{m.desc}</p>

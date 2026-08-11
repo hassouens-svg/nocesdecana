@@ -9,6 +9,7 @@ import { TemplatePreviewCard } from "@/components/marketing/TemplatePreviewCard"
 import { DemoButton } from "@/components/demo/DemoButton";
 import { InstallAppButton } from "@/components/install/InstallAppButton";
 import { PhoneMockup } from "@/components/marketing/PhoneMockup";
+import { LandingVendors } from "@/components/marketing/LandingVendors";
 import heroImg from "@/assets/hero-wedding.jpg";
 import ctaImg from "@/assets/premium-floral-arch.jpg";
 import {
@@ -297,6 +298,9 @@ const Landing = () => {
           </ul>
         </div>
       </section>
+
+      {/* PRESTATAIRES */}
+      <LandingVendors />
 
       {/* TÉMOIGNAGES */}
       <section id="testimonials" className="py-20 md:py-28 bg-white border-y border-border/60">

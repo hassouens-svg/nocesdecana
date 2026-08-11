@@ -20,6 +20,7 @@ import PhotoUpload from "./pages/PhotoUpload";
 import SouvenirsIndex from "./pages/SouvenirsIndex";
 import SouvenirsFeed from "./pages/SouvenirsFeed";
 import VendorSignup from "./pages/VendorSignup";
+import VendorsDirectory from "./pages/VendorsDirectory";
 import AdminVendorSubmissions from "./pages/admin/AdminVendorSubmissions";
 import TeamMemberPage from "./pages/TeamMemberPage";
 import TeamPublicPage from "./pages/TeamPublicPage";
@@ -114,6 +115,7 @@ const App = () => (
           <Route path="/admin/prestataires" element={<AdminVendors />} />
           <Route path="/admin/candidatures-prestataires" element={<AdminVendorSubmissions />} />
           <Route path="/admin/messages" element={<AdminMessages />} />
+          <Route path="/prestataires" element={<VendorsDirectory />} />
           <Route path="/prestataires/inscription" element={<VendorSignup />} />
           <Route path="/souvenirs" element={<SouvenirsIndex />} />
           <Route path="/souvenirs/:slug" element={<SouvenirsFeed />} />

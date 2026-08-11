@@ -1,0 +1,166 @@
+/* Carte prestataires — marqueurs photo style Airbnb, aux couleurs du thème */
+
+.vendor-map-root {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  background: hsl(38 28% 92%);
+}
+
+.vendor-map-root .leaflet-container {
+  font: inherit;
+}
+
+/* Marqueur photo circulaire */
+.vm-divicon {
+  background: transparent;
+  border: none;
+}
+
+.vm-marker {
+  width: 54px;
+  height: 54px;
+  border-radius: 9999px;
+  border: 3px solid #fff;
+  box-shadow: 0 4px 14px hsl(30 12% 12% / 0.28);
+  background: hsl(38 28% 92%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+
+.vm-marker:hover {
+  transform: scale(1.12);
+}
+
+.vm-marker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9999px;
+}
+
+.vm-marker span {
+  font-family: "Playfair Display", serif;
+  font-size: 22px;
+  color: hsl(35 38% 42%);
+}
+
+/* Prestataire noté : anneau or + pastille étoile */
+.vm-marker.vm-starred {
+  border-color: hsl(38 45% 58%);
+}
+
+.vm-marker i {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  background: linear-gradient(135deg, hsl(38 50% 70%), hsl(35 38% 48%));
+  color: #fff;
+  border-radius: 9999px;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px hsl(30 12% 12% / 0.25);
+}
+
+/* Étiquette nom sous le marqueur */
+.vm-label {
+  margin-top: 5px;
+  margin-left: 27px;
+  transform: translateX(-50%);
+  background: hsl(0 0% 100% / 0.94);
+  padding: 2px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 8px hsl(30 12% 12% / 0.16);
+  color: hsl(30 12% 12%);
+  text-align: center;
+}
+
+/* Popup mini-fiche */
+.vm-popup .leaflet-popup-content-wrapper {
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px -20px hsl(30 12% 12% / 0.35);
+}
+
+.vm-popup .leaflet-popup-content {
+  margin: 0;
+  width: 230px !important;
+  line-height: 1.4;
+}
+
+.vm-pop-img {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  display: block;
+}
+
+.vm-pop-body {
+  padding: 10px 14px 14px;
+}
+
+.vm-pop-name {
+  font-family: "Playfair Display", serif;
+  font-weight: 600;
+  font-size: 16px;
+  color: hsl(30 12% 12%);
+}
+
+.vm-pop-meta {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: hsl(30 8% 42%);
+  margin-top: 3px;
+}
+
+.vm-pop-stars {
+  color: hsl(38 45% 58%);
+  font-size: 13px;
+  letter-spacing: 2px;
+  margin-top: 5px;
+}
+
+.vm-pop-btn {
+  margin-top: 10px;
+  width: 100%;
+  border: none;
+  cursor: pointer;
+  background: linear-gradient(135deg, hsl(38 50% 70%), hsl(35 38% 48%));
+  color: hsl(30 12% 12%);
+  font-weight: 600;
+  font-size: 12px;
+  padding: 8px 0;
+  border-radius: 9999px;
+}
+
+/* Position de l'utilisateur */
+.vm-user-wrap {
+  background: transparent;
+  border: none;
+}
+
+.vm-user {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: hsl(35 38% 42%);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 7px hsl(38 45% 58% / 0.28), 0 2px 8px hsl(30 12% 12% / 0.3);
+}

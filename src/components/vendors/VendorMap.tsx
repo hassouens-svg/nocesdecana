@@ -95,7 +95,7 @@ export const VendorMap = ({ vendors, userPos, onSelect, className }: VendorMapPr
 
       const html =
         `<div class="vm-marker${starred ? " vm-starred" : ""}">` +
-        (photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy"/>` : `<span>${initial}</span>`) +
+        (photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" onerror="this.remove()"/>` : `<span>${initial}</span>`) +
         (starred ? "<i>★</i>" : "") +
         `</div><div class="vm-label">${label}</div>`;
 

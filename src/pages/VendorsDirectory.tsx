@@ -290,12 +290,7 @@ export default function VendorsDirectory() {
                   >
                     <div className="relative h-44 bg-ivory-warm overflow-hidden">
                       {cover ? (
-                        <img
-                          src={cover}
-                          alt={v.company_name || v.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          loading="lazy"
-                        />
+                        <CoverImage src={cover} alt={v.company_name || v.name} name={v.company_name || v.name} />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
                           <span className="display text-4xl text-gold-dark/40">

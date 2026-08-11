@@ -208,7 +208,9 @@ export default function MyPage() {
         <button onClick={save} className="ml-auto px-6 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2 uppercase tracking-widest"><Save className="w-4 h-4" /> Enregistrer</button>
       </div>
 
-      {/* Mode switch : Standard vs Traditionnel africain */}
+      {/* Mode switch : Standard vs Traditionnel africain — visible uniquement si autorisé par l'admin
+          (ou si le mode est déjà actif, pour pouvoir revenir au standard) */}
+      {((wedding as any).traditional_enabled || f.is_traditional_african) && (
       <div className="mb-6 border border-border bg-card p-3 flex flex-wrap items-center gap-3">
         <Globe2 className="w-4 h-4 text-gold-dark" />
         <span className="text-xs uppercase tracking-widest text-foreground/60">Style de la page</span>
@@ -235,6 +237,7 @@ export default function MyPage() {
           <span className="text-[11px] text-foreground/60">Un nouvel onglet <strong>Traditionnel</strong> est disponible ci-dessous (Dot, Familles, Pagne, Programme, Ambiance).</span>
         )}
       </div>
+      )}
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
         <div>

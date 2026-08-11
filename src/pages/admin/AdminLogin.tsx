@@ -9,8 +9,6 @@ export default function AdminLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [bootstrapNeeded, setBootstrapNeeded] = useState(false);
-  const [bootstrapLoading, setBootstrapLoading] = useState(false);
 
   useEffect(() => {
     // already-logged-in admin: redirect to dashboard
@@ -20,9 +18,6 @@ export default function AdminLogin() {
         const { data } = await supabase.from("admins").select("id").eq("user_id", session.user.id).maybeSingle();
         if (data) nav("/admin/dashboard");
       }
-      // detect if no admin yet
-      const { count } = await supabase.from("admins").select("*", { count: "exact", head: true });
-      setBootstrapNeeded((count || 0) === 0);
     })();
   }, [nav]);
 
@@ -38,18 +33,6 @@ export default function AdminLogin() {
       setLoading(false); return;
     }
     nav("/admin/dashboard");
-  }
-
-  async function handleBootstrap() {
-    if (!email || !password || password.length < 8) { toast.error("Email et mot de passe (8+ caractères) requis"); return; }
-    setBootstrapLoading(true);
-    const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-bootstrap`;
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
-    const json = await res.json();
-    if (!res.ok) { toast.error(json.error || "Erreur"); setBootstrapLoading(false); return; }
-    toast.success("Compte admin créé. Connectez-vous.");
-    setBootstrapNeeded(false);
-    setBootstrapLoading(false);
   }
 
   return (
@@ -77,19 +60,6 @@ export default function AdminLogin() {
             {loading && <Loader2 className="w-4 h-4 animate-spin" />} Se connecter
           </button>
         </form>
-
-        {bootstrapNeeded && (
-          <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded text-sm">
-            <div className="font-semibold text-amber-900 mb-1">Première installation</div>
-            <p className="text-amber-800 text-xs mb-3">
-              Aucun administrateur n'existe. Saisissez un email et un mot de passe ci-dessus, puis cliquez ci-dessous pour créer le compte super admin initial.
-            </p>
-            <button type="button" onClick={handleBootstrap} disabled={bootstrapLoading}
-              className="text-xs underline text-amber-900 hover:text-amber-700">
-              {bootstrapLoading ? "Création…" : "Créer le compte super admin"}
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

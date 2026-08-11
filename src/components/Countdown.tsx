@@ -33,19 +33,19 @@ export const Countdown = ({ date, variant = "light" }: CountdownProps) => {
   }
 
   const Item = ({ value, label }: { value: number; label: string }) => (
-    <div className="flex flex-col items-center min-w-[64px]">
-      <div className={`display text-4xl md:text-6xl ${numColor} tabular-nums`}>{String(value).padStart(2, "0")}</div>
-      <div className={`text-[10px] md:text-xs uppercase tracking-[0.25em] mt-2 ${labelColor}`}>{label}</div>
+    <div className="flex flex-col items-center">
+      <div className={`display text-2xl sm:text-3xl md:text-6xl ${numColor} tabular-nums`}>{String(value).padStart(2, "0")}</div>
+      <div className={`text-[8px] sm:text-[9px] md:text-xs uppercase tracking-[0.12em] md:tracking-[0.25em] mt-1 md:mt-2 whitespace-nowrap ${labelColor}`}>{label}</div>
     </div>
   );
   return (
-    <div className="flex items-center justify-center gap-3 md:gap-6">
+    <div className="flex items-center justify-center gap-1.5 sm:gap-3 md:gap-6">
       <Item value={t.d} label="Jours" />
-      <span className={`text-3xl md:text-5xl ${sepColor}`}>·</span>
+      <span className={`text-xl sm:text-2xl md:text-5xl ${sepColor}`}>·</span>
       <Item value={t.h} label="Heures" />
-      <span className={`text-3xl md:text-5xl ${sepColor}`}>·</span>
+      <span className={`text-xl sm:text-2xl md:text-5xl ${sepColor}`}>·</span>
       <Item value={t.m} label="Minutes" />
-      <span className={`text-3xl md:text-5xl ${sepColor}`}>·</span>
+      <span className={`text-xl sm:text-2xl md:text-5xl ${sepColor}`}>·</span>
       <Item value={t.s} label="Secondes" />
     </div>
   );

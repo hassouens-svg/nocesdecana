@@ -95,7 +95,6 @@ const Landing = () => {
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-gold/10 rounded-full blur-3xl pointer-events-none" />
         <div className="container-editorial grid grid-cols-1 lg:grid-cols-2 gap-14 lg:gap-10 items-center relative">
           <div className="animate-fade-up">
-            <div className="eyebrow mb-5">✦ La plateforme des futurs mariés</div>
             <h1 className="display text-4xl md:text-6xl text-soft-black leading-[1.08] text-balance mb-6">
               Préparez votre mariage<br />
               <em className="italiana font-normal text-gold-dark">en toute sérénité.</em>
@@ -128,11 +127,11 @@ const Landing = () => {
                   {[...Array(5)].map((_, i) => <Star key={i} className="w-3.5 h-3.5 fill-gold text-gold" />)}
                   <span className="text-sm font-semibold text-soft-black ml-1">4,9/5</span>
                 </div>
-                <p className="text-xs text-foreground/60">+1000 couples accompagnés</p>
+                <p className="text-xs text-foreground/60">+ de 20 couples accompagnés</p>
               </div>
             </div>
             {/* Compte à rebours */}
-            <div className="inline-block bg-white/80 backdrop-blur-sm border border-border rounded-2xl py-5 px-8 shadow-soft">
+            <div className="w-full sm:w-auto sm:inline-block max-w-full bg-white/80 backdrop-blur-sm border border-border rounded-2xl py-4 md:py-5 px-2 sm:px-8 shadow-soft">
               <div className="eyebrow mb-3 text-center">Plus que…</div>
               <Countdown date={futureDate} />
             </div>
@@ -143,12 +142,12 @@ const Landing = () => {
             <div className="absolute inset-y-0 right-0 w-[68%] rounded-[2rem] overflow-hidden shadow-elegant">
               <img src={heroImg} alt="Couple de mariés" className="w-full h-full object-cover" width={1280} height={1600} />
             </div>
-            <div className="absolute left-0 sm:left-2 top-4 -rotate-6 z-10">
+            <div className="absolute left-2 top-4 -rotate-3 sm:-rotate-6 z-10">
               <div className="animate-float-soft">
                 <PhoneMockup screen="dashboard" className="w-40 sm:w-48 md:w-52" />
               </div>
             </div>
-            <div className="absolute left-32 sm:left-44 md:left-52 bottom-0 rotate-3 z-20">
+            <div className="absolute left-28 sm:left-44 md:left-52 bottom-0 rotate-3 z-20">
               <div className="animate-float-soft" style={{ animationDelay: "1.2s" }}>
                 <PhoneMockup screen="guests" className="w-36 sm:w-44 md:w-48" />
               </div>

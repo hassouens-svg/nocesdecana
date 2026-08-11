@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/veo-3.1",
+        model: typeof body.model === "string" ? body.model : "google/veo-3.1",
         prompt: body.prompt,
         seconds: "8",
         size: "1280x720",

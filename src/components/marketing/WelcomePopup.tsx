@@ -65,7 +65,7 @@ export const WelcomePopup = () => {
           <video
             ref={videoRef}
             src={welcomeVideo.url}
-            poster={videoPoster.url}
+            poster={videoPoster}
             autoPlay
             muted
             playsInline

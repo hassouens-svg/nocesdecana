@@ -64,6 +64,12 @@ const Inscription = () => {
         wedding_date: form.date || null,
       });
       if (wErr) throw wErr;
+      // Notification admin (non bloquante)
+      void fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/notify-admin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({ kind: "new_signup", email: form.email, partner1: form.p1, partner2: form.p2, slug: form.slug }),
+      }).catch(() => {});
       toast.success("Bienvenue ! Création de votre mariage…");
       nav("/onboarding");
     } catch (err: any) {

@@ -85,22 +85,22 @@ export function HelpChat() {
     setErrorMsg(null);
 
     try {
+      // Session facultative : l'assistant répond aussi aux visiteurs non connectés
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error("Connectez-vous pour utiliser l'assistant.");
-      }
 
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
 
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      };
+      if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
+
       const res = await fetch(ENDPOINT, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-          Authorization: `Bearer ${session.access_token}`,
-        },
+        headers,
         body: JSON.stringify({ messages: history.slice(-20) }),
         signal: ctrl.signal,
       });

@@ -24,7 +24,7 @@ export const Footer = () => (
         <ul className="space-y-2 text-sm text-ivory/70">
           <li><a href="#" className="hover:text-gold">Conditions d'utilisation</a></li>
           <li><a href="#" className="hover:text-gold">Politique de confidentialité</a></li>
-          <li><a href="#" className="hover:text-gold">Contact</a></li>
+          <li><button onClick={() => window.dispatchEvent(new Event("ndc:open-contact"))} className="hover:text-gold">Contact</button></li>
         </ul>
         <div className="flex gap-4 mt-6">
           <a href="#" aria-label="Instagram" className="text-ivory/60 hover:text-gold"><Instagram size={20} /></a>

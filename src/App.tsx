@@ -51,6 +51,7 @@ import AdminAccounts from "./pages/admin/AdminAccounts";
 import AdminConfig from "./pages/admin/AdminConfig";
 import AdminVendors from "./pages/admin/AdminVendors";
 import AdminMessages from "./pages/admin/AdminMessages";
+import AdminFeatures from "./pages/admin/AdminFeatures";
 import { HelpChat } from "./components/guides/HelpChat";
 import { ContactSupport } from "./components/guides/ContactSupport";
 import { FeatureGate } from "./components/dashboard/FeatureGate";
@@ -94,6 +95,7 @@ const App = () => (
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/mariages" element={<AdminWeddings />} />
           <Route path="/admin/mariages/:id" element={<AdminWeddingDetail />} />
+          <Route path="/admin/fonctionnalites" element={<AdminFeatures />} />
           <Route path="/admin/comptes" element={<AdminAccounts />} />
           <Route path="/admin/config" element={<AdminConfig />} />
           <Route path="/admin/prestataires" element={<AdminVendors />} />

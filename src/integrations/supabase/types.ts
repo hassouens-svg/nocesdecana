@@ -1736,6 +1736,7 @@ export type Database = {
           envelope_paper_color: string | null
           envelope_seal_color: string | null
           envelope_style: string | null
+          features_enabled: Json
           floating_photos: string[]
           floating_photos_enabled: boolean
           font_pair: string | null
@@ -1802,6 +1803,7 @@ export type Database = {
           text_color: string | null
           theme_color_query: string | null
           tour_completed: boolean
+          traditional_enabled: boolean
           user_id: string
           wedding_date: string | null
           welcome_message: string | null
@@ -1851,6 +1853,7 @@ export type Database = {
           envelope_paper_color?: string | null
           envelope_seal_color?: string | null
           envelope_style?: string | null
+          features_enabled?: Json
           floating_photos?: string[]
           floating_photos_enabled?: boolean
           font_pair?: string | null
@@ -1917,6 +1920,7 @@ export type Database = {
           text_color?: string | null
           theme_color_query?: string | null
           tour_completed?: boolean
+          traditional_enabled?: boolean
           user_id: string
           wedding_date?: string | null
           welcome_message?: string | null
@@ -1966,6 +1970,7 @@ export type Database = {
           envelope_paper_color?: string | null
           envelope_seal_color?: string | null
           envelope_style?: string | null
+          features_enabled?: Json
           floating_photos?: string[]
           floating_photos_enabled?: boolean
           font_pair?: string | null
@@ -2032,6 +2037,7 @@ export type Database = {
           text_color?: string | null
           theme_color_query?: string | null
           tour_completed?: boolean
+          traditional_enabled?: boolean
           user_id?: string
           wedding_date?: string | null
           welcome_message?: string | null
@@ -2332,6 +2338,7 @@ export type Database = {
           envelope_paper_color: string | null
           envelope_seal_color: string | null
           envelope_style: string | null
+          features_enabled: Json
           floating_photos: string[]
           floating_photos_enabled: boolean
           font_pair: string | null
@@ -2398,6 +2405,7 @@ export type Database = {
           text_color: string | null
           theme_color_query: string | null
           tour_completed: boolean
+          traditional_enabled: boolean
           user_id: string
           wedding_date: string | null
           welcome_message: string | null

@@ -93,7 +93,7 @@ const Landing = () => {
       {/* HERO — texte à gauche, photo + téléphones à droite */}
       <section className="relative overflow-hidden pt-28 md:pt-36 pb-16 md:pb-24">
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-gold/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="container-editorial grid lg:grid-cols-2 gap-14 lg:gap-10 items-center relative">
+        <div className="container-editorial grid grid-cols-1 lg:grid-cols-2 gap-14 lg:gap-10 items-center relative">
           <div className="animate-fade-up">
             <div className="eyebrow mb-5">✦ La plateforme des futurs mariés</div>
             <h1 className="display text-4xl md:text-6xl text-soft-black leading-[1.08] text-balance mb-6">
@@ -174,7 +174,7 @@ const Landing = () => {
 
       {/* ACCOMPAGNEMENT — texte + checklist à gauche, 3 téléphones à droite */}
       <section id="features" className="py-20 md:py-28 bg-white border-y border-border/60">
-        <div className="container-editorial grid lg:grid-cols-2 gap-14 items-center">
+        <div className="container-editorial grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
           <div>
             <div className="eyebrow mb-4">✦ Tout ce dont vous avez besoin</div>
             <h2 className="display text-3xl md:text-5xl text-soft-black leading-tight mb-5">
@@ -247,7 +247,7 @@ const Landing = () => {
       {/* MODULES — grille des 9 espaces */}
       <section className="py-20 md:py-28 bg-white border-y border-border/60">
         <div className="container-editorial">
-          <div className="grid lg:grid-cols-[1fr_1.6fr] gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.6fr] gap-12 items-center">
             <div>
               <div className="eyebrow mb-4">✦ Tout votre mariage en un lieu</div>
               <h2 className="display text-3xl md:text-5xl text-soft-black leading-tight mb-5">

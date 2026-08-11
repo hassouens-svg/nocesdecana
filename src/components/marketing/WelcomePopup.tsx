@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Volume2, VolumeX, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/logo-noces-de-cana.png";
-import avatarPoster from "@/assets/avatar-aicha.jpg";
+import videoPoster from "@/assets/accueil-aicha-poster.jpg";
 import welcomeVideo from "@/assets/accueil-aicha.mp4.asset.json";
 
 export const WelcomePopup = () => {
   const [open, setOpen] = useState(false);
   const [muted, setMuted] = useState(true);
+  const [videoEnabled, setVideoEnabled] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -16,8 +18,15 @@ export const WelcomePopup = () => {
   }, []);
 
   useEffect(() => {
-    if (open) videoRef.current?.play().catch(() => {});
-  }, [open]);
+    supabase.rpc("get_public_config").then(({ data }) => {
+      const v = (data as { welcome_video_enabled?: boolean } | null)?.welcome_video_enabled;
+      setVideoEnabled(v !== false);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (open && videoEnabled) videoRef.current?.play().catch(() => {});
+  }, [open, videoEnabled]);
 
   if (!open) return null;
 
@@ -50,12 +59,13 @@ export const WelcomePopup = () => {
           <X className="w-5 h-5" />
         </button>
 
-        {/* Vidéo de bienvenue — Aïcha, de l'équipe Noces de Cana */}
+        {/* Vidéo de bienvenue — Aïcha, de l'équipe Noces de Cana (désactivable en admin) */}
+        {videoEnabled && (
         <div className="relative w-full aspect-video bg-soft-black/5">
           <video
             ref={videoRef}
             src={welcomeVideo.url}
-            poster={avatarPoster}
+            poster={videoPoster}
             autoPlay
             muted
             playsInline
@@ -71,6 +81,7 @@ export const WelcomePopup = () => {
             {muted ? "Activer le son" : "Son activé"}
           </button>
         </div>
+        )}
 
         <div className="px-6 sm:px-8 pt-6 sm:pt-8 pb-8 text-center">
           <img

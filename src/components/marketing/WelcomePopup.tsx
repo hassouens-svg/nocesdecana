@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Volume2, VolumeX, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/logo-noces-de-cana.png";
-import videoPoster from "@/assets/accueil-aicha-poster.jpg.asset.json";
+import videoPoster from "@/assets/accueil-aicha-poster.jpg";
 import welcomeVideo from "@/assets/accueil-aicha.mp4.asset.json";
 
 export const WelcomePopup = () => {

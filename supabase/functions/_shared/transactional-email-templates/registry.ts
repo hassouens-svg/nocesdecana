@@ -28,4 +28,6 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'meeting-minutes': meetingMinutes,
   'admin-support-message': adminSupportMessage,
   'admin-new-signup': adminNewSignup,
+  'admin-call-request': adminCallRequest,
+  'demo-started': demoStarted,
 }

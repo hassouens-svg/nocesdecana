@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, ArrowLeft, KeyRound, Trash2, Pause, Play } from "lucide-react";
@@ -14,7 +14,9 @@ const TABS = ["Résumé","Invités","Budget","Tâches","Photos","Paramètres"] a
 export default function AdminWeddingDetail() {
   const { isAdmin } = useAdmin();
   const { id } = useParams();
-  const [tab, setTab] = useState<typeof TABS[number]>("Résumé");
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<typeof TABS[number]>(searchParams.get("tab") === "parametres" ? "Paramètres" : "Résumé");
+  useEffect(() => { if (searchParams.get("tab") === "parametres") setTab("Paramètres"); }, [searchParams]);
   const [wedding, setWedding] = useState<any>(null);
   const [data, setData] = useState<any>({ guests: [], tasks: [], budget: [], photos: [] });
   const [newPwd, setNewPwd] = useState<string | null>(null);
@@ -88,10 +90,10 @@ export default function AdminWeddingDetail() {
     <AdminLayout title={`${wedding.partner1_name} & ${wedding.partner2_name}`}>
       <Link to="/admin/mariages" className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900 mb-4"><ArrowLeft className="w-3 h-3" /> Retour</Link>
 
-      <div className="border-b border-slate-200 mb-6 flex gap-1">
+      <div className="border-b border-slate-200 mb-6 flex gap-1 overflow-x-auto">
         {TABS.map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 text-sm border-b-2 -mb-px ${tab === t ? "border-slate-900 text-slate-900 font-medium" : "border-transparent text-slate-500 hover:text-slate-700"}`}>{t}</button>
+            className={`px-4 py-2 text-sm border-b-2 -mb-px whitespace-nowrap ${tab === t ? "border-slate-900 text-slate-900 font-medium" : "border-transparent text-slate-500 hover:text-slate-700"}`}>{t}</button>
         ))}
       </div>
 

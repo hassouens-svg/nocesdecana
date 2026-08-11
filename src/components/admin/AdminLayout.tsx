@@ -2,11 +2,12 @@ import { ReactNode, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdmin } from "@/hooks/useAdmin";
-import { LayoutDashboard, Heart, UserCog, Settings, LogOut, Loader2, ShieldCheck, Menu, X, Briefcase, Inbox, Mail } from "lucide-react";
+import { LayoutDashboard, Heart, UserCog, Settings, LogOut, Loader2, ShieldCheck, Menu, X, Briefcase, Inbox, Mail, SlidersHorizontal } from "lucide-react";
 
 const NAV = [
   { to: "/admin/dashboard", icon: LayoutDashboard, label: "Vue globale", end: true },
   { to: "/admin/mariages", icon: Heart, label: "Tous les mariages" },
+  { to: "/admin/fonctionnalites", icon: SlidersHorizontal, label: "Fonctionnalités" },
   { to: "/admin/comptes", icon: UserCog, label: "Gestion des comptes" },
   { to: "/admin/prestataires", icon: Briefcase, label: "Prestataires" },
   { to: "/admin/candidatures-prestataires", icon: Inbox, label: "Candidatures presta." },

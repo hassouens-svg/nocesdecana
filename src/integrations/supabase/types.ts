@@ -939,6 +939,7 @@ export type Database = {
           signups_enabled: boolean | null
           support_email: string | null
           updated_at: string | null
+          welcome_video_enabled: boolean
         }
         Insert: {
           cgu_text?: string | null
@@ -951,6 +952,7 @@ export type Database = {
           signups_enabled?: boolean | null
           support_email?: string | null
           updated_at?: string | null
+          welcome_video_enabled?: boolean
         }
         Update: {
           cgu_text?: string | null
@@ -963,6 +965,7 @@ export type Database = {
           signups_enabled?: boolean | null
           support_email?: string | null
           updated_at?: string | null
+          welcome_video_enabled?: boolean
         }
         Relationships: []
       }
@@ -2158,6 +2161,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_public_config: { Args: never; Returns: Json }
       get_public_souvenir_feed: {
         Args: { _limit?: number; _slug: string }
         Returns: {

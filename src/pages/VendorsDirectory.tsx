@@ -21,6 +21,26 @@ const haversineKm = (lat1: number, lon1: number, lat2: number, lon2: number) => 
 
 const RADII = [25, 50, 100];
 
+function CoverImage({ src, alt, name }: { src: string; alt: string; name: string }) {
+  const [err, setErr] = useState(false);
+  if (err) {
+    return (
+      <div className="w-full h-full flex items-center justify-center">
+        <span className="display text-4xl text-gold-dark/40">{name.slice(0, 1)}</span>
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      onError={() => setErr(true)}
+      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+      loading="lazy"
+    />
+  );
+}
+
 export default function VendorsDirectory() {
   const [vendors, setVendors] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);

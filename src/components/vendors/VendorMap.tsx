@@ -140,6 +140,7 @@ export const VendorMap = ({ vendors, userPos, onSelect, className }: VendorMapPr
 
     const all: L.LatLngExpression[] = userPos ? [...pts, [userPos.lat, userPos.lng]] : pts;
     if (all.length > 0) {
+      map.invalidateSize();
       map.fitBounds(L.latLngBounds(all), { padding: [55, 55], maxZoom: 12 });
     }
   }, [vendors, userPos]);

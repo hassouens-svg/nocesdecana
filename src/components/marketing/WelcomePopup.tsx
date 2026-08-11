@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Volume2, VolumeX, X } from "lucide-react";
+import { Play, Volume2, VolumeX, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/logo-noces-de-cana.png";
 import videoPoster from "@/assets/accueil-aicha-poster.jpg";
@@ -9,6 +9,7 @@ import welcomeVideo from "@/assets/accueil-aicha.mp4.asset.json";
 export const WelcomePopup = () => {
   const [open, setOpen] = useState(false);
   const [muted, setMuted] = useState(true);
+  const [ended, setEnded] = useState(false);
   const [videoEnabled, setVideoEnabled] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -38,10 +39,19 @@ export const WelcomePopup = () => {
       v.currentTime = 0;
       v.play().catch(() => {});
       setMuted(false);
+      setEnded(false);
     } else {
       v.muted = true;
       setMuted(true);
     }
+  };
+
+  const replay = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    setEnded(false);
+    v.currentTime = 0;
+    v.play().catch(() => {});
   };
 
   return (
@@ -70,16 +80,40 @@ export const WelcomePopup = () => {
             muted
             playsInline
             preload="auto"
+            onEnded={() => setEnded(true)}
             className="w-full h-full object-cover"
           />
-          <button
-            onClick={toggleSound}
-            className="absolute bottom-3 right-3 flex items-center gap-2 px-3 py-2 bg-soft-black/70 hover:bg-soft-black text-ivory text-[11px] tracking-widest uppercase transition-colors"
-            aria-label={muted ? "Activer le son" : "Couper le son"}
-          >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            {muted ? "Activer le son" : "Son activé"}
-          </button>
+          {ended ? (
+            <button
+              onClick={replay}
+              className="absolute inset-0 group animate-in fade-in duration-500"
+              aria-label="Revoir la vidéo"
+            >
+              <img
+                src={videoPoster}
+                alt="Aïcha, de l'équipe Noces de Cana"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <span className="absolute inset-0 bg-soft-black/25 group-hover:bg-soft-black/40 transition-colors" />
+              <span className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+                <span className="w-14 h-14 rounded-full bg-ivory/90 group-hover:bg-gradient-gold flex items-center justify-center shadow-elegant transition-all duration-300 group-hover:scale-105">
+                  <Play className="w-6 h-6 text-soft-black ml-0.5" />
+                </span>
+                <span className="text-ivory text-[11px] tracking-widest uppercase drop-shadow">
+                  Revoir
+                </span>
+              </span>
+            </button>
+          ) : (
+            <button
+              onClick={toggleSound}
+              className="absolute bottom-3 right-3 flex items-center gap-2 px-3 py-2 bg-soft-black/70 hover:bg-soft-black text-ivory text-[11px] tracking-widest uppercase transition-colors"
+              aria-label={muted ? "Activer le son" : "Couper le son"}
+            >
+              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              {muted ? "Activer le son" : "Son activé"}
+            </button>
+          )}
         </div>
         )}
 

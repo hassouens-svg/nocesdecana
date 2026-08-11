@@ -117,6 +117,9 @@ export default function AdminWeddings() {
                   <td className="px-4 py-3">{w.is_suspended ? <span className="text-red-600 text-xs">Suspendu</span> : <span className="text-emerald-600 text-xs">Actif</span>}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex justify-end gap-1">
+                      <Link to={`/admin/mariages/${w.id}?tab=parametres`} className="p-1.5 hover:bg-slate-100 rounded" title="Fonctionnalités & paramètres">
+                        <Settings2 className="w-3.5 h-3.5 text-slate-600" />
+                      </Link>
                       <button onClick={() => toggleSuspend(w)} className="p-1.5 hover:bg-slate-100 rounded" title={w.is_suspended ? "Réactiver" : "Suspendre"}>
                         {w.is_suspended ? <Play className="w-3.5 h-3.5 text-emerald-600" /> : <Pause className="w-3.5 h-3.5 text-amber-600" />}
                       </button>

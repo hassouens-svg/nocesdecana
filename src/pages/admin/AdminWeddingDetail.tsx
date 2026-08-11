@@ -14,7 +14,9 @@ const TABS = ["Résumé","Invités","Budget","Tâches","Photos","Paramètres"] a
 export default function AdminWeddingDetail() {
   const { isAdmin } = useAdmin();
   const { id } = useParams();
-  const [tab, setTab] = useState<typeof TABS[number]>("Résumé");
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<typeof TABS[number]>(searchParams.get("tab") === "parametres" ? "Paramètres" : "Résumé");
+  useEffect(() => { if (searchParams.get("tab") === "parametres") setTab("Paramètres"); }, [searchParams]);
   const [wedding, setWedding] = useState<any>(null);
   const [data, setData] = useState<any>({ guests: [], tasks: [], budget: [], photos: [] });
   const [newPwd, setNewPwd] = useState<string | null>(null);

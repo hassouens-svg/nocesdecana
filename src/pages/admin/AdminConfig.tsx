@@ -32,6 +32,7 @@ export default function AdminConfig() {
       signups_enabled: cfg.signups_enabled, maintenance_mode: cfg.maintenance_mode,
       maintenance_message: cfg.maintenance_message, plan_limits: cfg.plan_limits,
       checklist_template_enabled: !!cfg.checklist_template_enabled,
+      welcome_video_enabled: !!cfg.welcome_video_enabled,
     }).eq("id", cfg.id);
     setSaving(false);
     if (error) toast.error(error.message); else toast.success("Configuration enregistrée");
@@ -64,6 +65,11 @@ export default function AdminConfig() {
           <div className="flex items-center gap-2 mt-4">
             <input type="checkbox" checked={!!cfg.checklist_template_enabled} onChange={(e) => setCfg({ ...cfg, checklist_template_enabled: e.target.checked })} />
             <span className="text-sm">Afficher le bouton « Checklist type » dans le module Tâches des couples</span>
+          </div>
+
+          <div className="flex items-center gap-2 mt-2">
+            <input type="checkbox" checked={!!cfg.welcome_video_enabled} onChange={(e) => setCfg({ ...cfg, welcome_video_enabled: e.target.checked })} />
+            <span className="text-sm">Afficher la vidéo de bienvenue (Aïcha) dans le pop-up d'accueil du site</span>
           </div>
         </Section>
 

@@ -1,17 +1,39 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { X } from "lucide-react";
+import { Volume2, VolumeX, X } from "lucide-react";
 import logo from "@/assets/logo-noces-de-cana.png";
+import avatarPoster from "@/assets/avatar-aicha.jpg";
+import welcomeVideo from "@/assets/accueil-aicha.mp4.asset.json";
 
 export const WelcomePopup = () => {
   const [open, setOpen] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setOpen(true), 400);
     return () => clearTimeout(t);
   }, []);
 
+  useEffect(() => {
+    if (open) videoRef.current?.play().catch(() => {});
+  }, [open]);
+
   if (!open) return null;
+
+  const toggleSound = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.muted) {
+      v.muted = false;
+      v.currentTime = 0;
+      v.play().catch(() => {});
+      setMuted(false);
+    } else {
+      v.muted = true;
+      setMuted(true);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 animate-in fade-in duration-300">
@@ -19,20 +41,42 @@ export const WelcomePopup = () => {
         className="absolute inset-0 bg-soft-black/60 backdrop-blur-sm"
         onClick={() => setOpen(false)}
       />
-      <div className="relative bg-ivory max-w-lg w-full shadow-elegant border border-gold/30 animate-in zoom-in-95 duration-500">
+      <div className="relative bg-ivory max-w-lg w-full shadow-elegant border border-gold/30 animate-in zoom-in-95 duration-500 max-h-[92vh] overflow-y-auto">
         <button
           onClick={() => setOpen(false)}
-          className="absolute top-4 right-4 text-foreground/50 hover:text-foreground transition-colors z-10"
+          className="absolute top-4 right-4 text-foreground/50 hover:text-foreground transition-colors z-10 bg-ivory/80 rounded-full p-1"
           aria-label="Fermer"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <div className="px-6 sm:px-8 pt-8 sm:pt-10 pb-8 text-center">
+        {/* Vidéo de bienvenue — Aïcha, de l'équipe Noces de Cana */}
+        <div className="relative w-full aspect-video bg-soft-black/5">
+          <video
+            ref={videoRef}
+            src={welcomeVideo.url}
+            poster={avatarPoster}
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            className="w-full h-full object-cover"
+          />
+          <button
+            onClick={toggleSound}
+            className="absolute bottom-3 right-3 flex items-center gap-2 px-3 py-2 bg-soft-black/70 hover:bg-soft-black text-ivory text-[11px] tracking-widest uppercase transition-colors"
+            aria-label={muted ? "Activer le son" : "Couper le son"}
+          >
+            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            {muted ? "Activer le son" : "Son activé"}
+          </button>
+        </div>
+
+        <div className="px-6 sm:px-8 pt-6 sm:pt-8 pb-8 text-center">
           <img
             src={logo}
             alt="Noces de Cana"
-            className="w-40 sm:w-48 md:w-56 mx-auto mb-6"
+            className="w-36 sm:w-44 md:w-52 mx-auto mb-5"
           />
 
           <div className="gold-divider !my-4" />

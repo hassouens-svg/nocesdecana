@@ -1131,6 +1131,39 @@ export type Database = {
           },
         ]
       }
+      site_visits: {
+        Row: {
+          created_at: string
+          duration_seconds: number | null
+          id: string
+          path: string
+          referrer: string | null
+          session_id: string
+          updated_at: string
+          user_agent: string | null
+        }
+        Insert: {
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          path: string
+          referrer?: string | null
+          session_id: string
+          updated_at?: string
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          path?: string
+          referrer?: string | null
+          session_id?: string
+          updated_at?: string
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       support_messages: {
         Row: {
           created_at: string
@@ -2053,6 +2086,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_site_stats: { Args: never; Returns: Json }
       checkin_guest: {
         Args: { _guest_id: string; _token: string; _value: boolean }
         Returns: undefined
@@ -2511,6 +2545,10 @@ export type Database = {
           personal_code: string
           table_id: string
         }[]
+      }
+      site_visit_ping: {
+        Args: { _duration: number; _id: string }
+        Returns: undefined
       }
       update_task_progress_by_token: {
         Args: { _progress: number; _task_id: string; _token: string }

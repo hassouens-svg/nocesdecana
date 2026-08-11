@@ -15,25 +15,28 @@ import { useTour } from "@/components/tour/TourContext";
 import { PostLoginInstallPrompt } from "@/components/install/PostLoginInstallPrompt";
 import { PageHint } from "@/components/guides/PageHint";
 import { useAuth } from "@/hooks/useAuth";
+import { isFeatureEnabled } from "@/lib/featureFlags";
 
-const NAV = [
+type NavItem = { to: string; icon: any; label: string; end?: boolean; key?: string };
+
+const NAV: NavItem[] = [
   { to: "/dashboard", icon: Home, label: "Accueil", end: true },
-  { to: "/dashboard/invites", icon: Users, label: "Invités" },
-  { to: "/dashboard/plan-de-table", icon: Grid3x3, label: "Plan de table" },
-  { to: "/dashboard/taches", icon: ListChecks, label: "Tâches" },
-  { to: "/dashboard/derouler", icon: Clock, label: "Déroulé Jour J" },
-  { to: "/dashboard/comptes-rendus", icon: FileText, label: "Documents" },
-  { to: "/dashboard/budget", icon: Wallet, label: "Budget" },
-  { to: "/dashboard/menus", icon: UtensilsCrossed, label: "Menus" },
-  { to: "/dashboard/prestataires", icon: Briefcase, label: "Prestataires" },
-  { to: "/dashboard/ma-page", icon: LayoutDashboard, label: "Ma Page" },
-  { to: "/dashboard/galerie", icon: ImageIcon, label: "Galerie" },
-  { to: "/dashboard/invitation", icon: Sparkles, label: "Personnaliser invitation" },
-  { to: "/dashboard/cadeaux", icon: Gift, label: "Cadeaux & Dons" },
-  { to: "/dashboard/moodboard", icon: Palette, label: "Moodboard" },
-  { to: "/dashboard/journal", icon: BookOpen, label: "Journal" },
-  { to: "/dashboard/livre-dor", icon: BookOpen, label: "Livre d'or" },
-  { to: "/dashboard/guides", icon: GraduationCap, label: "Guides" },
+  { to: "/dashboard/invites", icon: Users, label: "Invités", key: "invites" },
+  { to: "/dashboard/plan-de-table", icon: Grid3x3, label: "Plan de table", key: "plan-de-table" },
+  { to: "/dashboard/taches", icon: ListChecks, label: "Tâches", key: "taches" },
+  { to: "/dashboard/derouler", icon: Clock, label: "Déroulé Jour J", key: "derouler" },
+  { to: "/dashboard/comptes-rendus", icon: FileText, label: "Documents", key: "comptes-rendus" },
+  { to: "/dashboard/budget", icon: Wallet, label: "Budget", key: "budget" },
+  { to: "/dashboard/menus", icon: UtensilsCrossed, label: "Menus", key: "menus" },
+  { to: "/dashboard/prestataires", icon: Briefcase, label: "Prestataires", key: "prestataires" },
+  { to: "/dashboard/ma-page", icon: LayoutDashboard, label: "Ma Page", key: "ma-page" },
+  { to: "/dashboard/galerie", icon: ImageIcon, label: "Galerie", key: "galerie" },
+  { to: "/dashboard/invitation", icon: Sparkles, label: "Personnaliser invitation", key: "invitation" },
+  { to: "/dashboard/cadeaux", icon: Gift, label: "Cadeaux & Dons", key: "cadeaux" },
+  { to: "/dashboard/moodboard", icon: Palette, label: "Moodboard", key: "moodboard" },
+  { to: "/dashboard/journal", icon: BookOpen, label: "Journal", key: "journal" },
+  { to: "/dashboard/livre-dor", icon: BookOpen, label: "Livre d'or", key: "livre-dor" },
+  { to: "/dashboard/guides", icon: GraduationCap, label: "Guides", key: "guides" },
   { to: "/dashboard/parametres", icon: Settings, label: "Paramètres" },
 ];
 
@@ -71,12 +74,14 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
   }
 
   const dateLabel = wedding.wedding_date ? format(parseISO(wedding.wedding_date), "d MMMM yyyy", { locale: fr }) : "Date à définir";
+  // Modules masqués par l'admin : on ne les affiche pas dans la navigation
+  const visibleNav = NAV.filter((item) => !item.key || isFeatureEnabled(wedding, item.key));
 
   const SidebarContent = (
     <>
       <Link to="/" className="px-6 py-6 italiana text-2xl tracking-wider block">Noces de Cana</Link>
       <nav className="flex-1 px-3 overflow-y-auto">
-        {NAV.map((item) => (
+        {visibleNav.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

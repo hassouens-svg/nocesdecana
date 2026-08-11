@@ -7,6 +7,7 @@ import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
 import { useAdmin } from "@/hooks/useAdmin";
+import { FEATURE_FLAGS, isFeatureEnabled } from "@/lib/featureFlags";
 
 const TABS = ["Résumé","Invités","Budget","Tâches","Photos","Paramètres"] as const;
 
@@ -52,6 +53,21 @@ export default function AdminWeddingDetail() {
   async function toggleSuspend() {
     await supabase.from("weddings").update({ is_suspended: !wedding.is_suspended }).eq("id", id);
     load();
+  }
+
+  async function toggleFeature(key: string, enabled: boolean) {
+    const next = { ...(wedding.features_enabled || {}), [key]: enabled };
+    const { error } = await supabase.from("weddings").update({ features_enabled: next }).eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    setWedding({ ...wedding, features_enabled: next });
+    toast.success(enabled ? "Module activé pour ce mariage" : "Module masqué pour ce mariage");
+  }
+
+  async function toggleTraditional(enabled: boolean) {
+    const { error } = await supabase.from("weddings").update({ traditional_enabled: enabled }).eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    setWedding({ ...wedding, traditional_enabled: enabled });
+    toast.success(enabled ? "Option traditionnelle activée" : "Option traditionnelle masquée");
   }
 
   async function deleteAll() {
@@ -131,6 +147,36 @@ export default function AdminWeddingDetail() {
             <select value={wedding.plan} onChange={(e) => changePlan(e.target.value)} className="border border-slate-300 rounded px-3 py-2 text-sm">
               <option value="free">Free</option><option value="essentiel">Essentiel</option><option value="premium">Premium</option>
             </select>
+          </div>
+          <div className="bg-white border border-slate-200 rounded p-5">
+            <div className="text-sm font-semibold mb-1">Fonctionnalités visibles</div>
+            <p className="text-xs text-slate-500 mb-4">Cochez les modules visibles dans le tableau de bord du couple. Décoché = masqué du menu et inaccessible par URL.</p>
+            <div className="grid sm:grid-cols-2 gap-x-4 gap-y-2">
+              {FEATURE_FLAGS.map((f) => (
+                <label key={f.key} className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={isFeatureEnabled(wedding, f.key)}
+                    onChange={(e) => toggleFeature(f.key, e.target.checked)}
+                    className="w-4 h-4 accent-slate-900"
+                  />
+                  {f.label}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="bg-white border border-slate-200 rounded p-5">
+            <div className="text-sm font-semibold mb-1">Mariage traditionnel africain</div>
+            <p className="text-xs text-slate-500 mb-3">Affiche l'option « Traditionnel africain » (rideau en pagne, Dot, Familles, Programme…) dans la page « Ma Page » du couple.</p>
+            <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={!!wedding.traditional_enabled}
+                onChange={(e) => toggleTraditional(e.target.checked)}
+                className="w-4 h-4 accent-slate-900"
+              />
+              Option traditionnelle visible pour ce mariage
+            </label>
           </div>
           <div className="bg-white border border-slate-200 rounded p-5">
             <div className="text-sm font-semibold mb-2">Réinitialiser le mot de passe</div>

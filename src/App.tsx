@@ -53,6 +53,7 @@ import AdminVendors from "./pages/admin/AdminVendors";
 import AdminMessages from "./pages/admin/AdminMessages";
 import { HelpChat } from "./components/guides/HelpChat";
 import { ContactSupport } from "./components/guides/ContactSupport";
+import { FeatureGate } from "./components/dashboard/FeatureGate";
 
 const queryClient = new QueryClient();
 
@@ -70,24 +71,24 @@ const App = () => (
           <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/dashboard" element={<DashboardHome />} />
-          <Route path="/dashboard/invites" element={<Guests />} />
-          <Route path="/dashboard/plan-de-table" element={<SeatingPlan />} />
-          <Route path="/dashboard/taches" element={<Tasks />} />
-          <Route path="/dashboard/derouler" element={<Timelines />} />
-          <Route path="/dashboard/comptes-rendus" element={<MeetingMinutes />} />
-          <Route path="/dashboard/budget" element={<Budget />} />
-          <Route path="/dashboard/menus" element={<Menus />} />
-          <Route path="/dashboard/prestataires" element={<Vendors />} />
-          <Route path="/dashboard/ma-page" element={<MyPage />} />
-          <Route path="/dashboard/galerie" element={<Gallery />} />
-          <Route path="/dashboard/enveloppe" element={<Envelope />} />
-          <Route path="/dashboard/invitation" element={<InvitationSetup />} />
-          <Route path="/dashboard/invitation/setup" element={<InvitationSetup />} />
-          <Route path="/dashboard/cadeaux" element={<Gifts />} />
-          <Route path="/dashboard/moodboard" element={<Moodboard />} />
-          <Route path="/dashboard/journal" element={<Journal />} />
-          <Route path="/dashboard/livre-dor" element={<Guestbook />} />
-          <Route path="/dashboard/guides" element={<Guides />} />
+          <Route path="/dashboard/invites" element={<FeatureGate feature="invites"><Guests /></FeatureGate>} />
+          <Route path="/dashboard/plan-de-table" element={<FeatureGate feature="plan-de-table"><SeatingPlan /></FeatureGate>} />
+          <Route path="/dashboard/taches" element={<FeatureGate feature="taches"><Tasks /></FeatureGate>} />
+          <Route path="/dashboard/derouler" element={<FeatureGate feature="derouler"><Timelines /></FeatureGate>} />
+          <Route path="/dashboard/comptes-rendus" element={<FeatureGate feature="comptes-rendus"><MeetingMinutes /></FeatureGate>} />
+          <Route path="/dashboard/budget" element={<FeatureGate feature="budget"><Budget /></FeatureGate>} />
+          <Route path="/dashboard/menus" element={<FeatureGate feature="menus"><Menus /></FeatureGate>} />
+          <Route path="/dashboard/prestataires" element={<FeatureGate feature="prestataires"><Vendors /></FeatureGate>} />
+          <Route path="/dashboard/ma-page" element={<FeatureGate feature="ma-page"><MyPage /></FeatureGate>} />
+          <Route path="/dashboard/galerie" element={<FeatureGate feature="galerie"><Gallery /></FeatureGate>} />
+          <Route path="/dashboard/enveloppe" element={<FeatureGate feature="invitation"><Envelope /></FeatureGate>} />
+          <Route path="/dashboard/invitation" element={<FeatureGate feature="invitation"><InvitationSetup /></FeatureGate>} />
+          <Route path="/dashboard/invitation/setup" element={<FeatureGate feature="invitation"><InvitationSetup /></FeatureGate>} />
+          <Route path="/dashboard/cadeaux" element={<FeatureGate feature="cadeaux"><Gifts /></FeatureGate>} />
+          <Route path="/dashboard/moodboard" element={<FeatureGate feature="moodboard"><Moodboard /></FeatureGate>} />
+          <Route path="/dashboard/journal" element={<FeatureGate feature="journal"><Journal /></FeatureGate>} />
+          <Route path="/dashboard/livre-dor" element={<FeatureGate feature="livre-dor"><Guestbook /></FeatureGate>} />
+          <Route path="/dashboard/guides" element={<FeatureGate feature="guides"><Guides /></FeatureGate>} />
           <Route path="/dashboard/parametres" element={<Settings />} />
           <Route path="/admin/connexion" element={<AdminLogin />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />

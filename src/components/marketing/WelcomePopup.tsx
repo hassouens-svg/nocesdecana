@@ -81,6 +81,7 @@ export const WelcomePopup = () => {
             {muted ? "Activer le son" : "Son activé"}
           </button>
         </div>
+        )}
 
         <div className="px-6 sm:px-8 pt-6 sm:pt-8 pb-8 text-center">
           <img

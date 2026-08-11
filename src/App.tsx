@@ -95,6 +95,7 @@ const App = () => (
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/mariages" element={<AdminWeddings />} />
           <Route path="/admin/mariages/:id" element={<AdminWeddingDetail />} />
+          <Route path="/admin/fonctionnalites" element={<AdminFeatures />} />
           <Route path="/admin/comptes" element={<AdminAccounts />} />
           <Route path="/admin/config" element={<AdminConfig />} />
           <Route path="/admin/prestataires" element={<AdminVendors />} />

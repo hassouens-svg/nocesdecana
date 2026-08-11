@@ -2,7 +2,7 @@ import { ReactNode, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdmin } from "@/hooks/useAdmin";
-import { LayoutDashboard, Heart, UserCog, Settings, LogOut, Loader2, ShieldCheck, Menu, X, Briefcase, Inbox, Mail, SlidersHorizontal, BarChart3 } from "lucide-react";
+import { LayoutDashboard, Heart, UserCog, Settings, LogOut, Loader2, ShieldCheck, Menu, X, Briefcase, Inbox, Mail, SlidersHorizontal, BarChart3, CalendarClock } from "lucide-react";
 
 const NAV = [
   { to: "/admin/dashboard", icon: LayoutDashboard, label: "Vue globale", end: true },
@@ -13,6 +13,7 @@ const NAV = [
   { to: "/admin/prestataires", icon: Briefcase, label: "Prestataires" },
   { to: "/admin/candidatures-prestataires", icon: Inbox, label: "Candidatures presta." },
   { to: "/admin/messages", icon: Mail, label: "Messages" },
+  { to: "/admin/demandes", icon: CalendarClock, label: "Demandes d'échange" },
   { to: "/admin/config", icon: Settings, label: "Configuration" },
 ];
 

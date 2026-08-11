@@ -21,6 +21,7 @@ import SouvenirsIndex from "./pages/SouvenirsIndex";
 import SouvenirsFeed from "./pages/SouvenirsFeed";
 import VendorSignup from "./pages/VendorSignup";
 import VendorsDirectory from "./pages/VendorsDirectory";
+import TeamPage from "./pages/TeamPage";
 import AdminVendorSubmissions from "./pages/admin/AdminVendorSubmissions";
 import TeamMemberPage from "./pages/TeamMemberPage";
 import TeamPublicPage from "./pages/TeamPublicPage";
@@ -56,6 +57,7 @@ import AdminVendors from "./pages/admin/AdminVendors";
 import AdminMessages from "./pages/admin/AdminMessages";
 import AdminFeatures from "./pages/admin/AdminFeatures";
 import AdminStats from "./pages/admin/AdminStats";
+import AdminCallRequests from "./pages/admin/AdminCallRequests";
 import { HelpChat } from "./components/guides/HelpChat";
 import { ContactSupport } from "./components/guides/ContactSupport";
 import { FeatureGate } from "./components/dashboard/FeatureGate";
@@ -115,8 +117,10 @@ const App = () => (
           <Route path="/admin/prestataires" element={<AdminVendors />} />
           <Route path="/admin/candidatures-prestataires" element={<AdminVendorSubmissions />} />
           <Route path="/admin/messages" element={<AdminMessages />} />
+          <Route path="/admin/demandes" element={<AdminCallRequests />} />
           <Route path="/prestataires" element={<VendorsDirectory />} />
           <Route path="/prestataires/inscription" element={<VendorSignup />} />
+          <Route path="/equipe" element={<TeamPage />} />
           <Route path="/souvenirs" element={<SouvenirsIndex />} />
           <Route path="/souvenirs/:slug" element={<SouvenirsFeed />} />
           <Route path="/invite/:token" element={<InvitePage />} />

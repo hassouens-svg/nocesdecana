@@ -329,6 +329,25 @@ const Landing = () => {
         </div>
       </section>
 
+      {/* ACCOMPAGNEMENT — lien vers l'équipe */}
+      <section className="py-16 md:py-20 bg-ivory">
+        <div className="container-editorial">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-8 border border-gold/30 rounded-[2rem] px-8 md:px-14 py-10 md:py-12 bg-white/60">
+            <div className="max-w-xl text-center md:text-left">
+              <div className="eyebrow mb-3">✦ Accompagnement humain</div>
+              <h2 className="display text-2xl md:text-4xl text-soft-black mb-3">Envie d'être accompagné par des pros ?</h2>
+              <p className="text-foreground/70 leading-relaxed text-sm md:text-base">
+                Notre équipe d'organisation de mariage, forte de nombreuses années d'expérience,
+                vous propose un échange gratuit et sans engagement pour parler de votre projet.
+              </p>
+            </div>
+            <Link to="/equipe" className="shrink-0 inline-flex items-center gap-2 px-8 py-4 rounded-full bg-gradient-gold text-soft-black text-sm font-semibold tracking-wide hover:shadow-gold transition-all">
+              Réserver un échange gratuit <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* CTA — bandeau doré avec photo */}
       <section className="py-20 md:py-28 bg-ivory">
         <div className="container-editorial">

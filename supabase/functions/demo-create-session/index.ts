@@ -1,10 +1,19 @@
 // Creates a temporary demo account (valid 5 minutes) fully populated with sample data.
+// The visitor provides first name, last name and email: the demo is personalized
+// with their name and a recap email is sent to them.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "https://esm.sh/zod@3.23.8";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+const BodySchema = z.object({
+  first_name: z.string().trim().min(1).max(80),
+  last_name: z.string().trim().min(1).max(80),
+  email: z.string().trim().email().max(255),
+});
 
 const FIRSTS = ["Sophie","Marc","Émilie","Antoine","Léa","Hugo","Camille","Nicolas","Marie","Thomas","Julie","Pierre","Inès","Maxime","Chloé","Lucas","Sarah","Adrien","Manon","Romain","Clara","Paul","Alice","Victor","Élise","Mathieu","Jeanne","Louis","Anaïs","Étienne","Charlotte","Gabriel","Margot","Raphaël","Olivia","Arthur","Pauline","Vincent","Léna","Florent"];
 const LASTS = ["Martin","Bernard","Dubois","Thomas","Robert","Petit","Richard","Durand","Moreau","Laurent","Simon","Michel","Lefèvre","Leroy","Roux","David","Bertrand","Morel","Fournier","Girard","Bonnet","Dupont","Lambert","Fontaine","Rousseau","Vincent","Müller","Lemoine","Faure","Mercier"];
@@ -15,6 +24,14 @@ const RSVPS = ["confirmed","confirmed","confirmed","confirmed","declined","no_re
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   try {
+    const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return new Response(JSON.stringify({ error: "Prénom, nom et email valides sont requis." }), {
+        status: 400, headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
+    const visitor = parsed.data;
+
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     const ts = Date.now();
@@ -32,12 +49,12 @@ Deno.serve(async (req) => {
 
     const { data: wedding, error: wErr } = await sb.from("weddings").insert({
       user_id: uid, email, slug,
-      partner1_name: "Claire", partner2_name: "Julien",
+      partner1_name: visitor.first_name, partner2_name: visitor.last_name,
       wedding_date: wDate.toISOString().slice(0, 10),
       plan: "premium",
       ceremony_location: "Église Saint-Pierre", ceremony_address: "Place de l'Église, Aix-en-Provence", ceremony_time: "15:00",
       reception_location: "Domaine de la Roseraie", reception_address: "Route des Vignes, Aix-en-Provence", reception_time: "19:00",
-      welcome_message: "Bienvenue dans notre démo — explorez toutes les fonctionnalités pendant 5 minutes.",
+      welcome_message: `Bienvenue ${visitor.first_name} — explorez toutes les fonctionnalités pendant 5 minutes.`,
       story_text: "Notre histoire a commencé par un café un matin de printemps...",
       template_id: "ivoire-sauge",
       couple_photo_url: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80",
@@ -183,6 +200,29 @@ Deno.serve(async (req) => {
         { timeline_id: tl2.id, position: 4, start_time: "19:00", end_time: "19:30", description: "Réception & vin d'honneur", in_charge: "Traiteur", location: "Domaine", color: "#0E7490" },
         { timeline_id: tl2.id, position: 5, start_time: "02:00", end_time: "02:30", description: "Retour de fin de soirée", in_charge: "Navette", location: "27 rue Le Nôtre", comment: "Prévoir 2 véhicules" },
       ]);
+    }
+
+    // Email de suivi envoyé au visiteur (récap démo + incitation à créer un compte)
+    try {
+      const url = Deno.env.get("SUPABASE_URL")!;
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+      const mailRes = await fetch(`${url}/functions/v1/send-transactional-email`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: anonKey,
+          Authorization: `Bearer ${anonKey}`,
+        },
+        body: JSON.stringify({
+          templateName: "demo-started",
+          recipientEmail: visitor.email,
+          idempotencyKey: `demo-started-${wid}`,
+          templateData: { firstName: visitor.first_name },
+        }),
+      });
+      if (!mailRes.ok) console.error("demo-started email failed", mailRes.status, await mailRes.text());
+    } catch (mailErr) {
+      console.error("demo-started email error", mailErr);
     }
 
     return new Response(JSON.stringify({ success: true, email, password, slug, wedding_id: wid, expires_at: expires.toISOString() }), {

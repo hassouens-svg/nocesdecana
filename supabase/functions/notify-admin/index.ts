@@ -23,6 +23,19 @@ const BodySchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("new_demo"),
+    first_name: z.string().trim().max(80).optional().default(""),
+    last_name: z.string().trim().max(80).optional().default(""),
+    email: z.string().trim().email().max(255).optional().or(z.literal("")).default(""),
+  }),
+  z.object({
+    kind: z.literal("call_request"),
+    first_name: z.string().trim().min(1).max(80),
+    last_name: z.string().trim().min(1).max(80),
+    email: z.string().trim().email().max(255),
+    phone: z.string().trim().max(50).optional().default(""),
+    preferred_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    preferred_slot: z.string().trim().min(1).max(20),
+    message: z.string().trim().max(2000).optional().default(""),
   }),
 ]);
 
@@ -94,9 +107,43 @@ Deno.serve(async (req) => {
         slug: body.slug,
       };
       idempotencyKey = `signup-${body.slug}`;
+    } else if (body.kind === "call_request") {
+      const { data: row, error } = await sb
+        .from("call_requests")
+        .insert({
+          first_name: body.first_name,
+          last_name: body.last_name,
+          email: body.email,
+          phone: body.phone || null,
+          preferred_date: body.preferred_date,
+          preferred_slot: body.preferred_slot,
+          message: body.message || null,
+        })
+        .select("id")
+        .single();
+      if (error) {
+        console.error("call_requests insert failed", error);
+        return json({ error: "Impossible d'enregistrer la demande." }, 500);
+      }
+      templateName = "admin-call-request";
+      templateData = {
+        firstName: body.first_name,
+        lastName: body.last_name,
+        email: body.email,
+        phone: body.phone,
+        preferredDate: body.preferred_date,
+        preferredSlot: body.preferred_slot,
+        message: body.message,
+      };
+      idempotencyKey = `call-request-${row.id}`;
     } else {
       templateName = "admin-new-signup";
-      templateData = { kind: "demo" };
+      templateData = {
+        kind: "demo",
+        firstName: body.first_name,
+        lastName: body.last_name,
+        email: body.email,
+      };
       idempotencyKey = `demo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     }
 

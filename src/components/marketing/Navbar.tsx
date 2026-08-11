@@ -17,6 +17,7 @@ export const Navbar = () => {
           <a href="#templates" className="text-foreground/80 hover:text-gold-dark transition-colors">Templates</a>
           <Link to="/prestataires" className="text-foreground/80 hover:text-gold-dark transition-colors">Prestataires</Link>
           <Link to="/souvenirs" className="text-foreground/80 hover:text-gold-dark transition-colors">Souvenirs</Link>
+          <Link to="/equipe" className="text-foreground/80 hover:text-gold-dark transition-colors">L'équipe</Link>
           <a href="#testimonials" className="text-foreground/80 hover:text-gold-dark transition-colors">Témoignages</a>
           <button onClick={openContact} className="text-foreground/80 hover:text-gold-dark transition-colors">Contact</button>
         </nav>
@@ -37,6 +38,7 @@ export const Navbar = () => {
             <a href="#templates" onClick={() => setOpen(false)}>Templates</a>
             <Link to="/prestataires" onClick={() => setOpen(false)}>Prestataires</Link>
             <Link to="/souvenirs" onClick={() => setOpen(false)}>Souvenirs</Link>
+            <Link to="/equipe" onClick={() => setOpen(false)}>L'équipe</Link>
             <a href="#testimonials" onClick={() => setOpen(false)}>Témoignages</a>
             <button onClick={() => { setOpen(false); openContact(); }} className="text-left">Contact</button>
             <Link to="/connexion">Se connecter</Link>

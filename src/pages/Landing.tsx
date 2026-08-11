@@ -198,15 +198,15 @@ const Landing = () => {
               Découvrir l'app <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
-          <div className="relative flex items-end justify-center gap-3 sm:gap-5">
+          <div className="relative flex items-end justify-center gap-2 sm:gap-5">
             <div className="animate-float-soft" style={{ animationDelay: "0.6s" }}>
-              <PhoneMockup screen="tasks" className="w-36 sm:w-44 md:w-48 -rotate-3" />
+              <PhoneMockup screen="tasks" className="w-24 sm:w-44 md:w-48 -rotate-3" />
             </div>
             <div className="animate-float-soft z-10 -mb-6">
-              <PhoneMockup screen="budget" className="w-40 sm:w-48 md:w-56" />
+              <PhoneMockup screen="budget" className="w-28 sm:w-48 md:w-56" />
             </div>
             <div className="animate-float-soft" style={{ animationDelay: "1.4s" }}>
-              <PhoneMockup screen="seating" className="w-36 sm:w-44 md:w-48 rotate-3" />
+              <PhoneMockup screen="seating" className="w-24 sm:w-44 md:w-48 rotate-3" />
             </div>
           </div>
         </div>

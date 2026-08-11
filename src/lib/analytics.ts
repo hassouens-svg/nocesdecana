@@ -66,18 +66,18 @@ export async function trackPageView(path: string) {
   currentVisitId = null;
   sent = false;
   startedAt = Date.now();
+  // ID généré côté client : la politique de lecture est réservée aux admins,
+  // un RETURNING côté visiteur serait bloqué par la sécurité (RLS).
+  const id = crypto.randomUUID();
   try {
-    const { data } = await supabase
-      .from("site_visits")
-      .insert({
-        session_id: sessionId(),
-        path,
-        referrer: document.referrer || null,
-        user_agent: navigator.userAgent,
-      })
-      .select("id")
-      .single();
-    currentVisitId = data?.id ?? null;
+    const { error } = await supabase.from("site_visits").insert({
+      id,
+      session_id: sessionId(),
+      path,
+      referrer: document.referrer || null,
+      user_agent: navigator.userAgent,
+    });
+    currentVisitId = error ? null : id;
   } catch {
     currentVisitId = null;
   }

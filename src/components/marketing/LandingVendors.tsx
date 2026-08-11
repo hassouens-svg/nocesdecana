@@ -56,6 +56,7 @@ export const LandingVendors = () => {
                     <img
                       src={cover}
                       alt={v.company_name || v.name}
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       loading="lazy"
                     />

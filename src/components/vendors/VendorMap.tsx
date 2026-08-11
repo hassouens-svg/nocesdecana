@@ -115,7 +115,7 @@ export const VendorMap = ({ vendors, userPos, onSelect, className }: VendorMapPr
       const marker = L.marker([v.latitude, v.longitude], { icon });
       marker.bindPopup(
         `<div class="vm-pop">` +
-          (photo ? `<img src="${escapeHtml(photo)}" alt="" class="vm-pop-img"/>` : "") +
+          (photo ? `<img src="${escapeHtml(photo)}" alt="" class="vm-pop-img" onerror="this.remove()"/>` : "") +
           `<div class="vm-pop-body"><div class="vm-pop-name">${label}</div>` +
           `<div class="vm-pop-meta">${escapeHtml([v.category, v.city].filter(Boolean).join(" · "))}</div>` +
           stars +

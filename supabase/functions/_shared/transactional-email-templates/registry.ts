@@ -16,6 +16,8 @@ import { template as orgChart } from './org-chart.tsx'
 import { template as meetingMinutes } from './meeting-minutes.tsx'
 import { template as adminSupportMessage } from './admin-support-message.tsx'
 import { template as adminNewSignup } from './admin-new-signup.tsx'
+import { template as adminCallRequest } from './admin-call-request.tsx'
+import { template as demoStarted } from './demo-started.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'rsvp-confirmation': rsvpConfirmation,

@@ -10,6 +10,8 @@ interface Props {
   partner2?: string
   email?: string
   slug?: string
+  firstName?: string
+  lastName?: string
 }
 
 const gold = '#C9A961'
@@ -22,6 +24,8 @@ export const AdminNewSignupEmail = ({
   partner2 = '',
   email = '',
   slug = '',
+  firstName = '',
+  lastName = '',
 }: Props) => {
   const isDemo = kind === 'demo'
   const couple = [partner1, partner2].filter(Boolean).join(' & ')
@@ -41,9 +45,19 @@ export const AdminNewSignupEmail = ({
           </Section>
 
           {isDemo ? (
-            <Text style={{ fontSize: '15px', color: '#444', lineHeight: '1.6' }}>
-              Un visiteur vient de lancer une <strong>session démo</strong> (compte temporaire de 5 minutes) depuis le site.
-            </Text>
+            <>
+              <Text style={{ fontSize: '15px', color: '#444', lineHeight: '1.6' }}>
+                Un visiteur vient de lancer une <strong>session démo</strong> (compte temporaire de 5 minutes) depuis le site.
+              </Text>
+              {(firstName || email) && (
+                <div style={{ backgroundColor: '#ffffff', border: `1px solid ${gold}55`, padding: '20px', margin: '20px 0' }}>
+                  <Text style={{ fontSize: '16px', color: soft, margin: '0 0 8px', fontWeight: 600 }}>
+                    {[firstName, lastName].filter(Boolean).join(' ') || 'Visiteur'}
+                  </Text>
+                  {email && <Text style={{ fontSize: '14px', color: soft, margin: '4px 0' }}><strong>Email :</strong> {email}</Text>}
+                </div>
+              )}
+            </>
           ) : (
             <>
               <Text style={{ fontSize: '15px', color: '#444', lineHeight: '1.6' }}>

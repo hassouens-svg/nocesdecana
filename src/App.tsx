@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { trackPageView } from "@/lib/analytics";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -52,11 +54,20 @@ import AdminConfig from "./pages/admin/AdminConfig";
 import AdminVendors from "./pages/admin/AdminVendors";
 import AdminMessages from "./pages/admin/AdminMessages";
 import AdminFeatures from "./pages/admin/AdminFeatures";
+import AdminStats from "./pages/admin/AdminStats";
 import { HelpChat } from "./components/guides/HelpChat";
 import { ContactSupport } from "./components/guides/ContactSupport";
 import { FeatureGate } from "./components/dashboard/FeatureGate";
 
 const queryClient = new QueryClient();
+
+function AnalyticsTracker() {
+  const location = useLocation();
+  useEffect(() => {
+    trackPageView(location.pathname);
+  }, [location.pathname]);
+  return null;
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -65,6 +76,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <TourProvider>
+        <AnalyticsTracker />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/inscription" element={<Inscription />} />
@@ -93,6 +105,7 @@ const App = () => (
           <Route path="/dashboard/parametres" element={<Settings />} />
           <Route path="/admin/connexion" element={<AdminLogin />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/statistiques" element={<AdminStats />} />
           <Route path="/admin/mariages" element={<AdminWeddings />} />
           <Route path="/admin/mariages/:id" element={<AdminWeddingDetail />} />
           <Route path="/admin/fonctionnalites" element={<AdminFeatures />} />

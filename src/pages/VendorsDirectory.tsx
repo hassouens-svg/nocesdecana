@@ -388,11 +388,13 @@ export default function VendorsDirectory() {
             </div>
 
             {/* Carte desktop (sticky) */}
-            <div className="hidden lg:block sticky top-40">
-              <div className="rounded-2xl overflow-hidden border border-border shadow-soft h-[calc(100vh-11rem)] min-h-[480px]">
-                <VendorMap vendors={sorted} userPos={userPos} onSelect={setSelected} className="h-full" />
+            {isDesktop && (
+              <div className="sticky top-40">
+                <div className="rounded-2xl overflow-hidden border border-border shadow-soft h-[calc(100vh-11rem)] min-h-[480px]">
+                  <VendorMap vendors={sorted} userPos={userPos} onSelect={setSelected} className="h-full" />
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>
@@ -414,8 +416,8 @@ export default function VendorsDirectory() {
       </button>
 
       {/* Carte mobile plein écran */}
-      {mobileMap && (
-        <div className="lg:hidden fixed inset-0 z-40 bg-ivory pt-20">
+      {mobileMap && !isDesktop && (
+        <div className="fixed inset-0 z-40 bg-ivory pt-20">
           <VendorMap vendors={sorted} userPos={userPos} onSelect={(v) => { setSelected(v); }} className="h-full" />
         </div>
       )}

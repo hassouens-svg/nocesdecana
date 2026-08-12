@@ -1,4 +1,4 @@
-/* Carte prestataires — marqueurs photo style Airbnb, aux couleurs du thème */
+/* Carte prestataires — marqueurs "pastille" lisibles (photo + nom), aux couleurs du thème */
 
 .vendor-map-root {
   position: relative;
@@ -13,58 +13,91 @@
   font: inherit;
 }
 
-/* Marqueur photo circulaire */
 .vm-divicon {
   background: transparent;
   border: none;
+  width: 0 !important;
+  height: 0 !important;
 }
 
-.vm-marker {
-  width: 54px;
-  height: 54px;
+/* Pastille horizontale : miniature + nom lisible */
+.vm-pill {
+  position: absolute;
+  left: 0;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px 4px 4px;
+  background: hsl(0 0% 100% / 0.97);
+  border: 1px solid hsl(38 30% 82%);
   border-radius: 9999px;
-  border: 3px solid #fff;
-  box-shadow: 0 4px 14px hsl(30 12% 12% / 0.28);
-  background: hsl(38 28% 92%);
+  box-shadow: 0 6px 18px hsl(30 12% 12% / 0.22);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+
+.vm-pill:hover {
+  transform: translateX(-50%) scale(1.06);
+  box-shadow: 0 10px 26px hsl(30 12% 12% / 0.3);
+}
+
+.vm-thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  overflow: visible;
+  background: hsl(38 28% 90%);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.15s ease;
 }
 
-.vm-marker:hover {
-  transform: scale(1.12);
-}
-
-.vm-marker img {
-  width: 100%;
-  height: 100%;
+.vm-thumb img {
+  width: 34px;
+  height: 34px;
   object-fit: cover;
   border-radius: 9999px;
 }
 
-.vm-marker span {
+.vm-thumb b {
   font-family: "Playfair Display", serif;
-  font-size: 22px;
+  font-weight: 600;
+  font-size: 15px;
   color: hsl(35 38% 42%);
 }
 
-/* Prestataire noté : anneau or + pastille étoile */
-.vm-marker.vm-starred {
-  border-color: hsl(38 45% 58%);
+.vm-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: hsl(30 12% 12%);
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.15;
 }
 
-.vm-marker i {
+/* Prestataire noté : liseré or + pastille étoile */
+.vm-pill.vm-starred {
+  border-color: hsl(38 45% 58%);
+  box-shadow: 0 6px 18px hsl(35 38% 42% / 0.3);
+}
+
+.vm-thumb i {
   position: absolute;
-  top: -7px;
-  right: -7px;
-  width: 20px;
-  height: 20px;
+  top: -6px;
+  right: -6px;
+  width: 17px;
+  height: 17px;
   background: linear-gradient(135deg, hsl(38 50% 70%), hsl(35 38% 48%));
   color: #fff;
   border-radius: 9999px;
   font-style: normal;
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1;
   display: flex;
   align-items: center;
@@ -72,23 +105,18 @@
   box-shadow: 0 2px 6px hsl(30 12% 12% / 0.25);
 }
 
-/* Étiquette nom sous le marqueur */
-.vm-label {
-  margin-top: 5px;
-  margin-left: 27px;
+/* Petite pointe qui ancre la pastille au point exact */
+.vm-tip {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
   transform: translateX(-50%);
-  background: hsl(0 0% 100% / 0.94);
-  padding: 2px 9px;
+  width: 9px;
+  height: 9px;
   border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  max-width: 130px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: 0 2px 8px hsl(30 12% 12% / 0.16);
-  color: hsl(30 12% 12%);
-  text-align: center;
+  background: hsl(35 38% 42%);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px hsl(30 12% 12% / 0.3);
 }
 
 /* Popup mini-fiche */
@@ -148,6 +176,19 @@
   font-size: 12px;
   padding: 8px 0;
   border-radius: 9999px;
+}
+
+/* Sur petits écrans, on raccourcit le nom pour éviter les chevauchements */
+@media (max-width: 640px) {
+  .vm-name {
+    max-width: 104px;
+    font-size: 12px;
+  }
+  .vm-thumb,
+  .vm-thumb img {
+    width: 30px;
+    height: 30px;
+  }
 }
 
 /* Position de l'utilisateur */

@@ -115,7 +115,11 @@ export const VendorMap = ({ vendors, userPos, onSelect, className }: VendorMapPr
           ? `<div class="vm-pop-stars">${"★".repeat(Math.min(5, v.satisfaction))}${"☆".repeat(Math.max(0, 5 - v.satisfaction))}</div>`
           : "";
 
-      const marker = L.marker([v.latitude, v.longitude], { icon });
+      const marker = L.marker([v.latitude, v.longitude], {
+        icon,
+        riseOnHover: true,
+        zIndexOffset: Math.round((90 - v.latitude) * 20) + (starred ? 500 : 0),
+      });
       marker.bindPopup(
         `<div class="vm-pop">` +
           (photo ? `<img src="${escapeHtml(photo)}" alt="" class="vm-pop-img" onerror="this.remove()"/>` : "") +

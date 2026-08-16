@@ -148,11 +148,14 @@ function PlanCard({
   const participants = plan.participants?.length ? plan.participants : ["Commun"];
   const now = startOfMonth(new Date());
 
-  const paidTotal = contributions.filter(c => c.paid).reduce((s, c) => s + Number(c.amount || 0), 0);
+  const paidCount = contributions.filter(c => c.paid).length;
+  const paidTotal = paidCount * Number(plan.monthly_amount || 0);
+  const target = Number(plan.monthly_amount || 0) * plan.duration_months * participants.length;
   const scheduledPast = participants.length * months.filter(m => !isBefore(now, m)).length;
   const paidPast = contributions.filter(c => c.paid && !isBefore(now, parseISO(c.period_month))).length;
   const late = Math.max(0, scheduledPast - paidPast);
-  const progress = plan.target_amount > 0 ? Math.min(100, (paidTotal / plan.target_amount) * 100) : 0;
+  const progress = target > 0 ? Math.min(100, (paidTotal / target) * 100) : 0;
+
 
   return (
     <div className="bg-card border border-border p-5">

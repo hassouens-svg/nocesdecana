@@ -324,7 +324,11 @@ function PlanModal({ plan, wedding, onClose, onSaved }: any) {
           <div className="bg-secondary p-3 text-center">
             <div className="text-[10px] uppercase tracking-widest text-foreground/60">Total à la fin</div>
             <div className="display text-2xl text-gold-dark">{target.toLocaleString("fr-FR")} €</div>
+            <div className="text-[10px] text-foreground/60 mt-1">
+              {Number(f.monthly_amount).toLocaleString("fr-FR")} € × {Number(f.duration_months)} mois × {Math.max(1, participants.length)} personne{participants.length > 1 ? "s" : ""}
+            </div>
           </div>
+
           <textarea value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} placeholder="Notes" rows={2} className="w-full bg-card border border-border py-2 px-3" />
           <button onClick={save} className="w-full py-3 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
         </div>

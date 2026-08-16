@@ -48,19 +48,27 @@ export function SavingsPlans({ wedding, onSavedChanged }: { wedding: any; onSave
   };
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [wedding?.id]);
 
+  // Montant épargné recalculé depuis le plan courant (le montant mensuel peut
+  // avoir été modifié après la saisie des versements).
   const totalSaved = useMemo(
-    () => contribs.filter(c => c.paid).reduce((s, c) => s + Number(c.amount || 0), 0),
-    [contribs]
+    () => plans.reduce((sum, p) => {
+      const paidCount = contribs.filter(c => c.plan_id === p.id && c.paid).length;
+      return sum + paidCount * Number(p.monthly_amount || 0);
+    }, 0),
+    [contribs, plans]
   );
   useEffect(() => { onSavedChanged?.(totalSaved); /* eslint-disable-next-line */ }, [totalSaved]);
+
 
   const toggle = async (plan: Plan, participant: string, periodMonth: string, existing?: Contribution) => {
     if (existing) {
       const nextPaid = !existing.paid;
       await (supabase as any).from("savings_contributions").update({
         paid: nextPaid,
+        amount: plan.monthly_amount,
         paid_at: nextPaid ? new Date().toISOString() : null,
       }).eq("id", existing.id);
+
     } else {
       await (supabase as any).from("savings_contributions").insert({
         plan_id: plan.id,
@@ -142,11 +150,14 @@ function PlanCard({
   const participants = plan.participants?.length ? plan.participants : ["Commun"];
   const now = startOfMonth(new Date());
 
-  const paidTotal = contributions.filter(c => c.paid).reduce((s, c) => s + Number(c.amount || 0), 0);
+  const paidCount = contributions.filter(c => c.paid).length;
+  const paidTotal = paidCount * Number(plan.monthly_amount || 0);
+  const target = Number(plan.monthly_amount || 0) * plan.duration_months * participants.length;
   const scheduledPast = participants.length * months.filter(m => !isBefore(now, m)).length;
   const paidPast = contributions.filter(c => c.paid && !isBefore(now, parseISO(c.period_month))).length;
   const late = Math.max(0, scheduledPast - paidPast);
-  const progress = plan.target_amount > 0 ? Math.min(100, (paidTotal / plan.target_amount) * 100) : 0;
+  const progress = target > 0 ? Math.min(100, (paidTotal / target) * 100) : 0;
+
 
   return (
     <div className="bg-card border border-border p-5">
@@ -161,7 +172,8 @@ function PlanCard({
             )}
           </div>
           <div className="text-xs text-foreground/60 mt-1">
-            {participants.join(" · ")} — {Number(plan.monthly_amount).toLocaleString("fr-FR")} €/mois pendant {plan.duration_months} mois
+            {participants.join(" · ")} — {Number(plan.monthly_amount).toLocaleString("fr-FR")} €/mois par personne pendant {plan.duration_months} mois
+            {participants.length > 1 && <> · soit {(Number(plan.monthly_amount) * participants.length).toLocaleString("fr-FR")} €/mois au total</>}
           </div>
           <div className="text-xs text-foreground/50">
             Du {format(parseISO(plan.start_date), "d MMM yyyy", { locale: fr })} au {format(parseISO(plan.end_date), "d MMM yyyy", { locale: fr })}
@@ -174,10 +186,11 @@ function PlanCard({
       </div>
 
       <div className="grid grid-cols-3 gap-3 mb-4 text-sm">
-        <div><div className="text-[10px] uppercase tracking-widest text-foreground/50">Objectif</div><div className="display text-lg">{Number(plan.target_amount).toLocaleString("fr-FR")} €</div></div>
-        <div><div className="text-[10px] uppercase tracking-widest text-foreground/50">Épargné</div><div className="display text-lg">{paidTotal.toLocaleString("fr-FR")} €</div></div>
-        <div><div className="text-[10px] uppercase tracking-widest text-foreground/50">Reste</div><div className="display text-lg">{Math.max(0, plan.target_amount - paidTotal).toLocaleString("fr-FR")} €</div></div>
+        <div><div className="text-[10px] uppercase tracking-widest text-foreground/50">Objectif</div><div className="display text-lg">{target.toLocaleString("fr-FR")} €</div></div>
+        <div><div className="text-[10px] uppercase tracking-widest text-foreground/50">Épargné</div><div className="display text-lg">{paidTotal.toLocaleString("fr-FR")} €</div><div className="text-[10px] text-foreground/50">{paidCount} versement{paidCount > 1 ? "s" : ""} × {Number(plan.monthly_amount).toLocaleString("fr-FR")} €</div></div>
+        <div><div className="text-[10px] uppercase tracking-widest text-foreground/50">Reste</div><div className="display text-lg">{Math.max(0, target - paidTotal).toLocaleString("fr-FR")} €</div></div>
       </div>
+
 
       <div className="h-2 bg-secondary overflow-hidden mb-4">
         <div className="h-full bg-gradient-gold" style={{ width: `${progress}%` }} />
@@ -261,8 +274,15 @@ function PlanModal({ plan, wedding, onClose, onSaved }: any) {
     const res = plan?.id
       ? await (supabase as any).from("savings_plans").update(payload).eq("id", plan.id)
       : await (supabase as any).from("savings_plans").insert(payload);
-    if (res.error) toast.error(res.error.message);
-    else { toast.success("Plan enregistré"); onSaved(); }
+    if (res.error) return toast.error(res.error.message);
+    // Réaligne les versements déjà saisis sur le nouveau montant mensuel.
+    if (plan?.id) {
+      await (supabase as any).from("savings_contributions")
+        .update({ amount: Number(f.monthly_amount) }).eq("plan_id", plan.id);
+    }
+    toast.success("Plan enregistré");
+    onSaved();
+
   };
 
   return (
@@ -283,7 +303,7 @@ function PlanModal({ plan, wedding, onClose, onSaved }: any) {
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="text-xs uppercase tracking-widest text-foreground/60">Montant / mois (€)</span>
+              <span className="text-xs uppercase tracking-widest text-foreground/60">Montant / mois par personne (€)</span>
               <input type="number" value={f.monthly_amount} onChange={e => setF({ ...f, monthly_amount: +e.target.value })} className="mt-1 w-full bg-card border border-border py-2 px-3" />
             </label>
             <label className="block">
@@ -304,7 +324,11 @@ function PlanModal({ plan, wedding, onClose, onSaved }: any) {
           <div className="bg-secondary p-3 text-center">
             <div className="text-[10px] uppercase tracking-widest text-foreground/60">Total à la fin</div>
             <div className="display text-2xl text-gold-dark">{target.toLocaleString("fr-FR")} €</div>
+            <div className="text-[10px] text-foreground/60 mt-1">
+              {Number(f.monthly_amount).toLocaleString("fr-FR")} € × {Number(f.duration_months)} mois × {Math.max(1, participants.length)} personne{participants.length > 1 ? "s" : ""}
+            </div>
           </div>
+
           <textarea value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} placeholder="Notes" rows={2} className="w-full bg-card border border-border py-2 px-3" />
           <button onClick={save} className="w-full py-3 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
         </div>

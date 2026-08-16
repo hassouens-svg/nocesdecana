@@ -303,7 +303,7 @@ function PlanModal({ plan, wedding, onClose, onSaved }: any) {
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="text-xs uppercase tracking-widest text-foreground/60">Montant / mois (€)</span>
+              <span className="text-xs uppercase tracking-widest text-foreground/60">Montant / mois par personne (€)</span>
               <input type="number" value={f.monthly_amount} onChange={e => setF({ ...f, monthly_amount: +e.target.value })} className="mt-1 w-full bg-card border border-border py-2 px-3" />
             </label>
             <label className="block">

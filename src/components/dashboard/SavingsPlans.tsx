@@ -48,11 +48,17 @@ export function SavingsPlans({ wedding, onSavedChanged }: { wedding: any; onSave
   };
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [wedding?.id]);
 
+  // Montant épargné recalculé depuis le plan courant (le montant mensuel peut
+  // avoir été modifié après la saisie des versements).
   const totalSaved = useMemo(
-    () => contribs.filter(c => c.paid).reduce((s, c) => s + Number(c.amount || 0), 0),
-    [contribs]
+    () => plans.reduce((sum, p) => {
+      const paidCount = contribs.filter(c => c.plan_id === p.id && c.paid).length;
+      return sum + paidCount * Number(p.monthly_amount || 0);
+    }, 0),
+    [contribs, plans]
   );
   useEffect(() => { onSavedChanged?.(totalSaved); /* eslint-disable-next-line */ }, [totalSaved]);
+
 
   const toggle = async (plan: Plan, participant: string, periodMonth: string, existing?: Contribution) => {
     if (existing) {

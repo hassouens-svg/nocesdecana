@@ -65,8 +65,10 @@ export function SavingsPlans({ wedding, onSavedChanged }: { wedding: any; onSave
       const nextPaid = !existing.paid;
       await (supabase as any).from("savings_contributions").update({
         paid: nextPaid,
+        amount: plan.monthly_amount,
         paid_at: nextPaid ? new Date().toISOString() : null,
       }).eq("id", existing.id);
+
     } else {
       await (supabase as any).from("savings_contributions").insert({
         plan_id: plan.id,

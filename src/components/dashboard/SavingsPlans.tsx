@@ -274,8 +274,15 @@ function PlanModal({ plan, wedding, onClose, onSaved }: any) {
     const res = plan?.id
       ? await (supabase as any).from("savings_plans").update(payload).eq("id", plan.id)
       : await (supabase as any).from("savings_plans").insert(payload);
-    if (res.error) toast.error(res.error.message);
-    else { toast.success("Plan enregistré"); onSaved(); }
+    if (res.error) return toast.error(res.error.message);
+    // Réaligne les versements déjà saisis sur le nouveau montant mensuel.
+    if (plan?.id) {
+      await (supabase as any).from("savings_contributions")
+        .update({ amount: Number(f.monthly_amount) }).eq("plan_id", plan.id);
+    }
+    toast.success("Plan enregistré");
+    onSaved();
+
   };
 
   return (

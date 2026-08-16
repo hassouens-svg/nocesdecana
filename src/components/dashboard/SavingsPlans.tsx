@@ -170,7 +170,8 @@ function PlanCard({
             )}
           </div>
           <div className="text-xs text-foreground/60 mt-1">
-            {participants.join(" · ")} — {Number(plan.monthly_amount).toLocaleString("fr-FR")} €/mois pendant {plan.duration_months} mois
+            {participants.join(" · ")} — {Number(plan.monthly_amount).toLocaleString("fr-FR")} €/mois par personne pendant {plan.duration_months} mois
+            {participants.length > 1 && <> · soit {(Number(plan.monthly_amount) * participants.length).toLocaleString("fr-FR")} €/mois au total</>}
           </div>
           <div className="text-xs text-foreground/50">
             Du {format(parseISO(plan.start_date), "d MMM yyyy", { locale: fr })} au {format(parseISO(plan.end_date), "d MMM yyyy", { locale: fr })}
@@ -183,10 +184,11 @@ function PlanCard({
       </div>
 
       <div className="grid grid-cols-3 gap-3 mb-4 text-sm">
-        <div><div className="text-[10px] uppercase tracking-widest text-foreground/50">Objectif</div><div className="display text-lg">{Number(plan.target_amount).toLocaleString("fr-FR")} €</div></div>
-        <div><div className="text-[10px] uppercase tracking-widest text-foreground/50">Épargné</div><div className="display text-lg">{paidTotal.toLocaleString("fr-FR")} €</div></div>
-        <div><div className="text-[10px] uppercase tracking-widest text-foreground/50">Reste</div><div className="display text-lg">{Math.max(0, plan.target_amount - paidTotal).toLocaleString("fr-FR")} €</div></div>
+        <div><div className="text-[10px] uppercase tracking-widest text-foreground/50">Objectif</div><div className="display text-lg">{target.toLocaleString("fr-FR")} €</div></div>
+        <div><div className="text-[10px] uppercase tracking-widest text-foreground/50">Épargné</div><div className="display text-lg">{paidTotal.toLocaleString("fr-FR")} €</div><div className="text-[10px] text-foreground/50">{paidCount} versement{paidCount > 1 ? "s" : ""} × {Number(plan.monthly_amount).toLocaleString("fr-FR")} €</div></div>
+        <div><div className="text-[10px] uppercase tracking-widest text-foreground/50">Reste</div><div className="display text-lg">{Math.max(0, target - paidTotal).toLocaleString("fr-FR")} €</div></div>
       </div>
+
 
       <div className="h-2 bg-secondary overflow-hidden mb-4">
         <div className="h-full bg-gradient-gold" style={{ width: `${progress}%` }} />

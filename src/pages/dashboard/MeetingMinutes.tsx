@@ -779,6 +779,8 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
                     <ToolBtn onClick={() => execResults("italic")} title="Italique"><Italic className="w-3.5 h-3.5" /></ToolBtn>
                     <ToolBtn onClick={() => execResults("underline")} title="Souligné"><Underline className="w-3.5 h-3.5" /></ToolBtn>
                     <ToolBtn onClick={() => execResults("insertUnorderedList")} title="Liste à puces"><List className="w-3.5 h-3.5" /></ToolBtn>
+                    <ColorMenu kind="highlight" small onPick={(c) => execResults("hiliteColor", c)} />
+                    <ColorMenu kind="text" small onPick={(c) => execResults("foreColor", c)} />
                     <Sep />
                     <button
                       onMouseDown={(e) => { e.preventDefault(); insertTable(); }}

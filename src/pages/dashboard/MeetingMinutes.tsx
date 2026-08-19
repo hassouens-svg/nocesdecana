@@ -183,7 +183,7 @@ export default function MeetingMinutes() {
     const responsible = members.find((m) => m.id === active.responsible_member_id);
     const responsibleName = responsible ? `${responsible.first_name} ${responsible.last_name || ""}`.trim() : "";
     const wrapper = document.createElement("div");
-    wrapper.style.width = "794px";
+    // La largeur est fixée plus bas : plus large (paysage) dès qu'il y a des résultats.
     wrapper.style.padding = "48px";
     wrapper.style.background = "#ffffff";
     wrapper.style.color = "#111";

@@ -233,14 +233,30 @@ export default function MeetingMinutes() {
       .cr-body table { width:100%; border-collapse:collapse; margin:8px 0; }
       .cr-body td, .cr-body th { border:1px solid #d8cfbd; padding:5px 8px; font-size:12px; vertical-align:top; }
       .cr-body th { background:#FAF7F2; }
+      /* Surlignage & couleurs : rendu net et continu sur plusieurs lignes dans le PDF */
+      .cr-body span, .cr-body font, .cr-body mark {
+        -webkit-box-decoration-break: clone; box-decoration-break: clone;
+        padding: 1px 0;
+      }
+      .cr-body mark { background: #FFF176; }
     `;
     wrapper.prepend(style);
     document.body.appendChild(wrapper);
+
+    // Points de coupe « sûrs » : bas de chaque bloc (paragraphe, titre, ligne de
+    // tableau, bloc de tâche) mesurés dans le DOM → on ne coupe jamais dans un texte.
+    const wrapperTop = wrapper.getBoundingClientRect().top;
+    const boundaries: number[] = [];
+    wrapper.querySelectorAll(".cr-body p, .cr-body h1, .cr-body h2, .cr-body h3, .cr-body li, .cr-body tr, .cr-body div[data-task-id], .cr-body > div, .cr-body table")
+      .forEach((el) => {
+        const r = (el as HTMLElement).getBoundingClientRect();
+        if (r.height > 0) boundaries.push(r.bottom - wrapperTop);
+      });
+    const wrapperH = wrapper.scrollHeight;
+
     const canvas = await html2canvas(wrapper, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
     document.body.removeChild(wrapper);
 
-    // Découpe intelligente : marges sur chaque page + coupe sur une ligne blanche
-    // pour ne jamais couper une ligne de texte en deux.
     const pdf = new jsPDF({ unit: "pt", format: "a4", orientation: hasResults ? "landscape" : "portrait" });
     const pageW = pdf.internal.pageSize.getWidth();
     const pageH = pdf.internal.pageSize.getHeight();
@@ -249,30 +265,24 @@ export default function MeetingMinutes() {
     const contentH = pageH - margin * 2;
     const pxPerPt = canvas.width / contentW;
     const sliceH = Math.floor(contentH * pxPerPt);
+    const domToCanvas = wrapperH > 0 ? canvas.height / wrapperH : 2;
+    const cuts = [...new Set(boundaries.map((b) => Math.round(b * domToCanvas)))].sort((a, b) => a - b);
 
-    const ctx = canvas.getContext("2d")!;
-    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    const isWhiteRow = (y: number) => {
-      const rowStart = y * canvas.width * 4;
-      for (let x = 0; x < canvas.width; x += 3) {
-        const i = rowStart + x * 4;
-        if (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245) return false;
-      }
-      return true;
-    };
     const findCut = (from: number, ideal: number) => {
-      const minY = from + Math.floor(sliceH * 0.55);
-      for (let y = Math.min(ideal, canvas.height - 1); y > minY; y--) {
-        if (isWhiteRow(y)) return y;
+      const minY = from + Math.floor(sliceH * 0.35);
+      let best = -1;
+      for (const c of cuts) {
+        if (c > minY && c <= ideal) best = c;
+        if (c > ideal) break;
       }
-      return ideal;
+      return best > 0 ? best + Math.round(4 * domToCanvas) : ideal;
     };
 
     let start = 0;
     let page = 0;
-    while (start < canvas.height) {
+    while (start < canvas.height - 2) {
       let end = Math.min(start + sliceH, canvas.height);
-      if (end < canvas.height) end = findCut(start, end);
+      if (end < canvas.height) end = Math.min(findCut(start, end), canvas.height);
       const h = Math.max(end - start, 1);
       const pageCanvas = document.createElement("canvas");
       pageCanvas.width = canvas.width;
@@ -281,11 +291,12 @@ export default function MeetingMinutes() {
       pctx.fillStyle = "#ffffff";
       pctx.fillRect(0, 0, pageCanvas.width, h);
       pctx.drawImage(canvas, 0, start, canvas.width, h, 0, 0, canvas.width, h);
-      const img = pageCanvas.toDataURL("image/jpeg", 0.92);
+      const img = pageCanvas.toDataURL("image/jpeg", 0.95);
       if (page > 0) pdf.addPage();
       pdf.addImage(img, "JPEG", margin, margin, contentW, h / pxPerPt);
       start = end;
       page++;
+      if (page > 60) break;
     }
     return pdf;
   };

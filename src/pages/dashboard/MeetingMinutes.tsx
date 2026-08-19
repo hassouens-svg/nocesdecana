@@ -365,8 +365,9 @@ export default function MeetingMinutes() {
     }
   };
   const restoreRange = () => {
+    focusEditor();
     const r = savedRangeRef.current;
-    if (!r) { focusEditor(); return; }
+    if (!r || !editorRef.current?.contains(r.commonAncestorContainer)) return;
     const sel = window.getSelection();
     sel?.removeAllRanges();
     sel?.addRange(r);

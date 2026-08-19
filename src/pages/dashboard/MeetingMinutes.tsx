@@ -563,7 +563,15 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
     restoreRange();
     document.execCommand("insertHTML", false, html);
     saveRange();
-    setRecentTasks((r) => [task, ...r.filter((x) => x.id !== task.id)].slice(0, 5));
+    // On conserve toutes les tâches déjà chargées : la nouvelle vient juste s'ajouter en tête.
+    setRecentTasks((r) => [task, ...r.filter((x) => x.id !== task.id)].slice(0, 50));
+    // Rattachement pôle immédiat pour que la liste filtrée par pôle reste complète.
+    setTaskPoles((tp) => {
+      const ids = new Set<string>([...(tp[task.id] || [])]);
+      if (task.pole_id) ids.add(task.pole_id);
+      if (active?.pole_id) ids.add(active.pole_id);
+      return { ...tp, [task.id]: [...ids] };
+    });
     setActive((a: any) => ({
       ...a,
       content_html: editorRef.current?.innerHTML || "",

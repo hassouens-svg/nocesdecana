@@ -112,7 +112,7 @@ export default function TeamMemberPage() {
         ) : (
           <div className="space-y-3">
             {tasks.map(t => (
-              <TeamTaskCard key={t.id} task={t} accentColor={pole?.color} onUpdateProgress={updateProgress} />
+              <TeamTaskCard key={t.id} task={t} accentColor={pole?.color} poleBadges={taskPoles[t.id] || []} onUpdateProgress={updateProgress} onSaveComment={saveComment} />
             ))}
           </div>
         )}

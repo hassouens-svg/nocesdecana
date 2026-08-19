@@ -836,7 +836,10 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
 
           <p className="text-xs text-foreground/50">Cliquez « Insérer une action » pour créer une tâche réelle (assignation, échéance) : elle est rattachée au pôle de cette fiche, quelle que soit la personne assignée — et aussi au pôle de cette personne s'il est différent. « Insérer des résultats » ouvre une colonne à droite (texte et tableaux modifiables, largeur ajustable par glisser) qui apparaît dans le PDF et l'email, en regard des besoins. À l'envoi, l'email part à tous les membres du pôle concerné (ou à toute l'équipe si « Toutes les équipes »).</p>
 
-          <RecentTasksPanel tasks={recentTasks} poles={poles} poleId={active.pole_id || null} taskPoles={taskPoles} />
+          <RecentTasksPanel
+            tasks={recentTasks} poles={poles} poleId={active.pole_id || null} taskPoles={taskPoles}
+            onEdit={(t: any) => setEditTask(t)}
+          />
         </div>
 
         {taskModal && (

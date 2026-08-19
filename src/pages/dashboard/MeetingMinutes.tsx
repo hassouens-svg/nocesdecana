@@ -1003,12 +1003,11 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
 
 /* Aperçu des tâches & actions récentes, affiché uniquement dans l'éditeur d'une fiche.
    Si la fiche est rattachée à un pôle, seules les tâches de CE pôle sont listées. */
-function RecentTasksPanel({ tasks, poles, poleId, taskPoles = {} }: any) {
+function RecentTasksPanel({ tasks, poles, poleId, taskPoles = {}, onEdit }: any) {
   const pole = poles.find((p: any) => p.id === poleId);
-  const shown = (poleId
+  const shown = poleId
     ? tasks.filter((t: any) => t.pole_id === poleId || (taskPoles[t.id] || []).includes(poleId))
-    : tasks
-  ).slice(0, 6);
+    : tasks;
   return (
     <div className="bg-card border border-border p-5">
       <div className="flex items-center justify-between gap-3 flex-wrap mb-2">

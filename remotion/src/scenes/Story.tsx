@@ -41,7 +41,7 @@ export const Hook: React.FC = () => {
 const ChaosChip: React.FC<{ label: string; strong: string; x: number; y: number; delay: number; rot: number }> = ({ label, strong, x, y, delay, rot }) => {
   const frame = useCurrentFrame();
   const s = useIn(delay, 16, 150);
-  const out = interpolate(frame, [delay + 58, delay + 76], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const out = interpolate(frame, [delay + 86, delay + 104], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <div style={{
       position: "absolute", left: x, top: y, opacity: s * out,
@@ -135,13 +135,13 @@ export const Product: React.FC = () => {
         transform: `perspective(1800px) rotateY(${rot}deg) rotateX(2deg) scale(${0.94 + s * 0.06}) translateY(${(1 - s) * 40}px)`,
       }}>
         <Browser width={1180}>
-          <Shot src="shots/desk-landing.png" height={720} from={0} to={-520} />
+          <Shot src="shots/desk-prestataires.png" height={640} from={-40} to={-460} />
         </Browser>
       </div>
       <div style={{ position: "absolute", right: 90, bottom: 40, transform: `translateY(${interpolate(frame, [20, 70], [120, 0], { extrapolateRight: "clamp" })}px)` }}>
         <Drift amp={7}>
           <Phone width={250}>
-            <Shot src="shots/mob-presta.png" height={512} from={0} to={-260} />
+            <Shot src="shots/mob-presta.png" height={512} from={-60} to={-300} />
           </Phone>
         </Drift>
       </div>
@@ -164,7 +164,11 @@ export const FeatureBeat: React.FC<{
         opacity: s, transform: `translateX(${(1 - s) * 70 * dir}px) scale(${0.92 + s * 0.08})`,
       }}>
         <Drift amp={6} speed={0.03}>
-          <Phone width={430}>{screen}</Phone>
+          <Phone width={430}>
+            <div style={{ position: "absolute", left: 0, top: 0, width: 260, height: 533, transformOrigin: "top left", transform: "scale(1.654)" }}>
+              {screen}
+            </div>
+          </Phone>
         </Drift>
       </div>
       <div style={{
@@ -213,11 +217,11 @@ export const Platform: React.FC = () => {
         );
       })}
       <AbsoluteFill style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ textAlign: "center", opacity: core, transform: `scale(${0.9 + core * 0.1})` }}>
+        <div style={{ width: 1180, textAlign: "center", opacity: core, transform: `scale(${0.9 + core * 0.1})` }}>
           <div style={{ fontFamily: italiana, fontSize: 54, color: C.ivory }}>Le tout depuis</div>
           <div style={{
-            fontFamily: playfair, fontSize: 92, color: "#fff", background: `linear-gradient(120deg,${C.goldDeep},${C.gold})`,
-            padding: "8px 30px", borderRadius: 6, marginTop: 10,
+            fontFamily: playfair, fontSize: 80, lineHeight: 1.08, color: "#fff", background: `linear-gradient(120deg,${C.goldDeep},${C.gold})`,
+            padding: "14px 34px 20px", borderRadius: 6, marginTop: 10, whiteSpace: "nowrap",
             clipPath: `inset(0 ${(1 - interpolate(frame, [16, 44], [0, 1], { extrapolateRight: "clamp" })) * 100}% 0 0)`,
           }}>une seule plateforme.</div>
         </div>
@@ -290,10 +294,10 @@ export const CTA: React.FC = () => {
           <span style={{ fontFamily: inter, fontWeight: 700, fontSize: 48, color: "#fff" }}>gratuitement.</span>
         </div>
         <div style={{ fontFamily: inter, fontSize: 22, color: C.softBlack, opacity: url * 0.85 }}>
-          Mode démo temporaire · <span style={{ color: C.goldDeep, fontWeight: 700 }}>sans aucune inscription</span>
+          Mode démo immédiat · <span style={{ color: C.goldDeep, fontWeight: 700 }}>explorez toutes les fonctionnalités</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 14, opacity: url }}>
-          <span style={{ fontFamily: inter, fontSize: 15, letterSpacing: 3, textTransform: "uppercase", color: "#fff", background: C.goldDeep, padding: "8px 14px", borderRadius: 4 }}>Retrouvez-nous sur</span>
+          <span style={{ fontFamily: inter, fontSize: 15, letterSpacing: 3, textTransform: "uppercase", color: "#fff", background: C.goldDeep, padding: "8px 14px", borderRadius: 4 }}>Rendez-vous sur</span>
           <span style={{ fontFamily: playfair, fontSize: 40, color: C.softBlack }}>nocesdecana.app</span>
         </div>
       </div>

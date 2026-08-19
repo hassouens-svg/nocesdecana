@@ -217,11 +217,11 @@ export const Platform: React.FC = () => {
         );
       })}
       <AbsoluteFill style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ textAlign: "center", opacity: core, transform: `scale(${0.9 + core * 0.1})` }}>
+        <div style={{ width: 1180, textAlign: "center", opacity: core, transform: `scale(${0.9 + core * 0.1})` }}>
           <div style={{ fontFamily: italiana, fontSize: 54, color: C.ivory }}>Le tout depuis</div>
           <div style={{
-            fontFamily: playfair, fontSize: 92, color: "#fff", background: `linear-gradient(120deg,${C.goldDeep},${C.gold})`,
-            padding: "8px 30px", borderRadius: 6, marginTop: 10,
+            fontFamily: playfair, fontSize: 80, lineHeight: 1.08, color: "#fff", background: `linear-gradient(120deg,${C.goldDeep},${C.gold})`,
+            padding: "14px 34px 20px", borderRadius: 6, marginTop: 10, whiteSpace: "nowrap",
             clipPath: `inset(0 ${(1 - interpolate(frame, [16, 44], [0, 1], { extrapolateRight: "clamp" })) * 100}% 0 0)`,
           }}>une seule plateforme.</div>
         </div>

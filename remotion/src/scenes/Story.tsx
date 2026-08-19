@@ -294,10 +294,10 @@ export const CTA: React.FC = () => {
           <span style={{ fontFamily: inter, fontWeight: 700, fontSize: 48, color: "#fff" }}>gratuitement.</span>
         </div>
         <div style={{ fontFamily: inter, fontSize: 22, color: C.softBlack, opacity: url * 0.85 }}>
-          Mode démo temporaire · <span style={{ color: C.goldDeep, fontWeight: 700 }}>sans aucune inscription</span>
+          Mode démo immédiat · <span style={{ color: C.goldDeep, fontWeight: 700 }}>explorez toutes les fonctionnalités</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 14, opacity: url }}>
-          <span style={{ fontFamily: inter, fontSize: 15, letterSpacing: 3, textTransform: "uppercase", color: "#fff", background: C.goldDeep, padding: "8px 14px", borderRadius: 4 }}>Retrouvez-nous sur</span>
+          <span style={{ fontFamily: inter, fontSize: 15, letterSpacing: 3, textTransform: "uppercase", color: "#fff", background: C.goldDeep, padding: "8px 14px", borderRadius: 4 }}>Rendez-vous sur</span>
           <span style={{ fontFamily: playfair, fontSize: 40, color: C.softBlack }}>nocesdecana.app</span>
         </div>
       </div>

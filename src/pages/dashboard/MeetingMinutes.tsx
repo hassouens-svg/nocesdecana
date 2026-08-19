@@ -400,6 +400,7 @@ export default function MeetingMinutes() {
   const syncResults = () => setActive((a: any) => ({ ...a, results_html: resultsRef.current?.innerHTML || "" }));
   const execResults = (cmd: string, val?: string) => {
     restoreResultsRange();
+    if (cmd === "hiliteColor" || cmd === "foreColor") document.execCommand("styleWithCSS", false, "true");
     document.execCommand(cmd, false, val);
     saveResultsRange();
     syncResults();

@@ -200,6 +200,8 @@ export default function MeetingMinutes() {
       : [dateStr, pole ? pole.name : "", active.attendees || ""].filter(Boolean).map(escapeHtml).join(" · ");
     const resultsHtml = currentResultsHtml();
     const hasResults = resultsHtml.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").trim().length > 0;
+    // Deux colonnes (Besoins | Résultats) → PDF en paysage pour laisser respirer les tableaux.
+    wrapper.style.width = hasResults ? "1123px" : "794px";
     const colHeader = (label: string) =>
       `<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#8a6d2f;border-bottom:1px solid #e5ddcf;padding-bottom:4px;margin-bottom:8px;">${label}</div>`;
     const bodyHtml = hasResults

@@ -375,7 +375,10 @@ export default function MeetingMinutes() {
   const exec = (cmd: string, val?: string) => {
     restoreRange();
     // Couleurs de texte / surlignage : on force le rendu en CSS inline (compatible PDF).
-    if (cmd === "hiliteColor" || cmd === "foreColor") document.execCommand("styleWithCSS", false, "true");
+    if (cmd === "hiliteColor" || cmd === "foreColor") {
+      document.execCommand("styleWithCSS", false, "true");
+      if (cmd === "hiliteColor" && !document.queryCommandSupported?.("hiliteColor")) cmd = "backColor";
+    }
     document.execCommand(cmd, false, val);
     saveRange();
     setActive((a: any) => ({ ...a, content_html: editorRef.current?.innerHTML || "" }));

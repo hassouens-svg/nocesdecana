@@ -1,4 +1,5 @@
-import { CheckCircle2, Circle, Clock, AlertCircle, Calendar, Wallet } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CheckCircle2, Circle, Clock, AlertCircle, Calendar, Wallet, MessageSquare, Loader2, Save } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { splitTaskLines } from "@/lib/taskLines";
@@ -10,11 +11,15 @@ const STATUS_LABELS: Record<string, string> = {
 /* Carte de tâche des espaces équipiers.
    Si le titre contient plusieurs missions (séparées par « · » ou des sauts de
    ligne), la première sert d'en-tête et les autres sont disposées en liste
-   numérotée verticale — sans cases à cocher. */
-export function TeamTaskCard({ task: t, accentColor, onUpdateProgress }: {
+   numérotée verticale — sans cases à cocher.
+   Affiche aussi la ou les pastilles des pôles auxquels la tâche est rattachée,
+   et permet à l'équipier d'écrire puis d'enregistrer un commentaire. */
+export function TeamTaskCard({ task: t, accentColor, poleBadges = [], onUpdateProgress, onSaveComment }: {
   task: any;
   accentColor?: string | null;
+  poleBadges?: Array<{ name: string; color?: string | null }>;
   onUpdateProgress: (taskId: string, progress: number) => void;
+  onSaveComment?: (taskId: string, comment: string) => Promise<void> | void;
 }) {
   const late = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";
   const lines = splitTaskLines(t.title);
@@ -22,6 +27,19 @@ export function TeamTaskCard({ task: t, accentColor, onUpdateProgress }: {
   const headline = hasSub ? lines[0] : t.title;
   const subs = hasSub ? lines.slice(1) : [];
   const accent = accentColor || undefined;
+
+  const [comment, setComment] = useState<string>(t.comment || "");
+  const [savingComment, setSavingComment] = useState(false);
+  const [open, setOpen] = useState<boolean>(!!t.comment);
+  useEffect(() => { setComment(t.comment || ""); }, [t.comment]);
+
+  const dirty = (comment || "") !== (t.comment || "");
+
+  const save = async () => {
+    if (!onSaveComment) return;
+    setSavingComment(true);
+    try { await onSaveComment(t.id, comment); } finally { setSavingComment(false); }
+  };
 
   return (
     <div
@@ -34,6 +52,20 @@ export function TeamTaskCard({ task: t, accentColor, onUpdateProgress }: {
           late ? <AlertCircle className="w-5 h-5 text-destructive shrink-0" /> :
           <Circle className="w-5 h-5 text-foreground/40 shrink-0" />}
         <h3 className="font-medium">{headline}</h3>
+        {poleBadges.length > 0 && (
+          <div className="ml-auto flex flex-wrap gap-1 justify-end">
+            {poleBadges.map((p) => (
+              <span
+                key={p.name}
+                className="text-[10px] px-2 py-0.5 rounded-full text-white whitespace-nowrap"
+                style={{ background: p.color || "#8a8a8a" }}
+                title={`Pôle ${p.name}`}
+              >
+                {p.name}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       {subs.length > 0 && (
@@ -71,6 +103,39 @@ export function TeamTaskCard({ task: t, accentColor, onUpdateProgress }: {
           <button onClick={() => onUpdateProgress(t.id, 100)} className="text-xs border border-border px-3 py-1 hover:bg-secondary bg-emerald-50 text-emerald-700">Terminé</button>
         </div>
       </div>
+
+      {onSaveComment && (
+        <div className="mt-4 border-t border-border pt-3">
+          {!open ? (
+            <button onClick={() => setOpen(true)} className="text-xs flex items-center gap-1.5 text-foreground/60 hover:text-foreground">
+              <MessageSquare className="w-3.5 h-3.5" /> Ajouter un commentaire
+            </button>
+          ) : (
+            <>
+              <div className="text-[11px] uppercase tracking-widest text-foreground/50 flex items-center gap-1.5">
+                <MessageSquare className="w-3 h-3" /> Mon commentaire
+              </div>
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={3}
+                placeholder="Avancement, blocages, informations utiles…"
+                className="w-full mt-1.5 px-3 py-2 border border-border bg-background text-sm resize-y"
+              />
+              <div className="flex items-center gap-2 mt-2">
+                <button
+                  onClick={save}
+                  disabled={savingComment || !dirty}
+                  className="text-xs flex items-center gap-1.5 px-3 py-1.5 bg-soft-black text-ivory disabled:opacity-50"
+                >
+                  {savingComment ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Enregistrer
+                </button>
+                {!dirty && !savingComment && (t.comment ? <span className="text-[11px] text-foreground/50">Commentaire enregistré</span> : null)}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

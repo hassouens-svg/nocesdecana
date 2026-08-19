@@ -1047,6 +1047,13 @@ function RecentTasksPanel({ tasks, poles, poleId, taskPoles = {}, onEdit }: any)
                   </div>
                 </div>
                 <span className="text-[10px] px-2 py-0.5 bg-secondary rounded-full shrink-0">{TASK_STATUS_LABELS[t.status] || t.status}</span>
+                {onEdit && (
+                  <button
+                    onClick={() => onEdit(t)}
+                    title="Modifier cette tâche"
+                    className="shrink-0 p-1.5 border border-border rounded hover:bg-secondary text-foreground/60 hover:text-foreground"
+                  ><Pencil className="w-3.5 h-3.5" /></button>
+                )}
               </div>
             );
           })}

@@ -1206,10 +1206,13 @@ function FolderModal({ weddingId, existingCount, onClose, onCreated }: any) {
   );
 }
 
-function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onCreated }: any) {
+function TaskQuickModal({ weddingId, defaultPoleId, poles, members, task, onClose, onCreated }: any) {
+  const isEdit = !!task;
   const [f, setF] = useState<any>({
-    title: "", assigned_to: "", member_id: "", due_date: "", priority: "medium",
-    pole_id: defaultPoleId || "",
+    title: task?.title || "", assigned_to: task?.assigned_to || "", member_id: task?.member_id || "",
+    due_date: task?.due_date || "", priority: task?.priority || "medium",
+    status: task?.status || "todo",
+    pole_id: task?.pole_id || defaultPoleId || "",
   });
   const [saving, setSaving] = useState(false);
 
@@ -1222,36 +1225,47 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onC
   const save = async () => {
     if (!f.title.trim()) { toast.error("Titre requis"); return; }
     setSaving(true);
-    const { data, error } = await supabase.from("tasks").insert({
-      wedding_id: weddingId,
+    const payload = {
       title: f.title.trim(),
       assigned_to: f.assigned_to || null,
       member_id: f.member_id || null,
       pole_id: f.pole_id || null,
       due_date: f.due_date || null,
       priority: f.priority,
-      status: "todo",
-    }).select().single();
-    if (error) { setSaving(false); toast.error(error.message); return; }
+      status: f.status || "todo",
+    };
+    let data: any = null;
+    if (isEdit) {
+      const res = await supabase.from("tasks").update(payload as any).eq("id", task.id).select().single();
+      if (res.error) { setSaving(false); toast.error(res.error.message); return; }
+      data = res.data;
+    } else {
+      const res = await supabase.from("tasks").insert({ wedding_id: weddingId, ...payload } as any).select().single();
+      if (res.error) { setSaving(false); toast.error(res.error.message); return; }
+      data = res.data;
+    }
 
     // Lier l'équipier à la tâche pour qu'elle apparaisse dans le tableau du pôle
     if (f.member_id) {
-      await supabase.from("task_assignees").insert({ task_id: data.id, member_id: f.member_id });
-    }
-
-    // Rattacher la tâche au pôle de la fiche (prépondérant) ET au pôle de la personne
-    // assignée : elle apparaît dans les deux pôles, et la retirer d'un pôle la laisse dans l'autre.
-    const poleIds = new Set<string>();
-    if (f.pole_id) poleIds.add(f.pole_id);
-    const assignedMember = members.find((x: any) => x.id === f.member_id);
-    if (assignedMember?.pole_id) poleIds.add(assignedMember.pole_id);
-    if (poleIds.size) {
-      await (supabase as any).from("task_poles").upsert(
-        [...poleIds].map((pid) => ({ task_id: data.id, pole_id: pid })),
-        { onConflict: "task_id,pole_id", ignoreDuplicates: true }
+      await supabase.from("task_assignees").upsert(
+        { task_id: data.id, member_id: f.member_id } as any,
+        { onConflict: "task_id,member_id", ignoreDuplicates: true }
       );
     }
+
+    // La tâche appartient au pôle de la FICHE, quelle que soit la personne assignée :
+    // on ne la rattache jamais au pôle de l'équipier.
+    if (f.pole_id) {
+      await (supabase as any).from("task_poles").upsert(
+        [{ task_id: data.id, pole_id: f.pole_id }],
+        { onConflict: "task_id,pole_id", ignoreDuplicates: true }
+      );
+      // Retirer les autres rattachements héritées (ex. pôle de l'équipier assigné).
+      await (supabase as any).from("task_poles").delete().eq("task_id", data.id).neq("pole_id", f.pole_id);
+    }
     setSaving(false);
+
+
 
 
     // Notify the assigned member by email

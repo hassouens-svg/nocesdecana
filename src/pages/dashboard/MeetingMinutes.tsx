@@ -1026,7 +1026,7 @@ function RecentTasksPanel({ tasks, poles, poleId, taskPoles = {}, onEdit }: any)
       {shown.length === 0 ? (
         <div className="text-sm text-foreground/50 py-2">{pole ? `Aucune tâche rattachée au pôle « ${pole.name} » pour le moment.` : "Aucune tâche pour le moment."}</div>
       ) : (
-        <div className="divide-y divide-border">
+        <div className="divide-y divide-border max-h-[420px] overflow-y-auto">
           {shown.map((t: any) => {
             const tPole = poles.find((p: any) => p.id === t.pole_id);
             const late = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";

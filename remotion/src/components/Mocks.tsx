@@ -15,7 +15,7 @@ const Row: React.FC<{ children: React.ReactNode; style?: React.CSSProperties }> 
   <div style={{ display: "flex", gap: 8, ...style }}>{children}</div>
 );
 
-const Kpi: React.FC<{ label: string; value: string; color?: string; delay?: number }> = ({ label, value, color = C.softBlack, delay = 0 }) => {
+const Kpi: React.FC<{ label: string; value: React.ReactNode; color?: string; delay?: number }> = ({ label, value, color = C.softBlack, delay = 0 }) => {
   const s = useIn(delay, 18, 170);
   return (
     <div style={{
@@ -40,8 +40,8 @@ export const ScreenGuests: React.FC = () => (
     <Head title="Gestion des invités" />
     <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
       <Row>
-        <Kpi label="Total" value={<Count to={200} delay={6} /> as unknown as string} delay={4} />
-        <Kpi label="Confirmés" value={<Count to={134} delay={10} /> as unknown as string} color="#3f7d52" delay={8} />
+        <Kpi label="Total" value={<Count to={200} delay={6} />} delay={4} />
+        <Kpi label="Confirmés" value={<Count to={134} delay={10} />} color="#3f7d52" delay={8} />
       </Row>
       <Row>
         <Kpi label="Refusés" value="33" color={C.red} delay={12} />
@@ -89,8 +89,8 @@ export const ScreenBudget: React.FC = () => {
       <Head title="Budget & épargne" />
       <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
         <Row>
-          <Kpi label="Budget total" value={<Count to={28800} delay={4} suffix=" €" /> as unknown as string} delay={2} />
-          <Kpi label="Épargné" value={<Count to={12400} delay={10} suffix=" €" /> as unknown as string} color="#3f7d52" delay={6} />
+          <Kpi label="Budget total" value={<Count to={28800} delay={4} suffix=" €" />} delay={2} />
+          <Kpi label="Épargné" value={<Count to={12400} delay={10} suffix=" €" />} color="#3f7d52" delay={6} />
         </Row>
         {lines.map((b, i) => {
           const w = interpolate(frame - (10 + i * 7), [0, 26], [0, b.v], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });

@@ -13,6 +13,7 @@ export default function TeamMemberPage() {
   const [wedding, setWedding] = useState<any>(null);
   const [pole, setPole] = useState<any>(null);
   const [tasks, setTasks] = useState<any[]>([]);
+  const [taskPoles, setTaskPoles] = useState<Record<string, Array<{ name: string; color?: string | null }>>>({});
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
@@ -21,10 +22,11 @@ export default function TeamMemberPage() {
     const m = Array.isArray(mRows) ? mRows[0] : mRows;
     if (!m) { setLoading(false); return; }
     setMember(m);
-    const [{ data: wRows }, { data: pRows }, { data: tRows }] = await Promise.all([
+    const [{ data: wRows }, { data: pRows }, { data: tRows }, { data: tp }] = await Promise.all([
       supabase.rpc("get_wedding_by_member_token", { _token: token }),
       m.pole_id ? supabase.rpc("get_pole_by_member_token", { _token: token }) : Promise.resolve({ data: null }),
       supabase.rpc("get_tasks_by_member_token", { _token: token }),
+      (supabase as any).rpc("get_task_poles_by_member_token", { _token: token }),
     ]);
     setWedding(Array.isArray(wRows) ? wRows[0] : wRows);
     setPole(Array.isArray(pRows) ? pRows[0] : pRows);
@@ -33,10 +35,21 @@ export default function TeamMemberPage() {
       if (!b.due_date) return -1;
       return a.due_date.localeCompare(b.due_date);
     });
+    const map: Record<string, Array<{ name: string; color?: string | null }>> = {};
+    (tp || []).forEach((r: any) => { (map[r.task_id] ||= []).push({ name: r.pole_name, color: r.pole_color }); });
+    setTaskPoles(map);
     setTasks(tasksList);
     setLoading(false);
   };
   useEffect(() => { load(); }, [token]);
+
+  const saveComment = async (taskId: string, comment: string) => {
+    const { error } = await (supabase as any).rpc("update_task_comment_by_token", { _token: token, _task_id: taskId, _comment: comment });
+    if (error) { toast.error("Erreur d'enregistrement"); return; }
+    toast.success("Commentaire enregistré");
+    setTasks((ts) => ts.map((t) => t.id === taskId ? { ...t, comment: comment.trim() || null } : t));
+  };
+
 
   const updateProgress = async (taskId: string, progress: number) => {
     const { error } = await supabase.rpc("update_task_progress_by_token", { _token: token, _task_id: taskId, _progress: progress });

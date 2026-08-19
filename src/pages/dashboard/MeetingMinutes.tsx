@@ -36,6 +36,7 @@ export default function MeetingMinutes() {
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
   const [taskModal, setTaskModal] = useState(false);
+  const [editTask, setEditTask] = useState<any>(null);
   const [folderModal, setFolderModal] = useState(false);
   const [moveMenuFor, setMoveMenuFor] = useState<string | null>(null);
   const [recentTasks, setRecentTasks] = useState<any[]>([]);

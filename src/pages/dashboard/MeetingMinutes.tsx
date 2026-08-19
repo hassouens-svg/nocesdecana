@@ -1269,7 +1269,7 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, task, onClos
 
 
     // Notify the assigned member by email
-    if (f.member_id) {
+    if (f.member_id && !isEdit) {
       const m = members.find((x: any) => x.id === f.member_id);
       if (m?.email) {
         supabase.functions.invoke("send-transactional-email", {

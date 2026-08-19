@@ -1326,10 +1326,21 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, task, onClos
               <option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option>
             </select>
           </div>
+          {isEdit && (
+            <div>
+              <label className="text-xs text-foreground/60">Statut</label>
+              <select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} className="w-full px-3 py-2 border border-border bg-card">
+                <option value="todo">À faire</option>
+                <option value="in_progress">En cours</option>
+                <option value="done">Terminé</option>
+                <option value="late">En retard</option>
+              </select>
+            </div>
+          )}
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <button onClick={onClose} className="px-4 py-2 text-sm border border-border">Annuler</button>
-          <button onClick={save} disabled={saving} className="px-4 py-2 text-sm bg-soft-black text-ivory disabled:opacity-50">{saving ? "…" : "Créer & insérer"}</button>
+          <button onClick={save} disabled={saving} className="px-4 py-2 text-sm bg-soft-black text-ivory disabled:opacity-50">{saving ? "…" : isEdit ? "Enregistrer" : "Créer & insérer"}</button>
         </div>
       </div>
     </div>

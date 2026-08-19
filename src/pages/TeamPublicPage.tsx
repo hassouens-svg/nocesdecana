@@ -167,7 +167,7 @@ export default function TeamPublicPage() {
             ) : (
               <div className="space-y-3">
                 {tasks.map(t => (
-                  <TeamTaskCard key={t.id} task={t} accentColor={selected.pole_color} onUpdateProgress={updateProgress} />
+                  <TeamTaskCard key={t.id} task={t} accentColor={selected.pole_color} poleBadges={taskPoles[t.id] || []} onUpdateProgress={updateProgress} onSaveComment={saveComment} />
                 ))}
               </div>
             )}

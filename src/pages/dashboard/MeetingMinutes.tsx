@@ -241,7 +241,7 @@ export default function MeetingMinutes() {
 
     // Découpe intelligente : marges sur chaque page + coupe sur une ligne blanche
     // pour ne jamais couper une ligne de texte en deux.
-    const pdf = new jsPDF({ unit: "pt", format: "a4" });
+    const pdf = new jsPDF({ unit: "pt", format: "a4", orientation: hasResults ? "landscape" : "portrait" });
     const pageW = pdf.internal.pageSize.getWidth();
     const pageH = pdf.internal.pageSize.getHeight();
     const margin = 40;

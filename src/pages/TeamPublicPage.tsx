@@ -13,6 +13,7 @@ export default function TeamPublicPage() {
   const [members, setMembers] = useState<any[]>([]);
   const [selected, setSelected] = useState<any | null>(null);
   const [tasks, setTasks] = useState<any[]>([]);
+  const [taskPoles, setTaskPoles] = useState<Record<string, Array<{ name: string; color?: string | null }>>>({});
   const [loading, setLoading] = useState(true);
   const [loadingTasks, setLoadingTasks] = useState(false);
 
@@ -32,15 +33,32 @@ export default function TeamPublicPage() {
   const loadTasks = async (m: any) => {
     setSelected(m);
     setLoadingTasks(true);
-    const { data } = await supabase.rpc("get_tasks_by_member_token", { _token: m.share_token });
+    const [{ data }, { data: tp }] = await Promise.all([
+      supabase.rpc("get_tasks_by_member_token", { _token: m.share_token }),
+      (supabase as any).rpc("get_task_poles_by_member_token", { _token: m.share_token }),
+    ]);
     const list = (data || []).slice().sort((a: any, b: any) => {
       if (!a.due_date) return 1;
       if (!b.due_date) return -1;
       return a.due_date.localeCompare(b.due_date);
     });
+    const map: Record<string, Array<{ name: string; color?: string | null }>> = {};
+    (tp || []).forEach((r: any) => { (map[r.task_id] ||= []).push({ name: r.pole_name, color: r.pole_color }); });
+    setTaskPoles(map);
     setTasks(list);
     setLoadingTasks(false);
   };
+
+  const saveComment = async (taskId: string, comment: string) => {
+    if (!selected) return;
+    const { error } = await (supabase as any).rpc("update_task_comment_by_token", {
+      _token: selected.share_token, _task_id: taskId, _comment: comment,
+    });
+    if (error) { toast.error("Erreur d'enregistrement"); return; }
+    toast.success("Commentaire enregistré");
+    setTasks((ts) => ts.map((t) => t.id === taskId ? { ...t, comment: comment.trim() || null } : t));
+  };
+
 
   const updateProgress = async (taskId: string, progress: number) => {
     if (!selected) return;

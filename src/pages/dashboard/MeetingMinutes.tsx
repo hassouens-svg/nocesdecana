@@ -853,6 +853,22 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
             onCreated={(task) => { setTaskModal(false); insertTaskBlock(task); }}
           />
         )}
+        {editTask && (
+          <TaskQuickModal
+            weddingId={wedding!.id}
+            defaultPoleId={active.pole_id || null}
+            poles={poles}
+            members={members}
+            task={editTask}
+            onClose={() => setEditTask(null)}
+            onCreated={(task: any) => {
+              setEditTask(null);
+              setRecentTasks((r) => r.map((x) => (x.id === task.id ? { ...x, ...task } : x)));
+              setTaskPoles((tp) => ({ ...tp, [task.id]: task.pole_id ? [task.pole_id] : [] }));
+              toast.success("Tâche mise à jour");
+            }}
+          />
+        )}
         {addMember && (
           <AddMemberModal
             weddingId={wedding!.id}

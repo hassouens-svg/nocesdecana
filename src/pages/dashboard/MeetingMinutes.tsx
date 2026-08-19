@@ -1036,6 +1036,62 @@ function RecentTasksPanel({ tasks, poles, poleId, taskPoles = {} }: any) {
   );
 }
 
+/* Palette de couleurs façon Word : surlignage ou couleur du texte.
+   Le menu s'ouvre au survol/clic et n'efface pas la sélection en cours
+   (onMouseDown + preventDefault sur chaque pastille). */
+const HIGHLIGHT_COLORS = [
+  { c: "#FFF176", n: "Jaune" }, { c: "#A5F3A0", n: "Vert" }, { c: "#9AD9FF", n: "Bleu" },
+  { c: "#FFC1E3", n: "Rose" }, { c: "#FFD59E", n: "Orange" }, { c: "#D9C7FF", n: "Violet" },
+  { c: "#E7E0D2", n: "Sable" }, { c: "#D6D6D6", n: "Gris" },
+];
+const TEXT_COLORS = [
+  { c: "#111111", n: "Noir" }, { c: "#8a6d2f", n: "Or" }, { c: "#B3261E", n: "Rouge" },
+  { c: "#1D4ED8", n: "Bleu" }, { c: "#15803D", n: "Vert" }, { c: "#7C3AED", n: "Violet" },
+  { c: "#B45309", n: "Brun" }, { c: "#6B7280", n: "Gris" },
+];
+
+function ColorMenu({ kind, onPick, small }: { kind: "highlight" | "text"; onPick: (c: string) => void; small?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const colors = kind === "highlight" ? HIGHLIGHT_COLORS : TEXT_COLORS;
+  const iconSize = small ? "w-3.5 h-3.5" : "w-4 h-4";
+  return (
+    <div className="relative" onMouseLeave={() => setOpen(false)}>
+      <button
+        onMouseDown={(e) => { e.preventDefault(); setOpen((o) => !o); }}
+        title={kind === "highlight" ? "Surligner en couleur" : "Couleur du texte"}
+        className={`flex items-center gap-1 ${small ? "px-2 py-1" : "px-2 py-1.5"} rounded hover:bg-secondary text-foreground/70 hover:text-foreground`}
+      >
+        {kind === "highlight" ? <Highlighter className={iconSize} /> : <Palette className={iconSize} />}
+        <ChevronDown className="w-3 h-3" />
+      </button>
+      {open && (
+        <div className="absolute z-30 mt-1 left-0 bg-background border border-border shadow-lg p-2 w-[168px]">
+          <div className="text-[10px] uppercase tracking-widest text-foreground/50 mb-1.5">
+            {kind === "highlight" ? "Surlignage" : "Couleur du texte"}
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {colors.map((c) => (
+              <button
+                key={c.c}
+                title={c.n}
+                onMouseDown={(e) => { e.preventDefault(); onPick(c.c); setOpen(false); }}
+                className="w-7 h-7 rounded border border-border hover:scale-110 transition-transform"
+                style={{ background: c.c }}
+              />
+            ))}
+          </div>
+          <button
+            onMouseDown={(e) => { e.preventDefault(); onPick(kind === "highlight" ? "transparent" : "#111111"); setOpen(false); }}
+            className="mt-2 w-full text-[11px] px-2 py-1 border border-border hover:bg-secondary"
+          >
+            {kind === "highlight" ? "Retirer le surlignage" : "Couleur par défaut"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ToolBtn({ children, onClick, title }: any) {
   return (
     <button

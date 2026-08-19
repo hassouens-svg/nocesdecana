@@ -2308,6 +2308,14 @@ export type Database = {
           task_title: string
         }[]
       }
+      get_task_poles_by_member_token: {
+        Args: { _token: string }
+        Returns: {
+          pole_color: string
+          pole_name: string
+          task_id: string
+        }[]
+      }
       get_tasks_by_member_token: {
         Args: { _token: string }
         Returns: {
@@ -2602,6 +2610,10 @@ export type Database = {
       }
       site_visit_ping: {
         Args: { _duration: number; _id: string }
+        Returns: undefined
+      }
+      update_task_comment_by_token: {
+        Args: { _comment: string; _task_id: string; _token: string }
         Returns: undefined
       }
       update_task_progress_by_token: {

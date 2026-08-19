@@ -6,7 +6,7 @@ import {
   Plus, Trash2, ChevronLeft, Bold, Italic, Underline, List, ListOrdered,
   Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X, Upload,
   Download, UserPlus, Users, Sparkles, Folder, FolderPlus, FolderInput, FolderOpen,
-  CheckCircle2, Circle, Clock, AlertCircle, PanelRight, Table, Highlighter, Palette, ChevronDown
+  CheckCircle2, Circle, Clock, AlertCircle, PanelRight, Table, Highlighter, Palette, ChevronDown, Pencil
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";

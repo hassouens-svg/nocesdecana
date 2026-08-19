@@ -722,6 +722,9 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
               <ToolBtn onClick={() => exec("insertUnorderedList")} title="Liste à puces"><List className="w-4 h-4" /></ToolBtn>
               <ToolBtn onClick={() => exec("insertOrderedList")} title="Liste numérotée"><ListOrdered className="w-4 h-4" /></ToolBtn>
               <Sep />
+              <ColorMenu kind="highlight" onPick={(c) => exec("hiliteColor", c)} />
+              <ColorMenu kind="text" onPick={(c) => exec("foreColor", c)} />
+              <Sep />
               <button onClick={() => { saveRange(); setTaskModal(true); }} className="flex items-center gap-1.5 px-3 py-1.5 bg-soft-black text-ivory text-xs hover:bg-gradient-gold hover:text-soft-black transition-all rounded">
                 <ListChecks className="w-3.5 h-3.5" /> Insérer une action
               </button>

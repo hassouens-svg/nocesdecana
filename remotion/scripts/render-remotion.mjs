@@ -28,8 +28,8 @@ await renderMedia({
   codec: "h264",
   outputLocation: "/mnt/documents/noces-de-cana-pub.mp4",
   puppeteerInstance: browser,
-  muted: true,
-  concurrency: 1,
+  muted: false, audioCodec: "aac",
+  concurrency: 4,
 });
 
 await browser.close({ silent: false });

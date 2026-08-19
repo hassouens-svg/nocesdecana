@@ -1294,7 +1294,7 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, task, onClos
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-background border border-border max-w-md w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h3 className="display text-xl">Nouvelle tâche</h3>
+          <h3 className="display text-xl">{isEdit ? "Modifier la tâche" : "Nouvelle tâche"}</h3>
           <button onClick={onClose}><X className="w-4 h-4" /></button>
         </div>
         <textarea autoFocus placeholder="Que faire ? Décrivez la tâche…" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} rows={3} className="w-full px-3 py-2 border border-border bg-card resize-y min-h-[80px]" />

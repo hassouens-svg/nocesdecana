@@ -392,8 +392,10 @@ export default function MeetingMinutes() {
     }
   };
   const restoreResultsRange = () => {
+    // Le focus doit être dans la colonne Résultats pour que execCommand s'y applique.
+    resultsRef.current?.focus();
     const r = savedResultsRangeRef.current;
-    if (!r) { resultsRef.current?.focus(); return; }
+    if (!r || !resultsRef.current?.contains(r.commonAncestorContainer)) return;
     const sel = window.getSelection();
     sel?.removeAllRanges();
     sel?.addRange(r);
@@ -401,7 +403,11 @@ export default function MeetingMinutes() {
   const syncResults = () => setActive((a: any) => ({ ...a, results_html: resultsRef.current?.innerHTML || "" }));
   const execResults = (cmd: string, val?: string) => {
     restoreResultsRange();
-    if (cmd === "hiliteColor" || cmd === "foreColor") document.execCommand("styleWithCSS", false, "true");
+    if (cmd === "hiliteColor" || cmd === "foreColor") {
+      document.execCommand("styleWithCSS", false, "true");
+      // Certains navigateurs n'implémentent que backColor pour le surlignage.
+      if (cmd === "hiliteColor" && !document.queryCommandSupported?.("hiliteColor")) cmd = "backColor";
+    }
     document.execCommand(cmd, false, val);
     saveResultsRange();
     syncResults();

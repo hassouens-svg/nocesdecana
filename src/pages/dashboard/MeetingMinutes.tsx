@@ -6,7 +6,7 @@ import {
   Plus, Trash2, ChevronLeft, Bold, Italic, Underline, List, ListOrdered,
   Heading1, Heading2, Save, Mail, Loader2, FileText, ListChecks, X, Upload,
   Download, UserPlus, Users, Sparkles, Folder, FolderPlus, FolderInput, FolderOpen,
-  CheckCircle2, Circle, Clock, AlertCircle, PanelRight, Table, Highlighter, Palette, ChevronDown
+  CheckCircle2, Circle, Clock, AlertCircle, PanelRight, Table, Highlighter, Palette, ChevronDown, Pencil
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
@@ -36,6 +36,7 @@ export default function MeetingMinutes() {
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
   const [taskModal, setTaskModal] = useState(false);
+  const [editTask, setEditTask] = useState<any>(null);
   const [folderModal, setFolderModal] = useState(false);
   const [moveMenuFor, setMoveMenuFor] = useState<string | null>(null);
   const [recentTasks, setRecentTasks] = useState<any[]>([]);
@@ -233,14 +234,30 @@ export default function MeetingMinutes() {
       .cr-body table { width:100%; border-collapse:collapse; margin:8px 0; }
       .cr-body td, .cr-body th { border:1px solid #d8cfbd; padding:5px 8px; font-size:12px; vertical-align:top; }
       .cr-body th { background:#FAF7F2; }
+      /* Surlignage & couleurs : rendu net et continu sur plusieurs lignes dans le PDF */
+      .cr-body span, .cr-body font, .cr-body mark {
+        -webkit-box-decoration-break: clone; box-decoration-break: clone;
+        padding: 1px 0;
+      }
+      .cr-body mark { background: #FFF176; }
     `;
     wrapper.prepend(style);
     document.body.appendChild(wrapper);
+
+    // Points de coupe « sûrs » : bas de chaque bloc (paragraphe, titre, ligne de
+    // tableau, bloc de tâche) mesurés dans le DOM → on ne coupe jamais dans un texte.
+    const wrapperTop = wrapper.getBoundingClientRect().top;
+    const boundaries: number[] = [];
+    wrapper.querySelectorAll(".cr-body p, .cr-body h1, .cr-body h2, .cr-body h3, .cr-body li, .cr-body tr, .cr-body div[data-task-id], .cr-body > div, .cr-body table")
+      .forEach((el) => {
+        const r = (el as HTMLElement).getBoundingClientRect();
+        if (r.height > 0) boundaries.push(r.bottom - wrapperTop);
+      });
+    const wrapperH = wrapper.scrollHeight;
+
     const canvas = await html2canvas(wrapper, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
     document.body.removeChild(wrapper);
 
-    // Découpe intelligente : marges sur chaque page + coupe sur une ligne blanche
-    // pour ne jamais couper une ligne de texte en deux.
     const pdf = new jsPDF({ unit: "pt", format: "a4", orientation: hasResults ? "landscape" : "portrait" });
     const pageW = pdf.internal.pageSize.getWidth();
     const pageH = pdf.internal.pageSize.getHeight();
@@ -249,30 +266,24 @@ export default function MeetingMinutes() {
     const contentH = pageH - margin * 2;
     const pxPerPt = canvas.width / contentW;
     const sliceH = Math.floor(contentH * pxPerPt);
+    const domToCanvas = wrapperH > 0 ? canvas.height / wrapperH : 2;
+    const cuts = [...new Set(boundaries.map((b) => Math.round(b * domToCanvas)))].sort((a, b) => a - b);
 
-    const ctx = canvas.getContext("2d")!;
-    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    const isWhiteRow = (y: number) => {
-      const rowStart = y * canvas.width * 4;
-      for (let x = 0; x < canvas.width; x += 3) {
-        const i = rowStart + x * 4;
-        if (pixels[i] < 245 || pixels[i + 1] < 245 || pixels[i + 2] < 245) return false;
-      }
-      return true;
-    };
     const findCut = (from: number, ideal: number) => {
-      const minY = from + Math.floor(sliceH * 0.55);
-      for (let y = Math.min(ideal, canvas.height - 1); y > minY; y--) {
-        if (isWhiteRow(y)) return y;
+      const minY = from + Math.floor(sliceH * 0.35);
+      let best = -1;
+      for (const c of cuts) {
+        if (c > minY && c <= ideal) best = c;
+        if (c > ideal) break;
       }
-      return ideal;
+      return best > 0 ? best + Math.round(4 * domToCanvas) : ideal;
     };
 
     let start = 0;
     let page = 0;
-    while (start < canvas.height) {
+    while (start < canvas.height - 2) {
       let end = Math.min(start + sliceH, canvas.height);
-      if (end < canvas.height) end = findCut(start, end);
+      if (end < canvas.height) end = Math.min(findCut(start, end), canvas.height);
       const h = Math.max(end - start, 1);
       const pageCanvas = document.createElement("canvas");
       pageCanvas.width = canvas.width;
@@ -281,11 +292,12 @@ export default function MeetingMinutes() {
       pctx.fillStyle = "#ffffff";
       pctx.fillRect(0, 0, pageCanvas.width, h);
       pctx.drawImage(canvas, 0, start, canvas.width, h, 0, 0, canvas.width, h);
-      const img = pageCanvas.toDataURL("image/jpeg", 0.92);
+      const img = pageCanvas.toDataURL("image/jpeg", 0.95);
       if (page > 0) pdf.addPage();
       pdf.addImage(img, "JPEG", margin, margin, contentW, h / pxPerPt);
       start = end;
       page++;
+      if (page > 60) break;
     }
     return pdf;
   };
@@ -365,8 +377,9 @@ export default function MeetingMinutes() {
     }
   };
   const restoreRange = () => {
+    focusEditor();
     const r = savedRangeRef.current;
-    if (!r) { focusEditor(); return; }
+    if (!r || !editorRef.current?.contains(r.commonAncestorContainer)) return;
     const sel = window.getSelection();
     sel?.removeAllRanges();
     sel?.addRange(r);
@@ -374,7 +387,10 @@ export default function MeetingMinutes() {
   const exec = (cmd: string, val?: string) => {
     restoreRange();
     // Couleurs de texte / surlignage : on force le rendu en CSS inline (compatible PDF).
-    if (cmd === "hiliteColor" || cmd === "foreColor") document.execCommand("styleWithCSS", false, "true");
+    if (cmd === "hiliteColor" || cmd === "foreColor") {
+      document.execCommand("styleWithCSS", false, "true");
+      if (cmd === "hiliteColor" && !document.queryCommandSupported?.("hiliteColor")) cmd = "backColor";
+    }
     document.execCommand(cmd, false, val);
     saveRange();
     setActive((a: any) => ({ ...a, content_html: editorRef.current?.innerHTML || "" }));
@@ -391,8 +407,10 @@ export default function MeetingMinutes() {
     }
   };
   const restoreResultsRange = () => {
+    // Le focus doit être dans la colonne Résultats pour que execCommand s'y applique.
+    resultsRef.current?.focus();
     const r = savedResultsRangeRef.current;
-    if (!r) { resultsRef.current?.focus(); return; }
+    if (!r || !resultsRef.current?.contains(r.commonAncestorContainer)) return;
     const sel = window.getSelection();
     sel?.removeAllRanges();
     sel?.addRange(r);
@@ -400,7 +418,11 @@ export default function MeetingMinutes() {
   const syncResults = () => setActive((a: any) => ({ ...a, results_html: resultsRef.current?.innerHTML || "" }));
   const execResults = (cmd: string, val?: string) => {
     restoreResultsRange();
-    if (cmd === "hiliteColor" || cmd === "foreColor") document.execCommand("styleWithCSS", false, "true");
+    if (cmd === "hiliteColor" || cmd === "foreColor") {
+      document.execCommand("styleWithCSS", false, "true");
+      // Certains navigateurs n'implémentent que backColor pour le surlignage.
+      if (cmd === "hiliteColor" && !document.queryCommandSupported?.("hiliteColor")) cmd = "backColor";
+    }
     document.execCommand(cmd, false, val);
     saveResultsRange();
     syncResults();
@@ -815,7 +837,10 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
 
           <p className="text-xs text-foreground/50">Cliquez « Insérer une action » pour créer une tâche réelle (assignation, échéance) : elle est rattachée au pôle de cette fiche, quelle que soit la personne assignée — et aussi au pôle de cette personne s'il est différent. « Insérer des résultats » ouvre une colonne à droite (texte et tableaux modifiables, largeur ajustable par glisser) qui apparaît dans le PDF et l'email, en regard des besoins. À l'envoi, l'email part à tous les membres du pôle concerné (ou à toute l'équipe si « Toutes les équipes »).</p>
 
-          <RecentTasksPanel tasks={recentTasks} poles={poles} poleId={active.pole_id || null} taskPoles={taskPoles} />
+          <RecentTasksPanel
+            tasks={recentTasks} poles={poles} poleId={active.pole_id || null} taskPoles={taskPoles}
+            onEdit={(t: any) => setEditTask(t)}
+          />
         </div>
 
         {taskModal && (
@@ -826,6 +851,22 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
             members={members}
             onClose={() => setTaskModal(false)}
             onCreated={(task) => { setTaskModal(false); insertTaskBlock(task); }}
+          />
+        )}
+        {editTask && (
+          <TaskQuickModal
+            weddingId={wedding!.id}
+            defaultPoleId={active.pole_id || null}
+            poles={poles}
+            members={members}
+            task={editTask}
+            onClose={() => setEditTask(null)}
+            onCreated={(task: any) => {
+              setEditTask(null);
+              setRecentTasks((r) => r.map((x) => (x.id === task.id ? { ...x, ...task } : x)));
+              setTaskPoles((tp) => ({ ...tp, [task.id]: task.pole_id ? [task.pole_id] : [] }));
+              toast.success("Tâche mise à jour");
+            }}
           />
         )}
         {addMember && (
@@ -982,12 +1023,11 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
 
 /* Aperçu des tâches & actions récentes, affiché uniquement dans l'éditeur d'une fiche.
    Si la fiche est rattachée à un pôle, seules les tâches de CE pôle sont listées. */
-function RecentTasksPanel({ tasks, poles, poleId, taskPoles = {} }: any) {
+function RecentTasksPanel({ tasks, poles, poleId, taskPoles = {}, onEdit }: any) {
   const pole = poles.find((p: any) => p.id === poleId);
-  const shown = (poleId
+  const shown = poleId
     ? tasks.filter((t: any) => t.pole_id === poleId || (taskPoles[t.id] || []).includes(poleId))
-    : tasks
-  ).slice(0, 6);
+    : tasks;
   return (
     <div className="bg-card border border-border p-5">
       <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
@@ -1006,7 +1046,7 @@ function RecentTasksPanel({ tasks, poles, poleId, taskPoles = {} }: any) {
       {shown.length === 0 ? (
         <div className="text-sm text-foreground/50 py-2">{pole ? `Aucune tâche rattachée au pôle « ${pole.name} » pour le moment.` : "Aucune tâche pour le moment."}</div>
       ) : (
-        <div className="divide-y divide-border">
+        <div className="divide-y divide-border max-h-[420px] overflow-y-auto">
           {shown.map((t: any) => {
             const tPole = poles.find((p: any) => p.id === t.pole_id);
             const late = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";
@@ -1027,6 +1067,13 @@ function RecentTasksPanel({ tasks, poles, poleId, taskPoles = {} }: any) {
                   </div>
                 </div>
                 <span className="text-[10px] px-2 py-0.5 bg-secondary rounded-full shrink-0">{TASK_STATUS_LABELS[t.status] || t.status}</span>
+                {onEdit && (
+                  <button
+                    onClick={() => onEdit(t)}
+                    title="Modifier cette tâche"
+                    className="shrink-0 p-1.5 border border-border rounded hover:bg-secondary text-foreground/60 hover:text-foreground"
+                  ><Pencil className="w-3.5 h-3.5" /></button>
+                )}
               </div>
             );
           })}
@@ -1185,10 +1232,13 @@ function FolderModal({ weddingId, existingCount, onClose, onCreated }: any) {
   );
 }
 
-function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onCreated }: any) {
+function TaskQuickModal({ weddingId, defaultPoleId, poles, members, task, onClose, onCreated }: any) {
+  const isEdit = !!task;
   const [f, setF] = useState<any>({
-    title: "", assigned_to: "", member_id: "", due_date: "", priority: "medium",
-    pole_id: defaultPoleId || "",
+    title: task?.title || "", assigned_to: task?.assigned_to || "", member_id: task?.member_id || "",
+    due_date: task?.due_date || "", priority: task?.priority || "medium",
+    status: task?.status || "todo",
+    pole_id: task?.pole_id || defaultPoleId || "",
   });
   const [saving, setSaving] = useState(false);
 
@@ -1201,40 +1251,51 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onC
   const save = async () => {
     if (!f.title.trim()) { toast.error("Titre requis"); return; }
     setSaving(true);
-    const { data, error } = await supabase.from("tasks").insert({
-      wedding_id: weddingId,
+    const payload = {
       title: f.title.trim(),
       assigned_to: f.assigned_to || null,
       member_id: f.member_id || null,
       pole_id: f.pole_id || null,
       due_date: f.due_date || null,
       priority: f.priority,
-      status: "todo",
-    }).select().single();
-    if (error) { setSaving(false); toast.error(error.message); return; }
+      status: f.status || "todo",
+    };
+    let data: any = null;
+    if (isEdit) {
+      const res = await supabase.from("tasks").update(payload as any).eq("id", task.id).select().single();
+      if (res.error) { setSaving(false); toast.error(res.error.message); return; }
+      data = res.data;
+    } else {
+      const res = await supabase.from("tasks").insert({ wedding_id: weddingId, ...payload } as any).select().single();
+      if (res.error) { setSaving(false); toast.error(res.error.message); return; }
+      data = res.data;
+    }
 
     // Lier l'équipier à la tâche pour qu'elle apparaisse dans le tableau du pôle
     if (f.member_id) {
-      await supabase.from("task_assignees").insert({ task_id: data.id, member_id: f.member_id });
+      await supabase.from("task_assignees").upsert(
+        { task_id: data.id, member_id: f.member_id } as any,
+        { onConflict: "task_id,member_id", ignoreDuplicates: true }
+      );
     }
 
-    // Rattacher la tâche au pôle de la fiche (prépondérant) ET au pôle de la personne
-    // assignée : elle apparaît dans les deux pôles, et la retirer d'un pôle la laisse dans l'autre.
-    const poleIds = new Set<string>();
-    if (f.pole_id) poleIds.add(f.pole_id);
-    const assignedMember = members.find((x: any) => x.id === f.member_id);
-    if (assignedMember?.pole_id) poleIds.add(assignedMember.pole_id);
-    if (poleIds.size) {
+    // La tâche appartient au pôle de la FICHE, quelle que soit la personne assignée :
+    // on ne la rattache jamais au pôle de l'équipier.
+    if (f.pole_id) {
       await (supabase as any).from("task_poles").upsert(
-        [...poleIds].map((pid) => ({ task_id: data.id, pole_id: pid })),
+        [{ task_id: data.id, pole_id: f.pole_id }],
         { onConflict: "task_id,pole_id", ignoreDuplicates: true }
       );
+      // Retirer les autres rattachements héritées (ex. pôle de l'équipier assigné).
+      await (supabase as any).from("task_poles").delete().eq("task_id", data.id).neq("pole_id", f.pole_id);
     }
     setSaving(false);
 
 
+
+
     // Notify the assigned member by email
-    if (f.member_id) {
+    if (f.member_id && !isEdit) {
       const m = members.find((x: any) => x.id === f.member_id);
       if (m?.email) {
         supabase.functions.invoke("send-transactional-email", {
@@ -1259,7 +1320,7 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onC
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-background border border-border max-w-md w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h3 className="display text-xl">Nouvelle tâche</h3>
+          <h3 className="display text-xl">{isEdit ? "Modifier la tâche" : "Nouvelle tâche"}</h3>
           <button onClick={onClose}><X className="w-4 h-4" /></button>
         </div>
         <textarea autoFocus placeholder="Que faire ? Décrivez la tâche…" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} rows={3} className="w-full px-3 py-2 border border-border bg-card resize-y min-h-[80px]" />
@@ -1291,10 +1352,21 @@ function TaskQuickModal({ weddingId, defaultPoleId, poles, members, onClose, onC
               <option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option>
             </select>
           </div>
+          {isEdit && (
+            <div>
+              <label className="text-xs text-foreground/60">Statut</label>
+              <select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} className="w-full px-3 py-2 border border-border bg-card">
+                <option value="todo">À faire</option>
+                <option value="in_progress">En cours</option>
+                <option value="done">Terminé</option>
+                <option value="late">En retard</option>
+              </select>
+            </div>
+          )}
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <button onClick={onClose} className="px-4 py-2 text-sm border border-border">Annuler</button>
-          <button onClick={save} disabled={saving} className="px-4 py-2 text-sm bg-soft-black text-ivory disabled:opacity-50">{saving ? "…" : "Créer & insérer"}</button>
+          <button onClick={save} disabled={saving} className="px-4 py-2 text-sm bg-soft-black text-ivory disabled:opacity-50">{saving ? "…" : isEdit ? "Enregistrer" : "Créer & insérer"}</button>
         </div>
       </div>
     </div>

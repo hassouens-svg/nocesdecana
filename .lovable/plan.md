@@ -1,96 +1,46 @@
-# Plan — Installation app, notifications & emails transactionnels
+# Vidéo prestataires v4 + Espace Wedding Planner + Traçabilité des activités
 
-## 1. PWA installable (Landing + popup après connexion)
+Quatre chantiers distincts. Je les livre dans cet ordre.
 
-**Manifest & icônes**
-- `public/manifest.webmanifest` : name "Noces de Cana", short_name, theme_color (or/ivoire de la charte), background_color, display `standalone`, start_url `/`, icônes 192/512 (générées depuis le logo existant).
-- Tags `<link rel="manifest">`, `<meta name="theme-color">`, `apple-touch-icon` ajoutés dans `index.html`.
+## 1. Vidéo : mise en avant du plan d'épargne à deux
 
-**Composant `InstallAppButton`** (Landing) — texte "Installer l'application"
-1. Modale : choix **iPhone** / **Android**.
-2. Android : déclenche l'event `beforeinstallprompt` capturé en mémoire → installation native automatique. Fallback : instructions menu navigateur.
-3. iPhone : tutoriel étape par étape illustré (Partager → Sur l'écran d'accueil → Ajouter).
-4. Encadré explicatif : "Installer l'app permet de recevoir des notifications natives quand votre équipe avance sur les tâches ou pour vous alerter d'événements importants."
+Avant la scène finale, ajout d'une nouvelle séquence (~10 s) centrée sur deux fonctionnalités phares :
 
-**Popup post-connexion** (`PostLoginInstallPrompt`)
-- Affiché 1× après première connexion (flag `prompted_install` en localStorage + colonne `weddings.install_prompted`).
-- Propose : Installer l'app + Activer les notifications.
+- **Plan d'épargne à deux** : « Commencez à économiser ensemble », deux noms (mariée / marié), montant mensuel, durée, total à la date du mariage, cases cochées mois par mois, alerte de retard.
+- **Le mobile en mouvement** : maquettes téléphone animées (parallaxe, inclinaison 3D légère, scroll interne des écrans, compteurs qui grimpent), rythme calé sur la musique.
 
-## 2. Notifications natives (Web Push)
+Ajustements associés :
+- Nouvelle voix off : les 7 segments existants sont complétés par un 8e segment (épargne) et le segment final est réécrit pour parler du mode démo + inscription prestataire.
+- Nouveau mixage voix + musique, re-calage des durées de toutes les scènes.
+- Écran de fin retravaillé (texte, hiérarchie, animation du bouton) pour correspondre exactement à la phrase finale.
+- Rendu en `noces-de-cana-prestataires-v4.mp4`.
 
-**Backend**
-- Nouvelle table `push_subscriptions` (user_id, endpoint, p256dh, auth, created_at) + RLS user-scoped + GRANT.
-- Nouvelle table `notification_preferences` (user_id, task_updates bool, task_assigned bool, rsvp_received bool, reminders bool, …) + RLS + GRANT.
-- Secret VAPID : `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (demandés via add_secret).
-- Edge function `push-subscribe` : enregistre la souscription.
-- Edge function `push-send` : envoie via web-push (utilise `npm:web-push`).
-- Service worker `public/sw.js` minimal : gère `push` event + `notificationclick`.
+## 2. Troisième profil à l'inscription : organisateur / wedding planner
 
-**Frontend**
-- Hook `useWebPush` : `register()`, `requestPermission()`, `subscribe()`.
-- Page Settings : section "Notifications" avec switches par type + bouton **Tester** (envoie une notif test via edge function).
-- Déclencheurs : à l'assignation d'une tâche (`tasks.member_id` update/insert) → trigger DB ou côté client appelle `push-send`. À l'avancement d'une tâche → notif aux propriétaires du mariage.
+Sur `/inscription`, un troisième onglet à côté de « En couple » et « Je suis seul·e » : **Organisateur**.
 
-## 3. Emails transactionnels
+- Champs : nom, prénom, société (optionnel), email, téléphone, mot de passe.
+- À la création, le compte est marqué comme profil organisateur (nouveau rôle en base) et n'ouvre pas un mariage personnel mais un **espace organisateur**.
+- Dans son espace : liste de ses mariages clients, création d'un mariage (noms des futurs mariés, date ou « date à définir »), accès au tableau de bord de chaque mariage, réglages du profil organisateur.
+- En admin : possibilité de créer un mariage et de l'attribuer à un organisateur, et de voir quel organisateur suit quel mariage.
 
-**Infra** : déjà en place (`send-transactional-email`, queue, domaine `notify.my-events-church.org`). Sender name passé à **"Noces de Cana"**, from `noreply@…`.
+## 3. Documents : trace des modifications
 
-**Nouveau template `rsvp-noces-confirmation.tsx`**
-- Header : photo principale des mariés (depuis `weddings.cover_photo_url`) + noms format "Claire & Julien".
-- Couleurs charte (or `#C9A961`, ivoire `#FAF7F2`, noir doux).
-- Corps : remerciement, détails événement (date, lieu, table).
-- Identifiant personnel (généré : `NDC-<short_uid>`, stocké dans `guests.personal_code`).
-- QR code en bas (image générée via `https://api.qrserver.com/v1/create-qr-code/?data=…` pointant vers la page de check-in du guest).
-- Footer : "Confirmation au mariage de Claire & Julien".
+Dans l'en-tête de chaque document (comptes rendus, fiches de mission) : « Modifié le JJ/MM à HH:MM par Prénom ». Mis à jour à chaque enregistrement.
 
-**Nouveau template `task-assigned.tsx`**
-- Header Noces de Cana + couple.
-- Corps : "Une nouvelle tâche vous a été attribuée" + titre, description, deadline, lien vers la page membre (`/equipe/<token>`).
+## 4. Tableau de bord : flux d'activité complet
 
-**Déclencheurs**
-- `RsvpPage` : après confirmation, invoke `send-transactional-email` avec template `rsvp-noces-confirmation`. Génère `personal_code` si absent.
-- Page `Tasks` : à l'attribution (`member_id` set), invoke `send-transactional-email` avec template `task-assigned` vers l'email du membre.
+Nouveau bloc « Dernières activités » listant, du plus récent au plus ancien :
+- invitations envoyées et réponses RSVP (accepté / refusé),
+- documents créés ou modifiés,
+- tâches créées, changées de statut, terminées,
+- prestataires ajoutés / étapes franchies,
+- versements du plan d'épargne, lignes de budget,
+- souvenirs et messages du livre d'or.
 
-**Registry** : ajout des 2 templates dans `_shared/transactional-email-templates/registry.ts`.
+Chaque ligne : icône, libellé lisible, auteur, horodatage relatif, lien vers l'élément. Mise à jour en temps réel.
 
-## 4. Migrations DB
-```sql
--- push subscriptions
-CREATE TABLE public.push_subscriptions(...);
-GRANT … TO authenticated, service_role;
-ALTER TABLE … ENABLE RLS;
-CREATE POLICY … (auth.uid() = user_id);
+## Détails techniques
 
--- notification preferences (1 row par user, défaut tout activé)
-CREATE TABLE public.notification_preferences(...);
-
--- guests.personal_code
-ALTER TABLE public.guests ADD COLUMN personal_code text UNIQUE;
-
--- weddings.install_prompted (optionnel — peut rester en localStorage)
-```
-
-## 5. Fichiers créés / modifiés
-
-**Créés**
-- `public/manifest.webmanifest`, `public/sw.js`, icônes PNG
-- `src/components/install/InstallAppButton.tsx`, `InstallInstructionsModal.tsx`, `PostLoginInstallPrompt.tsx`
-- `src/hooks/useWebPush.ts`
-- `src/components/settings/NotificationSettings.tsx`
-- `supabase/functions/push-subscribe/index.ts`, `push-send/index.ts`
-- `supabase/functions/_shared/transactional-email-templates/rsvp-noces-confirmation.tsx`
-- `supabase/functions/_shared/transactional-email-templates/task-assigned.tsx`
-- Migration SQL
-
-**Modifiés**
-- `index.html` (manifest + meta)
-- `src/pages/Landing.tsx` (bouton Installer)
-- `src/components/dashboard/DashboardLayout.tsx` (popup post-login)
-- `src/pages/dashboard/Settings.tsx` (section notifications)
-- `src/pages/RsvpPage.tsx` (envoi email + code perso)
-- `src/pages/dashboard/Tasks.tsx` (envoi email à l'assignation)
-- `supabase/functions/_shared/transactional-email-templates/registry.ts`
-- `supabase/functions/send-transactional-email/index.ts` (SITE_NAME → "Noces de Cana")
-
-## Question pour démarrer
-Pour activer les notifications natives, j'ai besoin de générer une paire de clés **VAPID** (standard Web Push). Je peux les générer automatiquement et te demander de les stocker — ok ?
+- Base : table `wedding_activities` alimentée par triggers sur les tables concernées (guests, documents, tasks, vendors, savings, guestbook) + RLS scopée au mariage ; colonnes `updated_at` / `updated_by` sur les documents ; rôle `planner` dans `user_roles` et table de liaison organisateur ↔ mariage avec policies dédiées.
+- Vidéo : nouvelle scène `VSavings` dans `remotion/src/scenes/`, maquettes téléphone animées via `interpolate`/`spring`, voix off régénérée segment par segment et remixée avec la piste musicale, durées recalées dans `VendorsVideo.tsx` et `Root.tsx`.

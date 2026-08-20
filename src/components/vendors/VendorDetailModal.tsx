@@ -1,10 +1,32 @@
-import { X, Mail, Phone, Globe, Youtube as YoutubeIcon, MapPin, Star } from "lucide-react";
+import { useState } from "react";
+import { X, Mail, Phone, Globe, Youtube as YoutubeIcon, MapPin, Star, ImageOff } from "lucide-react";
 
 function youtubeEmbed(url: string): string | null {
   if (!url) return null;
   const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
   return m ? `https://www.youtube.com/embed/${m[1]}` : null;
 }
+
+function PortfolioImage({ src }: { src: string }) {
+  const [err, setErr] = useState(false);
+  if (err)
+    return (
+      <div className="w-full aspect-square rounded flex items-center justify-center bg-[linear-gradient(135deg,hsl(38_38%_93%),hsl(35_28%_86%))]">
+        <ImageOff className="w-5 h-5 text-gold-dark/40" />
+      </div>
+    );
+  return (
+    <img
+      src={src}
+      alt=""
+      referrerPolicy="no-referrer"
+      onError={() => setErr(true)}
+      className="w-full aspect-square object-cover rounded"
+      loading="lazy"
+    />
+  );
+}
+
 
 export function VendorDetailModal({ v, onClose }: { v: any; onClose: () => void }) {
   const embed = youtubeEmbed(v.youtube_url || "");
@@ -51,22 +73,24 @@ export function VendorDetailModal({ v, onClose }: { v: any; onClose: () => void 
         </div>
 
         <div className="p-6 space-y-5">
-          {v.description && <p className="text-foreground/80 leading-relaxed">{v.description}</p>}
+          {v.description && (
+            <p className="text-foreground/80 leading-relaxed whitespace-pre-line">{v.description}</p>
+          )}
 
           <div className="grid sm:grid-cols-2 gap-3 text-sm">
             {v.contact_email && (
-              <a href={`mailto:${v.contact_email}`} className="flex items-center gap-2 hover:text-gold">
-                <Mail className="w-4 h-4" /> {v.contact_email}
+              <a href={`mailto:${v.contact_email}`} className="flex items-center gap-2 hover:text-gold break-all">
+                <Mail className="w-4 h-4 shrink-0" /> {v.contact_email}
               </a>
             )}
             {v.contact_phone && (
               <a href={`tel:${v.contact_phone}`} className="flex items-center gap-2 hover:text-gold">
-                <Phone className="w-4 h-4" /> {v.contact_phone}
+                <Phone className="w-4 h-4 shrink-0" /> {v.contact_phone}
               </a>
             )}
             {v.website && (
               <a href={v.website} target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:text-gold break-all">
-                <Globe className="w-4 h-4 shrink-0" /> {v.website}
+                <Globe className="w-4 h-4 shrink-0" /> {v.website.replace(/^https?:\/\/(www\.)?/, "")}
               </a>
             )}
             {v.youtube_url && (
@@ -76,16 +100,25 @@ export function VendorDetailModal({ v, onClose }: { v: any; onClose: () => void 
             )}
           </div>
 
+          {!v.contact_email && !v.contact_phone && v.website && (
+            <p className="text-xs text-foreground/50">
+              Contact direct disponible sur le site du prestataire.
+            </p>
+          )}
+
           {v.photos && v.photos.length > 0 && (
             <div>
-              <div className="text-[10px] uppercase tracking-widest text-foreground/60 mb-2">Photos</div>
+              <div className="text-[10px] uppercase tracking-widest text-foreground/60 mb-2">
+                Portfolio ({v.photos.length})
+              </div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                 {v.photos.map((url: string, i: number) => (
-                  <img key={i} src={url} alt="" className="w-full aspect-square object-cover rounded" loading="lazy" />
+                  <PortfolioImage key={i} src={url} />
                 ))}
               </div>
             </div>
           )}
+
 
           {embed && (
             <div>

@@ -387,9 +387,9 @@ export default function VendorsDirectory() {
               )}
             </div>
 
-            {/* Carte desktop (sticky) */}
+            {/* Carte desktop : figée pendant que la liste défile */}
             {isDesktop && (
-              <div className="sticky top-40">
+              <div className="sticky top-40 self-start">
                 <div className="rounded-2xl overflow-hidden border border-border shadow-soft h-[calc(100vh-11rem)] min-h-[480px]">
                   <VendorMap vendors={sorted} userPos={userPos} onSelect={setSelected} className="h-full" />
                 </div>

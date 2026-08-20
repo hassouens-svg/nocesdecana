@@ -135,6 +135,7 @@ const ScreenTracking: React.FC = () => {
                 borderRadius: 14,
                 padding: "12px 14px",
                 marginBottom: 9,
+                position: "relative",
                 transform: `scale(${1 + pop * 0.03 - (pop > 0.9 ? 0.03 : 0)})`,
               }}
             >
@@ -153,11 +154,21 @@ const ScreenTracking: React.FC = () => {
                 {on ? "✓" : ""}
               </span>
               <span style={{ flex: 1, fontFamily: playfair, fontSize: 16, lineHeight: 1, color: C.softBlack }}>{m}</span>
-              {late ? (
-                <span style={{ fontSize: 9.5, lineHeight: 1, letterSpacing: 1.2, textTransform: "uppercase", color: C.red }}>En retard</span>
-              ) : (
-                <span style={{ fontFamily: inter, fontSize: 12.5, lineHeight: 1, color: on ? C.goldDeep : "rgba(42,38,32,.35)" }}>700 €</span>
-              )}
+              <span
+                style={{
+                  position: "absolute",
+                  right: 14,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  fontFamily: inter,
+                  fontSize: late ? 9.5 : 12.5,
+                  letterSpacing: late ? 1.2 : 0,
+                  textTransform: late ? "uppercase" : "none",
+                  color: late ? C.red : on ? C.goldDeep : "rgba(42,38,32,.35)",
+                }}
+              >
+                {late ? "En retard" : "700 €"}
+              </span>
             </div>
           );
         })}

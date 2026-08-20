@@ -445,52 +445,126 @@ export const VSteps: React.FC = () => {
 /* ===================== 7. CTA ===================== */
 export const VCta: React.FC = () => {
   const frame = useCurrentFrame();
-  const s = useIn(6, 200, 90);
+  const glow = 0.5 + Math.sin(frame * 0.05) * 0.5;
+  const sweep = interpolate(frame, [24, 96], [-40, 140], { extrapolateRight: "clamp" });
+  const chips = [
+    { i: "✦", t: "Mode démo gratuit", s: "Testez la plateforme en 1 clic" },
+    { i: "◆", t: "Tout-en-un", s: "Budget, invités, plan de table, prestataires" },
+    { i: "☎", t: "Prestataire ?", s: "Inscrivez-vous gratuitement à l’annuaire" },
+  ];
   return (
-    <AbsoluteFill style={{ background: "#0F0D0A" }}>
+    <AbsoluteFill>
+      <IvoryBg />
+      {/* halo doré animé */}
       <AbsoluteFill
         style={{
-          background: `radial-gradient(circle at 50% 42%, rgba(201,169,97,.28), transparent 58%), radial-gradient(circle at ${
-            50 + Math.sin(frame * 0.012) * 14
-          }% 80%, rgba(228,211,163,.16), transparent 55%)`,
+          background: `radial-gradient(circle at 50% 34%, rgba(201,169,97,${0.16 + glow * 0.16}), transparent 55%), radial-gradient(circle at ${
+            30 + Math.sin(frame * 0.014) * 18
+          }% 88%, rgba(228,211,163,.4), transparent 55%)`,
         }}
       />
-      <Sparkles count={34} color={C.goldLight} />
-      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", gap: 30 }}>
-        <Logo width={520} delay={4} />
-        <div style={{ opacity: useIn(20, 200, 90), color: C.goldLight, fontFamily: inter, fontSize: 17, letterSpacing: 8, textTransform: "uppercase" }}>
+      {/* cercles concentriques qui respirent */}
+      {[0, 1, 2].map((i) => {
+        const p = ((frame + i * 46) % 138) / 138;
+        return (
+          <span
+            key={i}
+            style={{
+              position: "absolute", left: "50%", top: "34%", width: 520, height: 520, marginLeft: -260, marginTop: -260,
+              borderRadius: "50%", border: `1.5px solid rgba(184,147,90,${0.35 * (1 - p)})`,
+              transform: `scale(${0.4 + p * 1.5})`,
+            }}
+          />
+        );
+      })}
+      <Sparkles count={26} color={C.goldDeep} />
+
+      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", gap: 22 }}>
+        <Logo width={430} delay={2} />
+        <div
+          style={{
+            opacity: useIn(16, 200, 90), color: C.goldDeep, fontFamily: inter, fontSize: 16,
+            letterSpacing: 8, textTransform: "uppercase",
+          }}
+        >
           330+ prestataires · 195 villes
         </div>
+
         <div
           style={{
-            fontFamily: playfair, fontSize: 62, color: C.ivory, textAlign: "center", marginTop: 8,
-            opacity: useIn(30, 22, 130), maxWidth: 1250, lineHeight: 1.15,
+            position: "relative", overflow: "hidden", marginTop: 6, textAlign: "center",
+            fontFamily: playfair, fontSize: 60, color: C.softBlack, lineHeight: 1.16, maxWidth: 1320,
+            opacity: useIn(24, 22, 130),
+            transform: `translateY(${(1 - useIn(24, 22, 130)) * 26}px)`,
           }}
         >
-          Réservez votre <span style={{ fontFamily: italiana, color: C.goldLight }}>échange gratuit</span>
+          Testez <span style={{ fontFamily: italiana, color: C.goldDeep }}>Noces de Cana</span> en mode démo,
           <br />
-          avec l’équipe Noces de Cana
+          la plateforme tout-en-un de votre mariage
+          <span
+            style={{
+              position: "absolute", top: 0, bottom: 0, left: `${sweep}%`, width: "22%",
+              background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.75), rgba(255,255,255,0))",
+              transform: "skewX(-14deg)",
+            }}
+          />
         </div>
+
+        <div style={{ display: "flex", gap: 18, marginTop: 22 }}>
+          {chips.map((c, i) => {
+            const b = useIn(44 + i * 9, 18, 170);
+            return (
+              <div
+                key={c.t}
+                style={{
+                  width: 350, padding: "24px 26px", borderRadius: 20, background: "rgba(255,255,255,.94)",
+                  border: "1px solid rgba(201,169,97,.5)", boxShadow: "0 34px 70px -40px rgba(90,70,32,.55)",
+                  opacity: b, transform: `translateY(${(1 - b) * 34}px) scale(${0.94 + b * 0.06})`,
+                  display: "flex", gap: 14, alignItems: "flex-start", textAlign: "left",
+                }}
+              >
+                <span
+                  style={{
+                    width: 44, height: 44, flex: "0 0 44px", borderRadius: 12, display: "grid", placeItems: "center",
+                    background: `linear-gradient(140deg,${C.goldLight},${C.goldDeep})`, color: "#fff", fontSize: 20,
+                  }}
+                >
+                  {c.i}
+                </span>
+                <span>
+                  <span style={{ display: "block", fontFamily: playfair, fontSize: 25, color: C.softBlack }}>{c.t}</span>
+                  <span style={{ display: "block", fontFamily: inter, fontSize: 15, color: "rgba(42,38,32,.62)", marginTop: 5, lineHeight: 1.4 }}>
+                    {c.s}
+                  </span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
         <div
           style={{
-            marginTop: 18, display: "flex", alignItems: "center", gap: 16, padding: "20px 42px", borderRadius: 99,
-            background: `linear-gradient(120deg,${C.gold},${C.goldDeep})`, color: "#1A1A1A",
-            fontFamily: inter, fontWeight: 700, fontSize: 26, letterSpacing: 1,
-            boxShadow: `0 30px 70px -30px rgba(201,169,97,.9)`,
-            opacity: useIn(52, 200, 90),
-            transform: `scale(${1 + Math.sin(frame * 0.09) * 0.012})`,
+            marginTop: 26, display: "flex", alignItems: "center", gap: 14, padding: "19px 44px", borderRadius: 99,
+            background: `linear-gradient(120deg,${C.gold},${C.goldDeep})`, color: "#fff",
+            fontFamily: inter, fontWeight: 700, fontSize: 25, letterSpacing: 1,
+            boxShadow: `0 26px 60px -26px rgba(184,147,90,${0.6 + glow * 0.4})`,
+            opacity: useIn(76, 200, 90),
+            transform: `scale(${1 + Math.sin(frame * 0.09) * 0.014})`,
           }}
         >
-          ☎ Prendre rendez-vous
+          ✦ Essayer gratuitement
         </div>
-        <div style={{ fontFamily: italiana, fontSize: 34, color: C.goldLight, letterSpacing: 4, opacity: useIn(72, 200, 90), marginTop: 12 }}>
+        <div style={{ fontFamily: italiana, fontSize: 34, color: C.goldDeep, letterSpacing: 5, opacity: useIn(94, 200, 90), marginTop: 8 }}>
           nocesdecana.app
         </div>
       </AbsoluteFill>
-      <AbsoluteFill style={{ opacity: interpolate(frame, [176, 204], [0, 1], { extrapolateLeft: "clamp" }), background: "#0F0D0A" }} />
+      <AbsoluteFill
+        style={{ opacity: interpolate(frame, [182, 204], [0, 1], { extrapolateLeft: "clamp" }), background: "#FFFDF7" }}
+      />
     </AbsoluteFill>
   );
 };
+
 
 /* Aperçus réels de l'app (bureau/mobile) utilisés en incrustation */
 export const AppOverlay: React.FC<{ delay?: number }> = ({ delay = 0 }) => {

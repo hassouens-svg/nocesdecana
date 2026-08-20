@@ -222,7 +222,7 @@ const Inscription = () => {
         <Field label="Mot de passe" type="password" value={form.password} onChange={(v) => setForm({ ...form, password: v })} required minLength={8} />
 
         {/* Date connue ou non */}
-        <div>
+        <div className={mode === "planner" ? "hidden" : undefined}>
           <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Avez-vous déjà la date ?</label>
           <div className="grid grid-cols-2 gap-2">
             <button

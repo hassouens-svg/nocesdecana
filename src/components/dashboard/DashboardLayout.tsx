@@ -159,7 +159,7 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
             </a>
           </div>
         </header>
-        <main className="flex-1 p-4 md:p-10 overflow-x-hidden">
+        <main className="flex-1 p-4 md:p-10 overflow-x-clip">
           {title && <h1 className="display text-2xl md:text-4xl mb-6 md:mb-8">{title}</h1>}
           {children}
         </main>

@@ -25,8 +25,27 @@ Deno.serve(async (req) => {
 
     await requireAdmin(req, sb);
     const body = await req.json();
-    const { email, password, partner1_name, partner2_name, wedding_date, plan, slug } = body;
-    if (!email || !password || !partner1_name || !partner2_name || !slug) throw new Error("missing fields");
+    const { email, password, partner1_name, partner2_name, wedding_date, plan, slug, planner_user_id, client_label } = body;
+    if (!partner1_name || !partner2_name || !slug) throw new Error("missing fields");
+
+    // Mariage rattaché à un organisateur existant : pas de nouveau compte utilisateur
+    if (planner_user_id) {
+      const { data: planner, error: pErr } = await sb
+        .from("planner_profiles").select("user_id,email").eq("user_id", planner_user_id).maybeSingle();
+      if (pErr) throw pErr;
+      if (!planner) throw new Error("organisateur introuvable");
+      const { error: wErr } = await sb.from("weddings").insert({
+        user_id: planner_user_id, planner_id: planner_user_id,
+        client_label: client_label || `${partner1_name} & ${partner2_name}`,
+        email: email || planner.email, partner1_name, partner2_name,
+        wedding_date: wedding_date || null, plan: plan || "free", slug,
+      });
+      if (wErr) throw wErr;
+      return new Response(JSON.stringify({ success: true, planner_user_id }), { headers: { ...cors, "Content-Type": "application/json" } });
+    }
+
+    if (!email || !password) throw new Error("missing fields");
+
 
     const { data: created, error: createErr } = await sb.auth.admin.createUser({
       email, password, email_confirm: true,

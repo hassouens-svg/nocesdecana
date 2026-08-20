@@ -57,7 +57,7 @@ export function AdminLayout({ children, title }: { children: ReactNode; title?: 
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
       {/* Desktop sidebar */}
-      <div className="hidden md:flex">
+      <div className="hidden md:flex sticky top-0 h-screen">
         <Sidebar />
       </div>
 

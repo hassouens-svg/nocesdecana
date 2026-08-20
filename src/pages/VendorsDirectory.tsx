@@ -21,15 +21,20 @@ const haversineKm = (lat1: number, lon1: number, lat2: number, lon2: number) => 
 
 const RADII = [25, 50, 100];
 
-function CoverImage({ src, alt, name }: { src: string; alt: string; name: string }) {
+function CoverFallback({ name, category }: { name: string; category?: string | null }) {
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-[linear-gradient(135deg,hsl(38_38%_93%),hsl(35_28%_86%))]">
+      <span className="display text-4xl text-gold-dark/50">{name.slice(0, 1).toUpperCase()}</span>
+      {category && (
+        <span className="text-[9px] uppercase tracking-[0.2em] text-gold-dark/70">{category}</span>
+      )}
+    </div>
+  );
+}
+
+function CoverImage({ src, alt, name, category }: { src: string; alt: string; name: string; category?: string | null }) {
   const [err, setErr] = useState(false);
-  if (err) {
-    return (
-      <div className="w-full h-full flex items-center justify-center">
-        <span className="display text-4xl text-gold-dark/40">{name.slice(0, 1)}</span>
-      </div>
-    );
-  }
+  if (err) return <CoverFallback name={name} category={category} />;
   return (
     <img
       src={src}
@@ -300,13 +305,9 @@ export default function VendorsDirectory() {
                   >
                     <div className="relative h-44 bg-ivory-warm overflow-hidden">
                       {cover ? (
-                        <CoverImage src={cover} alt={v.company_name || v.name} name={v.company_name || v.name} />
+                        <CoverImage src={cover} alt={v.company_name || v.name} name={v.company_name || v.name} category={v.category} />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <span className="display text-4xl text-gold-dark/40">
-                            {(v.company_name || v.name).slice(0, 1)}
-                          </span>
-                        </div>
+                        <CoverFallback name={v.company_name || v.name} category={v.category} />
                       )}
                       {starred && (
                         <div className="absolute top-3 left-3 flex items-center gap-1 bg-white/95 px-2.5 py-1 rounded-full shadow-soft">
@@ -387,9 +388,9 @@ export default function VendorsDirectory() {
               )}
             </div>
 
-            {/* Carte desktop (sticky) */}
+            {/* Carte desktop : figée pendant que la liste défile */}
             {isDesktop && (
-              <div className="sticky top-40">
+              <div className="sticky top-40 self-start">
                 <div className="rounded-2xl overflow-hidden border border-border shadow-soft h-[calc(100vh-11rem)] min-h-[480px]">
                   <VendorMap vendors={sorted} userPos={userPos} onSelect={setSelected} className="h-full" />
                 </div>

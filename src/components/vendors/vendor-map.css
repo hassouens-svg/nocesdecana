@@ -28,15 +28,25 @@
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 4px 12px 4px 4px;
+  gap: 8px;
+  padding: 5px 14px 5px 5px;
   background: hsl(0 0% 100% / 0.97);
   border: 1px solid hsl(38 30% 82%);
-  border-radius: 9999px;
+  border-radius: 22px;
   box-shadow: 0 6px 18px hsl(30 12% 12% / 0.22);
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
-  white-space: nowrap;
+}
+
+.vm-pill:hover,
+.vm-pill:focus-within {
+  z-index: 900;
+}
+
+.vm-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .vm-pill:hover {

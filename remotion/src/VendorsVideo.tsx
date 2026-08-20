@@ -2,14 +2,15 @@ import React from "react";
 import { AbsoluteFill, Audio, Series, staticFile } from "remotion";
 import { C } from "./theme";
 import { VCategories, VCta, VGeo, VHook, VMapFrance, VProfile, VSteps } from "./scenes/VendorScenes";
+import { VSavings } from "./scenes/SavingsScene";
 
-/* Durées calées exactement sur les 7 segments de voix off (25 fps) */
-export const VENDOR_SCENES = [156, 235, 245, 181, 189, 195, 321];
+/* Durées calées exactement sur les 8 segments de voix off (25 fps) */
+export const VENDOR_SCENES = [183, 197, 266, 190, 207, 220, 365, 337];
 export const VENDORS_DURATION = VENDOR_SCENES.reduce((a, b) => a + b, 0);
 
 export const VendorsVideo: React.FC = () => (
   <AbsoluteFill style={{ backgroundColor: C.ivory, overflow: "hidden" }}>
-    <Audio src={staticFile("audio-prestataires-v3.mp3")} />
+    <Audio src={staticFile("audio-prestataires-v4.mp3")} />
     <Series>
       <Series.Sequence durationInFrames={VENDOR_SCENES[0]}>
         <VHook />
@@ -30,8 +31,12 @@ export const VendorsVideo: React.FC = () => (
         <VSteps />
       </Series.Sequence>
       <Series.Sequence durationInFrames={VENDOR_SCENES[6]}>
+        <VSavings />
+      </Series.Sequence>
+      <Series.Sequence durationInFrames={VENDOR_SCENES[7]}>
         <VCta />
       </Series.Sequence>
     </Series>
   </AbsoluteFill>
 );
+

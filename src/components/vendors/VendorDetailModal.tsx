@@ -1,10 +1,32 @@
-import { X, Mail, Phone, Globe, Youtube as YoutubeIcon, MapPin, Star } from "lucide-react";
+import { useState } from "react";
+import { X, Mail, Phone, Globe, Youtube as YoutubeIcon, MapPin, Star, ImageOff } from "lucide-react";
 
 function youtubeEmbed(url: string): string | null {
   if (!url) return null;
   const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
   return m ? `https://www.youtube.com/embed/${m[1]}` : null;
 }
+
+function PortfolioImage({ src }: { src: string }) {
+  const [err, setErr] = useState(false);
+  if (err)
+    return (
+      <div className="w-full aspect-square rounded flex items-center justify-center bg-[linear-gradient(135deg,hsl(38_38%_93%),hsl(35_28%_86%))]">
+        <ImageOff className="w-5 h-5 text-gold-dark/40" />
+      </div>
+    );
+  return (
+    <img
+      src={src}
+      alt=""
+      referrerPolicy="no-referrer"
+      onError={() => setErr(true)}
+      className="w-full aspect-square object-cover rounded"
+      loading="lazy"
+    />
+  );
+}
+
 
 export function VendorDetailModal({ v, onClose }: { v: any; onClose: () => void }) {
   const embed = youtubeEmbed(v.youtube_url || "");

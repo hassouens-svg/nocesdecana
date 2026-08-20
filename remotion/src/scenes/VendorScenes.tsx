@@ -148,9 +148,17 @@ export const VMapFrance: React.FC = () => {
 /* ===================== 3. CATÉGORIES (245) ===================== */
 export const VCategories: React.FC = () => {
   const frame = useCurrentFrame();
-  const active = Math.min(
-    CATEGORIES.length - 1,
-    Math.floor(interpolate(frame, [18, 214], [0, CATEGORIES.length], { extrapolateRight: "clamp" }))
+  const active = Math.max(
+    0,
+    Math.min(
+      CATEGORIES.length - 1,
+      Math.floor(
+        interpolate(frame, [18, 214], [0, CATEGORIES.length], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        })
+      )
+    )
   );
   const zoom = interpolate(frame, [0, 245], [Z_FRANCE * 1.14, Z_FRANCE * 1.04]);
   const cat = CATEGORIES[active];

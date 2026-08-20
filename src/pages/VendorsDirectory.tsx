@@ -327,7 +327,7 @@ export default function VendorsDirectory() {
                       <div className="text-[10px] uppercase tracking-widest text-gold-dark mb-1">
                         {v.category || "Prestataire"}
                       </div>
-                      <h3 className="display text-lg text-soft-black leading-snug">
+                      <h3 className="display text-lg text-soft-black leading-snug break-words">
                         {v.company_name || v.name}
                       </h3>
                       {v.city && (

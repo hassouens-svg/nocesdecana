@@ -710,6 +710,7 @@ export type Database = {
           results_html: string | null
           title: string
           updated_at: string
+          updated_by_name: string | null
           wedding_id: string
         }
         Insert: {
@@ -729,6 +730,7 @@ export type Database = {
           results_html?: string | null
           title?: string
           updated_at?: string
+          updated_by_name?: string | null
           wedding_id: string
         }
         Update: {
@@ -748,6 +750,7 @@ export type Database = {
           results_html?: string | null
           title?: string
           updated_at?: string
+          updated_by_name?: string | null
           wedding_id?: string
         }
         Relationships: [
@@ -966,6 +969,39 @@ export type Database = {
           shape?: string
           wedding_id?: string
           width?: number
+        }
+        Relationships: []
+      }
+      planner_profiles: {
+        Row: {
+          company: string | null
+          created_at: string
+          email: string
+          first_name: string
+          last_name: string | null
+          phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company?: string | null
+          created_at?: string
+          email: string
+          first_name: string
+          last_name?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company?: string | null
+          created_at?: string
+          email?: string
+          first_name?: string
+          last_name?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1851,6 +1887,7 @@ export type Database = {
           ceremony_parking: string | null
           ceremony_time: string | null
           checkin_token: string | null
+          client_label: string | null
           closing_image_url: string | null
           color_palette_text: string | null
           couple_photo_url: string | null
@@ -1909,6 +1946,7 @@ export type Database = {
           partner2_name: string
           photo_shape: string
           plan: string
+          planner_id: string | null
           primary_color: string | null
           program_items: Json | null
           program_style: string
@@ -1968,6 +2006,7 @@ export type Database = {
           ceremony_parking?: string | null
           ceremony_time?: string | null
           checkin_token?: string | null
+          client_label?: string | null
           closing_image_url?: string | null
           color_palette_text?: string | null
           couple_photo_url?: string | null
@@ -2026,6 +2065,7 @@ export type Database = {
           partner2_name: string
           photo_shape?: string
           plan?: string
+          planner_id?: string | null
           primary_color?: string | null
           program_items?: Json | null
           program_style?: string
@@ -2085,6 +2125,7 @@ export type Database = {
           ceremony_parking?: string | null
           ceremony_time?: string | null
           checkin_token?: string | null
+          client_label?: string | null
           closing_image_url?: string | null
           color_palette_text?: string | null
           couple_photo_url?: string | null
@@ -2143,6 +2184,7 @@ export type Database = {
           partner2_name?: string
           photo_shape?: string
           plan?: string
+          planner_id?: string | null
           primary_color?: string | null
           program_items?: Json | null
           program_style?: string
@@ -2463,6 +2505,7 @@ export type Database = {
           ceremony_parking: string | null
           ceremony_time: string | null
           checkin_token: string | null
+          client_label: string | null
           closing_image_url: string | null
           color_palette_text: string | null
           couple_photo_url: string | null
@@ -2521,6 +2564,7 @@ export type Database = {
           partner2_name: string
           photo_shape: string
           plan: string
+          planner_id: string | null
           primary_color: string | null
           program_items: Json | null
           program_style: string
@@ -2586,6 +2630,10 @@ export type Database = {
         Returns: undefined
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      log_activity: {
+        Args: { _description: string; _type: string; _wedding_id: string }
+        Returns: undefined
+      }
       move_to_dlq: {
         Args: {
           dlq_name: string

@@ -34,6 +34,7 @@ import Tasks from "./pages/dashboard/Tasks";
 import Budget from "./pages/dashboard/Budget";
 import Menus from "./pages/dashboard/Menus";
 import Vendors from "./pages/dashboard/Vendors";
+import MyVendors from "./pages/dashboard/MyVendors";
 import MyPage from "./pages/dashboard/MyPage";
 import Gallery from "./pages/dashboard/Gallery";
 import Envelope from "./pages/dashboard/Envelope";
@@ -95,6 +96,7 @@ const App = () => (
           <Route path="/dashboard/budget" element={<FeatureGate feature="budget"><Budget /></FeatureGate>} />
           <Route path="/dashboard/menus" element={<FeatureGate feature="menus"><Menus /></FeatureGate>} />
           <Route path="/dashboard/prestataires" element={<FeatureGate feature="prestataires"><Vendors /></FeatureGate>} />
+          <Route path="/dashboard/mes-prestataires" element={<FeatureGate feature="prestataires"><MyVendors /></FeatureGate>} />
           <Route path="/dashboard/ma-page" element={<FeatureGate feature="ma-page"><MyPage /></FeatureGate>} />
           <Route path="/dashboard/galerie" element={<FeatureGate feature="galerie"><Gallery /></FeatureGate>} />
           <Route path="/dashboard/enveloppe" element={<FeatureGate feature="invitation"><Envelope /></FeatureGate>} />

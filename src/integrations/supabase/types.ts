@@ -1577,6 +1577,57 @@ export type Database = {
           },
         ]
       }
+      vendor_favorites: {
+        Row: {
+          contacted_at: string | null
+          created_at: string
+          id: string
+          notes: string | null
+          quote_amount: number | null
+          stage: string
+          updated_at: string
+          vendor_id: string
+          wedding_id: string
+        }
+        Insert: {
+          contacted_at?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          quote_amount?: number | null
+          stage?: string
+          updated_at?: string
+          vendor_id: string
+          wedding_id: string
+        }
+        Update: {
+          contacted_at?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          quote_amount?: number | null
+          stage?: string
+          updated_at?: string
+          vendor_id?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_favorites_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_favorites_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendor_submissions: {
         Row: {
           admin_note: string | null

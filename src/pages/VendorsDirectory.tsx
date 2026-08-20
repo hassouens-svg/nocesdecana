@@ -340,27 +340,29 @@ export default function VendorsDirectory() {
                           {v.description}
                         </p>
                       )}
+                      {(v.contact_phone || v.contact_email) && (
+                        <div className="mt-2.5 space-y-1">
+                          {v.contact_phone && (
+                            <a
+                              href={`tel:${v.contact_phone}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="flex items-center gap-1.5 text-xs text-foreground/70 hover:text-gold-dark break-all"
+                            >
+                              <Phone className="w-3.5 h-3.5 shrink-0" /> {v.contact_phone}
+                            </a>
+                          )}
+                          {v.contact_email && (
+                            <a
+                              href={`mailto:${v.contact_email}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="flex items-center gap-1.5 text-xs text-foreground/70 hover:text-gold-dark break-all"
+                            >
+                              <Mail className="w-3.5 h-3.5 shrink-0" /> {v.contact_email}
+                            </a>
+                          )}
+                        </div>
+                      )}
                       <div className="flex items-center gap-3 mt-3 pt-3 border-t border-border/60">
-                        {v.contact_email && (
-                          <a
-                            href={`mailto:${v.contact_email}`}
-                            onClick={(e) => e.stopPropagation()}
-                            aria-label="Email"
-                            className="text-foreground/50 hover:text-gold-dark"
-                          >
-                            <Mail className="w-4 h-4" />
-                          </a>
-                        )}
-                        {v.contact_phone && (
-                          <a
-                            href={`tel:${v.contact_phone}`}
-                            onClick={(e) => e.stopPropagation()}
-                            aria-label="Téléphone"
-                            className="text-foreground/50 hover:text-gold-dark"
-                          >
-                            <Phone className="w-4 h-4" />
-                          </a>
-                        )}
                         {v.website && (
                           <a
                             href={v.website}

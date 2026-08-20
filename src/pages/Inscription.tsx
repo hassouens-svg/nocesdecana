@@ -166,24 +166,44 @@ const Inscription = () => {
     >
       <form onSubmit={submit} className="space-y-5">
         {/* Mode d'inscription */}
-        <div className="grid grid-cols-2 gap-2 p-1 bg-secondary/40 border border-border">
+        <div className="grid grid-cols-3 gap-2 p-1 bg-secondary/40 border border-border">
           <button
             type="button"
             onClick={() => setMode("couple")}
-            className={`flex items-center justify-center gap-2 py-2.5 text-[11px] uppercase tracking-widest transition-colors ${mode === "couple" ? "bg-soft-black text-ivory" : "text-foreground/60 hover:text-foreground"}`}
+            className={`flex items-center justify-center gap-1.5 py-2.5 text-[10px] uppercase tracking-widest transition-colors ${mode === "couple" ? "bg-soft-black text-ivory" : "text-foreground/60 hover:text-foreground"}`}
           >
             <Heart className="w-3.5 h-3.5" /> À deux
           </button>
           <button
             type="button"
             onClick={() => setMode("solo")}
-            className={`flex items-center justify-center gap-2 py-2.5 text-[11px] uppercase tracking-widest transition-colors ${mode === "solo" ? "bg-soft-black text-ivory" : "text-foreground/60 hover:text-foreground"}`}
+            className={`flex items-center justify-center gap-1.5 py-2.5 text-[10px] uppercase tracking-widest transition-colors ${mode === "solo" ? "bg-soft-black text-ivory" : "text-foreground/60 hover:text-foreground"}`}
           >
-            <User className="w-3.5 h-3.5" /> Je suis seul·e
+            <User className="w-3.5 h-3.5" /> Seul·e
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("planner")}
+            className={`flex items-center justify-center gap-1.5 py-2.5 text-[10px] uppercase tracking-widest transition-colors ${mode === "planner" ? "bg-soft-black text-ivory" : "text-foreground/60 hover:text-foreground"}`}
+          >
+            <Briefcase className="w-3.5 h-3.5" /> Organisateur
           </button>
         </div>
 
-        {mode === "couple" ? (
+        {mode === "planner" ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Prénom" value={planner.first_name} onChange={(v: string) => setPlanner({ ...planner, first_name: v })} required />
+              <Field label="Nom" value={planner.last_name} onChange={(v: string) => setPlanner({ ...planner, last_name: v })} />
+            </div>
+            <Field label="Société (optionnel)" value={planner.company} onChange={(v: string) => setPlanner({ ...planner, company: v })} />
+            <Field label="Téléphone" value={planner.phone} onChange={(v: string) => setPlanner({ ...planner, phone: v })} />
+            <p className="text-xs text-foreground/60 leading-relaxed">
+              Vous accédez à un <strong>espace organisateur</strong> : créez et gérez autant de mariages clients
+              que nécessaire, chacun avec son tableau de bord complet.
+            </p>
+          </div>
+        ) : mode === "couple" ? (
           <div className="grid grid-cols-2 gap-4">
             <Field label="Prénom Marié·e 1" value={form.p1} onChange={(v) => setForm({ ...form, p1: v })} required />
             <Field label="Prénom Marié·e 2" value={form.p2} onChange={(v) => setForm({ ...form, p2: v })} required />

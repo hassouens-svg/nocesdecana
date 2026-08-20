@@ -34,6 +34,7 @@ import Tasks from "./pages/dashboard/Tasks";
 import Budget from "./pages/dashboard/Budget";
 import Menus from "./pages/dashboard/Menus";
 import Vendors from "./pages/dashboard/Vendors";
+import MyVendors from "./pages/dashboard/MyVendors";
 import MyPage from "./pages/dashboard/MyPage";
 import Gallery from "./pages/dashboard/Gallery";
 import Envelope from "./pages/dashboard/Envelope";

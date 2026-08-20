@@ -15,7 +15,7 @@ const Z_DIJON = fitZoom("dijon", 46.92, 47.46, 4.72, 6.16, 1420, 900);
 /* ===================== 1. HOOK (156) ===================== */
 export const VHook: React.FC = () => {
   const frame = useCurrentFrame();
-  const out = interpolate(frame, [132, 156], [1, 0], { extrapolateLeft: "clamp" });
+  const out = interpolate(frame, [160, 183], [1, 0], { extrapolateLeft: "clamp" });
   const zoom = interpolate(frame, [0, 156], [Z_FRANCE * 1.02, Z_FRANCE * 1.14]);
   return (
     <AbsoluteFill style={{ opacity: out }}>

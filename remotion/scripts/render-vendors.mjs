@@ -26,7 +26,7 @@ await renderMedia({
   composition,
   serveUrl: bundled,
   codec: "h264",
-  outputLocation: "/mnt/documents/noces-de-cana-prestataires-v3.mp4",
+  outputLocation: "/mnt/documents/noces-de-cana-prestataires-v4.mp4",
   puppeteerInstance: browser,
   muted: false, audioCodec: "aac",
   concurrency: 4,

@@ -96,6 +96,7 @@ const App = () => (
           <Route path="/dashboard/budget" element={<FeatureGate feature="budget"><Budget /></FeatureGate>} />
           <Route path="/dashboard/menus" element={<FeatureGate feature="menus"><Menus /></FeatureGate>} />
           <Route path="/dashboard/prestataires" element={<FeatureGate feature="prestataires"><Vendors /></FeatureGate>} />
+          <Route path="/dashboard/mes-prestataires" element={<FeatureGate feature="prestataires"><MyVendors /></FeatureGate>} />
           <Route path="/dashboard/ma-page" element={<FeatureGate feature="ma-page"><MyPage /></FeatureGate>} />
           <Route path="/dashboard/galerie" element={<FeatureGate feature="galerie"><Gallery /></FeatureGate>} />
           <Route path="/dashboard/enveloppe" element={<FeatureGate feature="invitation"><Envelope /></FeatureGate>} />

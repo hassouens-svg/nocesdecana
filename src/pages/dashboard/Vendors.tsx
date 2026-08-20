@@ -63,7 +63,13 @@ export default function Vendors() {
                 <Heart className={`w-4 h-4 ${fav ? "fill-gold text-gold" : "text-soft-black/50"}`} />
               </button>
               <div onClick={() => setSelected(v)} className="cursor-pointer">
-                {cover && <img src={cover} alt="" className="w-full h-40 object-cover" loading="lazy" />}
+                {cover ? (
+                  <img src={cover} alt={v.company_name || v.name} className="w-full h-40 object-cover" loading="lazy" />
+                ) : (
+                  <div className="w-full h-40 bg-muted flex items-center justify-center display text-4xl text-gold-dark/40">
+                    {(v.company_name || v.name).slice(0, 1)}
+                  </div>
+                )}
                 <div className="p-5">
                   <div className="display text-lg">{v.company_name || v.name}</div>
                   <div className="text-xs uppercase tracking-widest text-foreground/60">{v.category || v.service_type}</div>

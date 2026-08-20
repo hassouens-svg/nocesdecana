@@ -298,7 +298,7 @@ const Inscription = () => {
           className="w-full py-4 bg-soft-black text-ivory text-sm tracking-widest uppercase hover:bg-gradient-gold hover:text-soft-black transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-          Créer notre mariage
+          {mode === "planner" ? "Créer mon espace organisateur" : "Créer notre mariage"}
         </button>
         <div className="relative my-2">
           <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>

@@ -29,7 +29,7 @@ export default function DashboardHome() {
         supabase.from("guests").select("rsvp_status, guest_count").eq("wedding_id", wedding.id),
         supabase.from("budget_items").select("estimated_amount, actual_amount").eq("wedding_id", wedding.id),
         supabase.from("tasks").select("status, due_date").eq("wedding_id", wedding.id),
-        supabase.from("activities").select("*").eq("wedding_id", wedding.id).order("created_at", { ascending: false }).limit(8),
+        supabase.from("activities").select("*").eq("wedding_id", wedding.id).order("created_at", { ascending: false }).limit(20),
       ]);
       if (requestId !== statsRequestRef.current) return;
       if (g.error || b.error || t.error || a.error) return;

@@ -275,7 +275,7 @@ const Inscription = () => {
               onChange={(e) => setForm({ ...form, slug: slugify(e.target.value) })}
               className="flex-1 bg-transparent py-3 px-2 text-sm focus:outline-none min-w-0"
               placeholder="marie-et-thomas"
-              required
+              required={mode !== "planner"}
             />
             <div className="pr-4">
               {slugStatus === "checking" && <Loader2 className="w-4 h-4 animate-spin text-foreground/40" />}

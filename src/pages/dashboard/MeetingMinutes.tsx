@@ -639,6 +639,14 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
             </div>
           </div>
 
+          {active.updated_at && (
+            <div className="flex items-center gap-2 text-xs text-foreground/55">
+              <Clock className="w-3.5 h-3.5" />
+              Modifié le {format(parseISO(active.updated_at), "dd/MM", { locale: fr })} à {format(parseISO(active.updated_at), "HH:mm")}
+              {active.updated_by_name ? ` par ${active.updated_by_name}` : ""}
+            </div>
+          )}
+
           {(() => {
             const det = active.detected_entities || {};
             const names: string[] = det.names || [];

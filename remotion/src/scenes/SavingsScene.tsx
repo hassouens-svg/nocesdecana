@@ -219,9 +219,9 @@ export const VSavings: React.FC = () => {
   const floatC = Math.sin(frame * 0.038 + 2.6) * 9;
 
   const phones: { screen: React.ReactNode; x: number; y: number; rot: number; w: number; delay: number; z: number; float: number }[] = [
-    { screen: <ScreenPlan />, x: 0, y: 10, rot: 0, w: 400, delay: 8, z: 3, float: floatA },
-    { screen: <ScreenTracking />, x: -430, y: 62, rot: -9, w: 340, delay: 20, z: 2, float: floatB },
-    { screen: <ScreenBudgetLive />, x: 430, y: 74, rot: 9, w: 340, delay: 30, z: 2, float: floatC },
+    { screen: <ScreenPlan />, x: 0, y: 0, rot: 0, w: 348, delay: 8, z: 3, float: floatA },
+    { screen: <ScreenTracking />, x: -382, y: 44, rot: -8, w: 296, delay: 20, z: 2, float: floatB },
+    { screen: <ScreenBudgetLive />, x: 382, y: 52, rot: 8, w: 296, delay: 30, z: 2, float: floatC },
   ];
 
   return (
@@ -234,7 +234,7 @@ export const VSavings: React.FC = () => {
       />
       <Sparkles count={22} />
 
-      <AbsoluteFill style={{ alignItems: "center", paddingTop: 74 }}>
+      <AbsoluteFill style={{ alignItems: "center", paddingTop: 60 }}>
         <Eyebrow delay={2}>Budget & épargne</Eyebrow>
         <Title delay={6} size={62} style={{ marginTop: 12, textAlign: "center", maxWidth: 1400 }}>
           Commencez à économiser avec un{" "}
@@ -244,7 +244,7 @@ export const VSavings: React.FC = () => {
 
       {/* Téléphones animés */}
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-end", paddingBottom: 0, perspective: 1600 }}>
-        <div style={{ position: "relative", width: 1400, height: 700 }}>
+        <div style={{ position: "relative", width: 1560, height: 640 }}>
           {phones.map((p, i) => {
             const a = useIn(p.delay, 16, 120);
             return (
@@ -253,7 +253,7 @@ export const VSavings: React.FC = () => {
                 style={{
                   position: "absolute",
                   left: "50%",
-                  top: 40,
+                  top: 24,
                   zIndex: p.z,
                   transform: `translateX(calc(-50% + ${p.x}px)) translateY(${p.y + p.float + (1 - a) * 120}px) rotate(${
                     p.rot * a
@@ -269,10 +269,10 @@ export const VSavings: React.FC = () => {
 
           {/* Badges flottants */}
           {[
-            { t: "700 € / mois", x: -640, y: 120, d: 52 },
-            { t: "12 mois", x: 640, y: 92, d: 62 },
-            { t: "Objectif 8 400 €", x: -600, y: 470, d: 74 },
-            { t: "Alerte retard", x: 620, y: 500, d: 86 },
+            { t: "700 € / mois", x: -672, y: 40, d: 52 },
+            { t: "12 mois", x: 690, y: 20, d: 62 },
+            { t: "Objectif 8 400 €", x: -650, y: 360, d: 74 },
+            { t: "Alerte retard", x: 668, y: 400, d: 86 },
           ].map((b, i) => {
             const a = useIn(b.d, 200, 120);
             return (
@@ -283,6 +283,7 @@ export const VSavings: React.FC = () => {
                   left: "50%",
                   top: b.y,
                   transform: `translateX(calc(-50% + ${b.x}px)) translateY(${(1 - a) * 24 + Math.sin(frame * 0.05 + i) * 7}px)`,
+                  zIndex: 6,
                   opacity: a * 0.98,
                   background: "rgba(255,255,255,.95)",
                   border: "1px solid rgba(201,169,97,.55)",

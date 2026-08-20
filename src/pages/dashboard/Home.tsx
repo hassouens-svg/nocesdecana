@@ -74,6 +74,9 @@ export default function DashboardHome() {
       .on("postgres_changes", { event: "*", schema: "public", table: "guests", filter: `wedding_id=eq.${wedding.id}` }, () => loadStats())
       .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `wedding_id=eq.${wedding.id}` }, () => loadStats())
       .on("postgres_changes", { event: "*", schema: "public", table: "budget_items", filter: `wedding_id=eq.${wedding.id}` }, () => loadStats())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "activities", filter: `wedding_id=eq.${wedding.id}` }, (payload) => {
+        setActivities((prev) => [payload.new as any, ...prev].slice(0, 20));
+      })
       .subscribe();
     return () => {
       window.removeEventListener("focus", onFocus);

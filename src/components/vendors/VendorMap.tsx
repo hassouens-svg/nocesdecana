@@ -129,12 +129,26 @@ export const VendorMap = ({ vendors, userPos, onSelect, className }: VendorMapPr
         riseOnHover: true,
         zIndexOffset: Math.round((90 - v.latitude) * 20) + (starred ? 500 : 0),
       });
+      const contacts =
+        `<div class="vm-pop-contacts">` +
+        (v.contact_phone
+          ? `<a href="tel:${escapeHtml(v.contact_phone)}">☎ ${escapeHtml(v.contact_phone)}</a>`
+          : "") +
+        (v.contact_email
+          ? `<a href="mailto:${escapeHtml(v.contact_email)}">✉ ${escapeHtml(v.contact_email)}</a>`
+          : "") +
+        (v.website
+          ? `<a href="${escapeHtml(v.website)}" target="_blank" rel="noreferrer">↗ Site web</a>`
+          : "") +
+        `</div>`;
+
       marker.bindPopup(
         `<div class="vm-pop">` +
           (photo ? `<img src="${escapeHtml(photo)}" alt="" class="vm-pop-img" onerror="this.remove()"/>` : "") +
           `<div class="vm-pop-body"><div class="vm-pop-name">${label}</div>` +
           `<div class="vm-pop-meta">${escapeHtml([v.category, v.city].filter(Boolean).join(" · "))}</div>` +
           stars +
+          contacts +
           `<button class="vm-pop-btn" data-open-vendor="${v.id}">Voir la fiche</button></div></div>`,
         { className: "vm-popup", closeButton: true }
       );

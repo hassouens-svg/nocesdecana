@@ -56,6 +56,17 @@ export const VendorMap = ({ vendors, userPos, onSelect, className }: VendorMapPr
     userLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
+    // Densité d'affichage selon le zoom : point → miniature → pastille complète
+    const applyZoomClass = () => {
+      const z = map.getZoom();
+      const el = map.getContainer();
+      el.classList.toggle("vm-z-dot", z < 8);
+      el.classList.toggle("vm-z-mini", z >= 8 && z < 11);
+    };
+    applyZoomClass();
+    map.on("zoomend", applyZoomClass);
+
+
     // Délégation de clic : bouton "Voir la fiche" dans les popups
     const onClick = (e: MouseEvent) => {
       const el = (e.target as HTMLElement).closest?.("[data-open-vendor]");

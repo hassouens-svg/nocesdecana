@@ -264,3 +264,37 @@
   border: 3px solid #fff;
   box-shadow: 0 0 0 7px hsl(38 45% 58% / 0.28), 0 2px 8px hsl(30 12% 12% / 0.3);
 }
+
+/* ============ Densité selon le zoom ============ */
+/* Zoom large (national) : simples points dorés, la carte reste lisible */
+.leaflet-container.vm-z-dot .vm-pill {
+  display: none;
+}
+
+.leaflet-container.vm-z-dot .vm-tip {
+  width: 14px;
+  height: 14px;
+  bottom: -4px;
+  cursor: pointer;
+  background: linear-gradient(135deg, hsl(38 50% 66%), hsl(35 38% 44%));
+}
+
+/* Zoom intermédiaire : miniature ronde uniquement, nom au survol */
+.leaflet-container.vm-z-mini .vm-pill {
+  padding: 4px;
+  gap: 0;
+  border-radius: 9999px;
+}
+
+.leaflet-container.vm-z-mini .vm-txt {
+  display: none;
+}
+
+.leaflet-container.vm-z-mini .vm-pill:hover {
+  padding: 4px 14px 4px 4px;
+  gap: 8px;
+}
+
+.leaflet-container.vm-z-mini .vm-pill:hover .vm-txt {
+  display: flex;
+}

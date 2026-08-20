@@ -45,9 +45,50 @@ const Inscription = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.p1, form.p2, mode]);
 
+  const submitPlanner = async () => {
+    if (!planner.first_name.trim()) return toast.error("Indiquez votre prénom");
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: form.email,
+        password: form.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/organisateur`,
+          data: { first_name: planner.first_name, last_name: planner.last_name, role: "planner" },
+        },
+      });
+      if (error) throw error;
+      if (!data.user) throw new Error("Inscription échouée");
+
+      const { error: pErr } = await supabase.from("planner_profiles").insert({
+        user_id: data.user.id,
+        first_name: planner.first_name.trim(),
+        last_name: planner.last_name.trim() || null,
+        company: planner.company.trim() || null,
+        phone: planner.phone.trim() || null,
+        email: form.email,
+      });
+      if (pErr) throw pErr;
+
+      void fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/notify-admin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({ kind: "new_signup", email: form.email, partner1: planner.first_name, partner2: planner.company || "Organisateur", slug: "organisateur" }),
+      }).catch(() => {});
+
+      toast.success("Bienvenue ! Votre espace organisateur est prêt.");
+      nav("/organisateur");
+    } catch (err: any) {
+      toast.error(err.message || "Erreur lors de l'inscription");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.terms) return toast.error("Veuillez accepter les CGU");
+    if (mode === "planner") return submitPlanner();
     if (slugStatus !== "available") return toast.error("Choisissez un slug disponible");
     if (mode === "couple" && !form.p2.trim()) return toast.error("Indiquez le prénom de votre moitié ou passez en mode « Je suis seul·e »");
     setLoading(true);

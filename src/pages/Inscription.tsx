@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { DemoButton } from "@/components/demo/DemoButton";
 import { toast } from "sonner";
-import { Check, X, Loader2, Heart, User } from "lucide-react";
+import { Check, X, Loader2, Heart, User, Briefcase } from "lucide-react";
 
 const slugify = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")

@@ -55,8 +55,8 @@ const ScreenPlan: React.FC = () => {
       {/* montant mensuel */}
       <div style={{ marginTop: 16, background: "#fff", border: "1px solid rgba(42,38,32,.10)", borderRadius: 16, padding: "14px 14px 18px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <span style={{ fontSize: 10.5, letterSpacing: 1.6, textTransform: "uppercase", color: "rgba(42,38,32,.5)" }}>Par mois / personne</span>
-          <span style={{ fontFamily: playfair, fontSize: 26, color: C.goldDeep, fontWeight: 700 }}>{eur(amount)}</span>
+          <span style={{ fontSize: 9.5, letterSpacing: 1.3, textTransform: "uppercase", color: "rgba(42,38,32,.5)", whiteSpace: "nowrap" }}>Par mois / pers.</span>
+          <span style={{ fontFamily: playfair, fontSize: 23, color: C.goldDeep, fontWeight: 700, whiteSpace: "nowrap" }}>{eur(amount)}</span>
         </div>
         <div style={{ position: "relative", height: 6, borderRadius: 99, background: "#F1EADB", marginTop: 12 }}>
           <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${slide * 100}%`, borderRadius: 99, background: `linear-gradient(90deg,${C.gold},${C.goldDeep})` }} />

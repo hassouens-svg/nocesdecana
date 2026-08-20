@@ -28,15 +28,25 @@
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 4px 12px 4px 4px;
+  gap: 8px;
+  padding: 5px 14px 5px 5px;
   background: hsl(0 0% 100% / 0.97);
   border: 1px solid hsl(38 30% 82%);
-  border-radius: 9999px;
+  border-radius: 22px;
   box-shadow: 0 6px 18px hsl(30 12% 12% / 0.22);
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
-  white-space: nowrap;
+}
+
+.vm-pill:hover,
+.vm-pill:focus-within {
+  z-index: 900;
+}
+
+.vm-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .vm-pill:hover {
@@ -58,8 +68,10 @@
 }
 
 .vm-thumb img {
-  width: 34px;
-  height: 34px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   border-radius: 9999px;
 }
@@ -75,10 +87,31 @@
   font-size: 12.5px;
   font-weight: 600;
   color: hsl(30 12% 12%);
-  max-width: 148px;
+  max-width: 190px;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vm-sub {
+  font-size: 10px;
+  color: hsl(30 8% 45%);
+  max-width: 190px;
+  line-height: 1.2;
+  margin-top: 1px;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.15;
+}
+
+/* Au survol / focus : nom entier, sans coupe */
+.vm-pill:hover .vm-name {
+  -webkit-line-clamp: 4;
+  max-width: 240px;
 }
 
 /* Prestataire noté : liseré or + pastille étoile */
@@ -128,7 +161,7 @@
 
 .vm-popup .leaflet-popup-content {
   margin: 0;
-  width: 230px !important;
+  width: 268px !important;
   line-height: 1.4;
 }
 
@@ -147,7 +180,28 @@
   font-family: "Playfair Display", serif;
   font-weight: 600;
   font-size: 16px;
+  line-height: 1.25;
   color: hsl(30 12% 12%);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.vm-pop-contacts {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+}
+
+.vm-pop-contacts a {
+  font-size: 11.5px;
+  color: hsl(35 38% 38%) !important;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.vm-pop-contacts a:hover {
+  text-decoration: underline;
 }
 
 .vm-pop-meta {
@@ -178,16 +232,21 @@
   border-radius: 9999px;
 }
 
-/* Sur petits écrans, on raccourcit le nom pour éviter les chevauchements */
+/* Sur petits écrans : nom sur 2 lignes, jamais coupé par des points de suspension */
 @media (max-width: 640px) {
-  .vm-name {
-    max-width: 104px;
-    font-size: 12px;
+  .vm-name,
+  .vm-sub {
+    max-width: 132px;
   }
-  .vm-thumb,
-  .vm-thumb img {
+  .vm-name {
+    font-size: 11.5px;
+  }
+  .vm-thumb {
     width: 30px;
     height: 30px;
+  }
+  .vm-popup .leaflet-popup-content {
+    width: 240px !important;
   }
 }
 

@@ -21,15 +21,20 @@ const haversineKm = (lat1: number, lon1: number, lat2: number, lon2: number) => 
 
 const RADII = [25, 50, 100];
 
-function CoverImage({ src, alt, name }: { src: string; alt: string; name: string }) {
+function CoverFallback({ name, category }: { name: string; category?: string | null }) {
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-[linear-gradient(135deg,hsl(38_38%_93%),hsl(35_28%_86%))]">
+      <span className="display text-4xl text-gold-dark/50">{name.slice(0, 1).toUpperCase()}</span>
+      {category && (
+        <span className="text-[9px] uppercase tracking-[0.2em] text-gold-dark/70">{category}</span>
+      )}
+    </div>
+  );
+}
+
+function CoverImage({ src, alt, name, category }: { src: string; alt: string; name: string; category?: string | null }) {
   const [err, setErr] = useState(false);
-  if (err) {
-    return (
-      <div className="w-full h-full flex items-center justify-center">
-        <span className="display text-4xl text-gold-dark/40">{name.slice(0, 1)}</span>
-      </div>
-    );
-  }
+  if (err) return <CoverFallback name={name} category={category} />;
   return (
     <img
       src={src}

@@ -3,10 +3,31 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { Countdown } from "@/components/Countdown";
-import { Users, Wallet, ListChecks, AlertCircle, Activity, Camera, Loader2 } from "lucide-react";
-import { parseISO, differenceInDays, format } from "date-fns";
+import { Users, Wallet, ListChecks, AlertCircle, Activity, Camera, Loader2, Mail, FileText, Briefcase, PiggyBank, BookOpen, Image as ImageIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import { parseISO, differenceInDays, format, formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
+
+// Icône + lien pour chaque type d'activité enregistré par la base
+const ACTIVITY_META: Record<string, { icon: any; to: string | null }> = {
+  guest: { icon: Users, to: "/dashboard/invites" },
+  guests: { icon: Users, to: "/dashboard/invites" },
+  rsvp: { icon: Mail, to: "/dashboard/invites" },
+  invitation: { icon: Mail, to: "/dashboard/invites" },
+  task: { icon: ListChecks, to: "/dashboard/taches" },
+  tasks: { icon: ListChecks, to: "/dashboard/taches" },
+  document: { icon: FileText, to: "/dashboard/comptes-rendus" },
+  documents: { icon: FileText, to: "/dashboard/comptes-rendus" },
+  budget: { icon: Wallet, to: "/dashboard/budget" },
+  savings: { icon: PiggyBank, to: "/dashboard/budget" },
+  vendor: { icon: Briefcase, to: "/dashboard/prestataires" },
+  vendors: { icon: Briefcase, to: "/dashboard/prestataires" },
+  vendor_favorite: { icon: Briefcase, to: "/dashboard/prestataires" },
+  gallery: { icon: ImageIcon, to: "/dashboard/galerie" },
+  photo: { icon: Camera, to: "/dashboard/galerie" },
+  guestbook: { icon: BookOpen, to: "/dashboard/livre-dor" },
+};
 
 const isConfirmed = (status?: string | null) => status === "yes" || status === "confirmed";
 const isDeclined = (status?: string | null) => status === "no" || status === "declined";

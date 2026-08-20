@@ -266,7 +266,7 @@ const Inscription = () => {
           )}
         </div>
 
-        <div>
+        <div className={mode === "planner" ? "hidden" : undefined}>
           <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">URL de votre page</label>
           <div className="flex items-center bg-secondary/40 border border-border focus-within:border-gold-dark transition-colors">
             <span className="pl-4 text-sm text-foreground/50">nocesdecana.app/</span>

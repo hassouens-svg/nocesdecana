@@ -2,27 +2,25 @@
 export type V = { n: string; c: string; k: string; la: number; lo: number; img?: string };
 export const FEATURED: V[] = [
   { n: "Philippe Deneubour", c: "Paris", k: "Officiant", la: 48.859, lo: 2.347 },
-  { n: "VR", c: "Combrée", k: "Wedding planner", la: 43.8372, lo: 2.687 },
-  { n: "CSL Événement", c: "Saint-Étienne-du-Bois", k: "DJ & Musique", la: 46.2756, lo: 5.2842 },
-  { n: "Carolinesweetmemories", c: "Calvi", k: "Photographe", la: 42.55, lo: 8.7666 },
-  { n: "Justine Fleurs", c: "Moutiers-les-Mauxfaits", k: "Fleurs & Décoration", la: 46.4946, lo: -1.4366 },
-  { n: "RNT Motion", c: "Rennes", k: "Vidéaste", la: 48.1109, lo: -1.6837 },
   { n: "Mustang 66", c: "Nantes", k: "Voiture", la: 47.2394, lo: -1.5553 },
-  { n: "Le Prestige", c: "Ajaccio", k: "Traiteur", la: 41.9337, lo: 8.7153 },
-  { n: "Grand Nanteux", c: "Maligny", k: "Lieu de réception", la: 47.3358, lo: 5.1739, img: "real/f-grand-nanteux.jpg" },
-  { n: "La Kolo", c: "Seine-et-Marne", k: "Animation", la: 48.921, lo: 2.7166 },
-  { n: "Almega Events", c: "Beaune", k: "DJ & Animation", la: 47.02, lo: 4.845, img: "real/f-almega-events.jpg" },
+  { n: "Quentin Murlin", c: "Rennes", k: "Photographe", la: 48.1109, lo: -1.6837 },
+  { n: "Music Event", c: "Ajaccio", k: "DJ & Musique", la: 41.9337, lo: 8.7153 },
   { n: "Luciole Events", c: "Dijon", k: "Décoration", la: 47.316, lo: 5.043, img: "real/f-luciole-events.jpg" },
+  { n: "Justine Fleurs", c: "Moutiers-les-Mauxfaits", k: "Fleurs & Décoration", la: 46.4946, lo: -1.4366 },
+  { n: "D Day Wedding Planner", c: "Angers", k: "Wedding planner", la: 47.4675, lo: -0.5616 },
+  { n: "Denis Chanoit Traiteur", c: "Brest", k: "Traiteur", la: 48.4064, lo: -4.4977 },
+  { n: "HoliMovie", c: "Borgo", k: "Vidéaste", la: 42.5772, lo: 9.4653 },
+  { n: "Le Hameau de Barboron", c: "Savigny-lès-Beaune", k: "Lieu de réception", la: 46.9667, lo: 4.8167, img: "real/f-le-hameau-de-barboron.jpg" },
+  { n: "Maude Pois de senteur", c: "Dijon", k: "Fleuriste", la: 47.321, lo: 5.058, img: "real/f-maude-pois-de-senteur.jpg" },
 ];
 export const NEARBY: V[] = [
-  { n: "Luciole Events", c: "Dijon", k: "Décoration", la: 47.316, lo: 5.043, img: "real/n-luciole-events.jpg" },
-  { n: "Vins Mariages", c: "Dijon", k: "Vin & Caviste", la: 47.32, lo: 5.047, img: "real/n-vins-mariages.jpg" },
   { n: "Day & Night Animation", c: "Dijon", k: "DJ & Animation", la: 47.315, lo: 5.035, img: "real/n-day-night-animation.jpg" },
-  { n: "Gentil Coquelicot", c: "Dijon", k: "Fleuriste", la: 47.325, lo: 5.045, img: "real/n-gentil-coquelicot.jpg" },
-  { n: "Caro&Co", c: "Dijon", k: "Wedding Planner", la: 47.323, lo: 5.032, img: "real/n-caro-co.jpg" },
-  { n: "Franck Georgeon", c: "Dijon", k: "Vidéaste", la: 47.318, lo: 5.05, img: "real/n-franck-georgeon.jpg" },
+  { n: "Château D'Entre-Deux-Monts", c: "Nuits-Saint-Georges", k: "Lieu de réception", la: 47.1367, lo: 4.9503, img: "real/n-ch-teau-d-entre-deux-monts.jpg" },
+  { n: "Grand Nanteux", c: "Maligny", k: "Lieu de réception", la: 47.3358, lo: 5.1739, img: "real/n-grand-nanteux.jpg" },
+  { n: "Ernesto Basch", c: "Beaune", k: "Photographe", la: 47.025, lo: 4.8397, img: "real/n-ernesto-basch.jpg" },
+  { n: "BLG Capture", c: "Besançon", k: "Photographe", la: 47.2378, lo: 6.0241, img: "real/n-blg-capture.jpg" },
 ];
-export const HERO = {"n": "Andrés Fluxa", "c": "Dijon", "k": "Photographe", "sat": 5, "imgs": ["real/hero-0.jpg"]};
+export const HERO = {"n": "BLG Capture", "c": "Besançon", "k": "Photographe", "sat": 5, "tel": "+33 6 36 29 81 84", "web": "blg-capture.com", "desc": "Passionnée par la lumière, les émotions et les instants authentiques, je capture vos histoires avec sensibilité et précision. Chaque séance est unique, pensée pour vous ressembler.", "imgs": ["real/hero-0.jpg", "real/hero-1.jpg", "real/hero-2.jpg", "real/hero-3.jpg"]};
 export const CATEGORIES = [{"k": "Photographe", "n": 49, "i": "◎"}, {"k": "DJ & Musique", "n": 40, "i": "♪"}, {"k": "Fleurs & Décoration", "n": 37, "i": "❋"}, {"k": "Officiant", "n": 36, "i": "✦"}, {"k": "Traiteur", "n": 33, "i": "✽"}, {"k": "Vidéaste", "n": 32, "i": "▷"}, {"k": "Wedding planner", "n": 26, "i": "◆"}, {"k": "Animation", "n": 19, "i": "✧"}, {"k": "Voiture", "n": 16, "i": "⌘"}, {"k": "Wedding cake", "n": 14, "i": "✻"}];
 export const TOTAL = 328;
 export const CITIES = 194;

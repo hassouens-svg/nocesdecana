@@ -305,13 +305,9 @@ export default function VendorsDirectory() {
                   >
                     <div className="relative h-44 bg-ivory-warm overflow-hidden">
                       {cover ? (
-                        <CoverImage src={cover} alt={v.company_name || v.name} name={v.company_name || v.name} />
+                        <CoverImage src={cover} alt={v.company_name || v.name} name={v.company_name || v.name} category={v.category} />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <span className="display text-4xl text-gold-dark/40">
-                            {(v.company_name || v.name).slice(0, 1)}
-                          </span>
-                        </div>
+                        <CoverFallback name={v.company_name || v.name} category={v.category} />
                       )}
                       {starred && (
                         <div className="absolute top-3 left-3 flex items-center gap-1 bg-white/95 px-2.5 py-1 rounded-full shadow-soft">

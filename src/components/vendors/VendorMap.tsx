@@ -96,13 +96,19 @@ export const VendorMap = ({ vendors, userPos, onSelect, className }: VendorMapPr
       const label = escapeHtml(v.company_name || v.name);
       const initial = escapeHtml((v.company_name || v.name).trim().slice(0, 1).toUpperCase());
 
+      const sub = escapeHtml([v.city, v.category].filter(Boolean).join(" · "));
+
       const html =
         `<div class="vm-pill${starred ? " vm-starred" : ""}">` +
         `<span class="vm-thumb">` +
-        (photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" onerror="this.remove()"/>` : `<b>${initial}</b>`) +
+        `<b>${initial}</b>` +
+        (photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" onerror="this.remove()"/>` : "") +
         (starred ? `<i>★</i>` : "") +
         `</span>` +
+        `<span class="vm-txt">` +
         `<span class="vm-name">${label}</span>` +
+        (sub ? `<span class="vm-sub">${sub}</span>` : "") +
+        `</span>` +
         `</div><span class="vm-tip"></span>`;
 
       const icon = L.divIcon({

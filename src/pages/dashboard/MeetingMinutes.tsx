@@ -26,7 +26,13 @@ const TASK_STATUS_LABELS: Record<string, string> = {
 };
 
 export default function MeetingMinutes() {
-  const { wedding } = useWedding();
+  const { wedding, user } = useWedding();
+  const editorName =
+    (user?.user_metadata?.first_name as string) ||
+    (user?.user_metadata?.partner1_name as string) ||
+    wedding?.partner1_name ||
+    user?.email?.split("@")[0] ||
+    "—";
   const [list, setList] = useState<any[]>([]);
   const [folders, setFolders] = useState<any[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);

@@ -13,6 +13,9 @@ export interface MapVendor {
   longitude?: number | null;
   satisfaction?: number | null;
   photos?: string[] | null;
+  contact_phone?: string | null;
+  contact_email?: string | null;
+  website?: string | null;
 }
 
 interface VendorMapProps {

@@ -152,11 +152,11 @@ const ScreenTracking: React.FC = () => {
               >
                 {on ? "✓" : ""}
               </span>
-              <span style={{ flex: 1, fontFamily: playfair, fontSize: 17, color: C.softBlack }}>{m}</span>
+              <span style={{ flex: 1, fontFamily: playfair, fontSize: 16, lineHeight: 1, color: C.softBlack }}>{m}</span>
               {late ? (
-                <span style={{ fontSize: 10, letterSpacing: 1.2, textTransform: "uppercase", color: C.red }}>En retard</span>
+                <span style={{ fontSize: 9.5, lineHeight: 1, letterSpacing: 1.2, textTransform: "uppercase", color: C.red }}>En retard</span>
               ) : (
-                <span style={{ fontFamily: inter, fontSize: 13, color: on ? C.goldDeep : "rgba(42,38,32,.35)" }}>700 €</span>
+                <span style={{ fontFamily: inter, fontSize: 12.5, lineHeight: 1, color: on ? C.goldDeep : "rgba(42,38,32,.35)" }}>700 €</span>
               )}
             </div>
           );
@@ -219,9 +219,9 @@ export const VSavings: React.FC = () => {
   const floatC = Math.sin(frame * 0.038 + 2.6) * 9;
 
   const phones: { screen: React.ReactNode; x: number; y: number; rot: number; w: number; delay: number; z: number; float: number }[] = [
-    { screen: <ScreenPlan />, x: 0, y: 0, rot: 0, w: 348, delay: 8, z: 3, float: floatA },
-    { screen: <ScreenTracking />, x: -382, y: 44, rot: -8, w: 296, delay: 20, z: 2, float: floatB },
-    { screen: <ScreenBudgetLive />, x: 382, y: 52, rot: 8, w: 296, delay: 30, z: 2, float: floatC },
+    { screen: <ScreenPlan />, x: 0, y: 0, rot: 0, w: 300, delay: 8, z: 3, float: floatA },
+    { screen: <ScreenTracking />, x: -382, y: 44, rot: -8, w: 258, delay: 20, z: 2, float: floatB },
+    { screen: <ScreenBudgetLive />, x: 382, y: 52, rot: 8, w: 258, delay: 30, z: 2, float: floatC },
   ];
 
   return (
@@ -244,7 +244,7 @@ export const VSavings: React.FC = () => {
 
       {/* Téléphones animés */}
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-end", paddingBottom: 0, perspective: 1600 }}>
-        <div style={{ position: "relative", width: 1560, height: 640 }}>
+        <div style={{ position: "relative", width: 1560, height: 700 }}>
           {phones.map((p, i) => {
             const a = useIn(p.delay, 16, 120);
             return (

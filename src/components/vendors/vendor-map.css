@@ -232,16 +232,21 @@
   border-radius: 9999px;
 }
 
-/* Sur petits écrans, on raccourcit le nom pour éviter les chevauchements */
+/* Sur petits écrans : nom sur 2 lignes, jamais coupé par des points de suspension */
 @media (max-width: 640px) {
-  .vm-name {
-    max-width: 104px;
-    font-size: 12px;
+  .vm-name,
+  .vm-sub {
+    max-width: 132px;
   }
-  .vm-thumb,
-  .vm-thumb img {
+  .vm-name {
+    font-size: 11.5px;
+  }
+  .vm-thumb {
     width: 30px;
     height: 30px;
+  }
+  .vm-popup .leaflet-popup-content {
+    width: 240px !important;
   }
 }
 

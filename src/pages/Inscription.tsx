@@ -12,12 +12,13 @@ const slugify = (s: string) =>
 
 const Inscription = () => {
   const nav = useNavigate();
-  const [mode, setMode] = useState<"couple" | "solo">("couple");
+  const [mode, setMode] = useState<"couple" | "solo" | "planner">("couple");
   const [hasDate, setHasDate] = useState(true);
   const [horizon, setHorizon] = useState("");
   const [form, setForm] = useState({
     p1: "", p2: "", email: "", password: "", date: "", slug: "", terms: false,
   });
+  const [planner, setPlanner] = useState({ first_name: "", last_name: "", company: "", phone: "" });
   const [slugStatus, setSlugStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle");
   const [loading, setLoading] = useState(false);
 

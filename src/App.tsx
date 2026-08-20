@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { TourProvider } from "@/components/tour/TourContext";
 import Landing from "./pages/Landing";
 import Inscription from "./pages/Inscription";
+import PlannerSpace from "./pages/PlannerSpace";
 import Connexion from "./pages/Connexion";
 import MotDePasseOublie from "./pages/MotDePasseOublie";
 import Onboarding from "./pages/Onboarding";
@@ -86,6 +87,7 @@ const App = () => (
           <Route path="/inscription" element={<Inscription />} />
           <Route path="/connexion" element={<Connexion />} />
           <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
+          <Route path="/organisateur" element={<PlannerSpace />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/dashboard" element={<DashboardHome />} />
           <Route path="/dashboard/invites" element={<FeatureGate feature="invites"><Guests /></FeatureGate>} />

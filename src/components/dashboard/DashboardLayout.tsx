@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Home, Users, ListChecks, Wallet, UtensilsCrossed, Briefcase,
   LayoutDashboard, Image as ImageIcon, Mail, Gift, Palette, BookOpen,
-  Settings, ExternalLink, Moon, Sun, LogOut, Loader2, Grid3x3, Menu, X, Clock, FileText, Sparkles, GraduationCap
+  Settings, ExternalLink, Moon, Sun, LogOut, Loader2, Grid3x3, Menu, X, Clock, FileText, Sparkles, GraduationCap, Briefcase as BriefcaseIcon
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -41,7 +41,7 @@ const NAV: NavItem[] = [
 ];
 
 export function DashboardLayout({ children, title }: { children: ReactNode; title?: string }) {
-  const { wedding, loading, refresh } = useWedding();
+  const { wedding, loading, refresh, isPlanner } = useWedding();
   const { theme, toggle } = useTheme();
   const nav = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -81,6 +81,16 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
     <>
       <Link to="/" className="px-6 py-6 italiana text-2xl tracking-wider block">Noces de Cana</Link>
       <nav className="flex-1 px-3 overflow-y-auto">
+        {isPlanner && (
+          <NavLink
+            to="/organisateur"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center gap-3 px-3 py-2.5 my-0.5 mb-2 text-sm rounded border border-gold-dark/40 text-gold-dark hover:bg-gold/10 transition-all"
+          >
+            <BriefcaseIcon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <span>Mes mariages clients</span>
+          </NavLink>
+        )}
         {visibleNav.map((item) => (
           <NavLink
             key={item.to}

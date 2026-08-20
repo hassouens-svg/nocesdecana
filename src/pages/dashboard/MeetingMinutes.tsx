@@ -26,7 +26,13 @@ const TASK_STATUS_LABELS: Record<string, string> = {
 };
 
 export default function MeetingMinutes() {
-  const { wedding } = useWedding();
+  const { wedding, user } = useWedding();
+  const editorName =
+    (user?.user_metadata?.first_name as string) ||
+    (user?.user_metadata?.partner1_name as string) ||
+    wedding?.partner1_name ||
+    user?.email?.split("@")[0] ||
+    "—";
   const [list, setList] = useState<any[]>([]);
   const [folders, setFolders] = useState<any[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
@@ -528,12 +534,14 @@ export default function MeetingMinutes() {
       folder_id: active.folder_id || null, doc_format: active.doc_format || "minutes",
       responsible_member_id: active.responsible_member_id || null, description: active.description || null,
       mission: active.mission || null, results_html: resultsHtml || null,
+      updated_by_name: editorName, updated_at: new Date().toISOString(),
     } as any).eq("id", active.id);
     setSaving(false);
     if (error) { toast.error(error.message); return null; }
     toast.success("Document enregistré");
-    setActive((a: any) => ({ ...a, content_html: html, results_html: resultsHtml }));
-    setList((l) => l.map((x) => x.id === active.id ? { ...x, ...active, content_html: html, results_html: resultsHtml } : x));
+    const stamp = { updated_by_name: editorName, updated_at: new Date().toISOString() };
+    setActive((a: any) => ({ ...a, content_html: html, results_html: resultsHtml, ...stamp }));
+    setList((l) => l.map((x) => x.id === active.id ? { ...x, ...active, content_html: html, results_html: resultsHtml, ...stamp } : x));
     return html;
   };
 
@@ -630,6 +638,14 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
               </button>
             </div>
           </div>
+
+          {active.updated_at && (
+            <div className="flex items-center gap-2 text-xs text-foreground/55">
+              <Clock className="w-3.5 h-3.5" />
+              Modifié le {format(parseISO(active.updated_at), "dd/MM", { locale: fr })} à {format(parseISO(active.updated_at), "HH:mm")}
+              {active.updated_by_name ? ` par ${active.updated_by_name}` : ""}
+            </div>
+          )}
 
           {(() => {
             const det = active.detected_entities || {};

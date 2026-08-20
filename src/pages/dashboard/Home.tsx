@@ -3,10 +3,31 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { Countdown } from "@/components/Countdown";
-import { Users, Wallet, ListChecks, AlertCircle, Activity, Camera, Loader2 } from "lucide-react";
-import { parseISO, differenceInDays, format } from "date-fns";
+import { Users, Wallet, ListChecks, AlertCircle, Activity, Camera, Loader2, Mail, FileText, Briefcase, PiggyBank, BookOpen, Image as ImageIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import { parseISO, differenceInDays, format, formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
+
+// Icône + lien pour chaque type d'activité enregistré par la base
+const ACTIVITY_META: Record<string, { icon: any; to: string | null }> = {
+  guest: { icon: Users, to: "/dashboard/invites" },
+  guests: { icon: Users, to: "/dashboard/invites" },
+  rsvp: { icon: Mail, to: "/dashboard/invites" },
+  invitation: { icon: Mail, to: "/dashboard/invites" },
+  task: { icon: ListChecks, to: "/dashboard/taches" },
+  tasks: { icon: ListChecks, to: "/dashboard/taches" },
+  document: { icon: FileText, to: "/dashboard/comptes-rendus" },
+  documents: { icon: FileText, to: "/dashboard/comptes-rendus" },
+  budget: { icon: Wallet, to: "/dashboard/budget" },
+  savings: { icon: PiggyBank, to: "/dashboard/budget" },
+  vendor: { icon: Briefcase, to: "/dashboard/prestataires" },
+  vendors: { icon: Briefcase, to: "/dashboard/prestataires" },
+  vendor_favorite: { icon: Briefcase, to: "/dashboard/prestataires" },
+  gallery: { icon: ImageIcon, to: "/dashboard/galerie" },
+  photo: { icon: Camera, to: "/dashboard/galerie" },
+  guestbook: { icon: BookOpen, to: "/dashboard/livre-dor" },
+};
 
 const isConfirmed = (status?: string | null) => status === "yes" || status === "confirmed";
 const isDeclined = (status?: string | null) => status === "no" || status === "declined";
@@ -29,7 +50,7 @@ export default function DashboardHome() {
         supabase.from("guests").select("rsvp_status, guest_count").eq("wedding_id", wedding.id),
         supabase.from("budget_items").select("estimated_amount, actual_amount").eq("wedding_id", wedding.id),
         supabase.from("tasks").select("status, due_date").eq("wedding_id", wedding.id),
-        supabase.from("activities").select("*").eq("wedding_id", wedding.id).order("created_at", { ascending: false }).limit(8),
+        supabase.from("activities").select("*").eq("wedding_id", wedding.id).order("created_at", { ascending: false }).limit(20),
       ]);
       if (requestId !== statsRequestRef.current) return;
       if (g.error || b.error || t.error || a.error) return;
@@ -74,6 +95,9 @@ export default function DashboardHome() {
       .on("postgres_changes", { event: "*", schema: "public", table: "guests", filter: `wedding_id=eq.${wedding.id}` }, () => loadStats())
       .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `wedding_id=eq.${wedding.id}` }, () => loadStats())
       .on("postgres_changes", { event: "*", schema: "public", table: "budget_items", filter: `wedding_id=eq.${wedding.id}` }, () => loadStats())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "activities", filter: `wedding_id=eq.${wedding.id}` }, (payload) => {
+        setActivities((prev) => [payload.new as any, ...prev].slice(0, 20));
+      })
       .subscribe();
     return () => {
       window.removeEventListener("focus", onFocus);
@@ -195,13 +219,33 @@ export default function DashboardHome() {
           {activities.length === 0 ? (
             <p className="text-sm text-foreground/60">Aucune activité pour le moment.</p>
           ) : (
-            <ul className="space-y-3">
-              {activities.map((a) => (
-                <li key={a.id} className="text-sm border-l-2 border-gold pl-3">
-                  <div>{a.description}</div>
-                  <div className="text-xs text-foreground/50">{format(parseISO(a.created_at), "d MMM HH:mm", { locale: fr })}</div>
-                </li>
-              ))}
+            <ul className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+              {activities.map((a) => {
+                const meta = ACTIVITY_META[a.type] || { icon: Activity, to: null };
+                const Icon = meta.icon;
+                const body = (
+                  <>
+                    <span className="mt-0.5 shrink-0 w-7 h-7 rounded-full bg-gold/15 flex items-center justify-center">
+                      <Icon className="w-3.5 h-3.5 text-gold-dark" strokeWidth={1.7} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block leading-snug">{a.description}</span>
+                      <span className="block text-xs text-foreground/50">
+                        {formatDistanceToNow(parseISO(a.created_at), { addSuffix: true, locale: fr })}
+                      </span>
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={a.id} className="text-sm">
+                    {meta.to ? (
+                      <Link to={meta.to} className="flex gap-3 hover:text-gold-dark transition-colors">{body}</Link>
+                    ) : (
+                      <span className="flex gap-3">{body}</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { DemoButton } from "@/components/demo/DemoButton";
 import { toast } from "sonner";
-import { Check, X, Loader2, Heart, User } from "lucide-react";
+import { Check, X, Loader2, Heart, User, Briefcase } from "lucide-react";
 
 const slugify = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -12,12 +12,13 @@ const slugify = (s: string) =>
 
 const Inscription = () => {
   const nav = useNavigate();
-  const [mode, setMode] = useState<"couple" | "solo">("couple");
+  const [mode, setMode] = useState<"couple" | "solo" | "planner">("couple");
   const [hasDate, setHasDate] = useState(true);
   const [horizon, setHorizon] = useState("");
   const [form, setForm] = useState({
     p1: "", p2: "", email: "", password: "", date: "", slug: "", terms: false,
   });
+  const [planner, setPlanner] = useState({ first_name: "", last_name: "", company: "", phone: "" });
   const [slugStatus, setSlugStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle");
   const [loading, setLoading] = useState(false);
 
@@ -44,9 +45,50 @@ const Inscription = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.p1, form.p2, mode]);
 
+  const submitPlanner = async () => {
+    if (!planner.first_name.trim()) return toast.error("Indiquez votre prénom");
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: form.email,
+        password: form.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/organisateur`,
+          data: { first_name: planner.first_name, last_name: planner.last_name, role: "planner" },
+        },
+      });
+      if (error) throw error;
+      if (!data.user) throw new Error("Inscription échouée");
+
+      const { error: pErr } = await supabase.from("planner_profiles").insert({
+        user_id: data.user.id,
+        first_name: planner.first_name.trim(),
+        last_name: planner.last_name.trim() || null,
+        company: planner.company.trim() || null,
+        phone: planner.phone.trim() || null,
+        email: form.email,
+      });
+      if (pErr) throw pErr;
+
+      void fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/notify-admin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        body: JSON.stringify({ kind: "new_signup", email: form.email, partner1: planner.first_name, partner2: planner.company || "Organisateur", slug: "organisateur" }),
+      }).catch(() => {});
+
+      toast.success("Bienvenue ! Votre espace organisateur est prêt.");
+      nav("/organisateur");
+    } catch (err: any) {
+      toast.error(err.message || "Erreur lors de l'inscription");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.terms) return toast.error("Veuillez accepter les CGU");
+    if (mode === "planner") return submitPlanner();
     if (slugStatus !== "available") return toast.error("Choisissez un slug disponible");
     if (mode === "couple" && !form.p2.trim()) return toast.error("Indiquez le prénom de votre moitié ou passez en mode « Je suis seul·e »");
     setLoading(true);
@@ -124,24 +166,44 @@ const Inscription = () => {
     >
       <form onSubmit={submit} className="space-y-5">
         {/* Mode d'inscription */}
-        <div className="grid grid-cols-2 gap-2 p-1 bg-secondary/40 border border-border">
+        <div className="grid grid-cols-3 gap-2 p-1 bg-secondary/40 border border-border">
           <button
             type="button"
             onClick={() => setMode("couple")}
-            className={`flex items-center justify-center gap-2 py-2.5 text-[11px] uppercase tracking-widest transition-colors ${mode === "couple" ? "bg-soft-black text-ivory" : "text-foreground/60 hover:text-foreground"}`}
+            className={`flex items-center justify-center gap-1.5 py-2.5 text-[10px] uppercase tracking-widest transition-colors ${mode === "couple" ? "bg-soft-black text-ivory" : "text-foreground/60 hover:text-foreground"}`}
           >
             <Heart className="w-3.5 h-3.5" /> À deux
           </button>
           <button
             type="button"
             onClick={() => setMode("solo")}
-            className={`flex items-center justify-center gap-2 py-2.5 text-[11px] uppercase tracking-widest transition-colors ${mode === "solo" ? "bg-soft-black text-ivory" : "text-foreground/60 hover:text-foreground"}`}
+            className={`flex items-center justify-center gap-1.5 py-2.5 text-[10px] uppercase tracking-widest transition-colors ${mode === "solo" ? "bg-soft-black text-ivory" : "text-foreground/60 hover:text-foreground"}`}
           >
-            <User className="w-3.5 h-3.5" /> Je suis seul·e
+            <User className="w-3.5 h-3.5" /> Seul·e
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("planner")}
+            className={`flex items-center justify-center gap-1.5 py-2.5 text-[10px] uppercase tracking-widest transition-colors ${mode === "planner" ? "bg-soft-black text-ivory" : "text-foreground/60 hover:text-foreground"}`}
+          >
+            <Briefcase className="w-3.5 h-3.5" /> Organisateur
           </button>
         </div>
 
-        {mode === "couple" ? (
+        {mode === "planner" ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Prénom" value={planner.first_name} onChange={(v: string) => setPlanner({ ...planner, first_name: v })} required />
+              <Field label="Nom" value={planner.last_name} onChange={(v: string) => setPlanner({ ...planner, last_name: v })} />
+            </div>
+            <Field label="Société (optionnel)" value={planner.company} onChange={(v: string) => setPlanner({ ...planner, company: v })} />
+            <Field label="Téléphone" value={planner.phone} onChange={(v: string) => setPlanner({ ...planner, phone: v })} />
+            <p className="text-xs text-foreground/60 leading-relaxed">
+              Vous accédez à un <strong>espace organisateur</strong> : créez et gérez autant de mariages clients
+              que nécessaire, chacun avec son tableau de bord complet.
+            </p>
+          </div>
+        ) : mode === "couple" ? (
           <div className="grid grid-cols-2 gap-4">
             <Field label="Prénom Marié·e 1" value={form.p1} onChange={(v) => setForm({ ...form, p1: v })} required />
             <Field label="Prénom Marié·e 2" value={form.p2} onChange={(v) => setForm({ ...form, p2: v })} required />
@@ -160,7 +222,7 @@ const Inscription = () => {
         <Field label="Mot de passe" type="password" value={form.password} onChange={(v) => setForm({ ...form, password: v })} required minLength={8} />
 
         {/* Date connue ou non */}
-        <div>
+        <div className={mode === "planner" ? "hidden" : undefined}>
           <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Avez-vous déjà la date ?</label>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -204,7 +266,7 @@ const Inscription = () => {
           )}
         </div>
 
-        <div>
+        <div className={mode === "planner" ? "hidden" : undefined}>
           <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">URL de votre page</label>
           <div className="flex items-center bg-secondary/40 border border-border focus-within:border-gold-dark transition-colors">
             <span className="pl-4 text-sm text-foreground/50">nocesdecana.app/</span>
@@ -213,7 +275,7 @@ const Inscription = () => {
               onChange={(e) => setForm({ ...form, slug: slugify(e.target.value) })}
               className="flex-1 bg-transparent py-3 px-2 text-sm focus:outline-none min-w-0"
               placeholder="marie-et-thomas"
-              required
+              required={mode !== "planner"}
             />
             <div className="pr-4">
               {slugStatus === "checking" && <Loader2 className="w-4 h-4 animate-spin text-foreground/40" />}
@@ -236,7 +298,7 @@ const Inscription = () => {
           className="w-full py-4 bg-soft-black text-ivory text-sm tracking-widest uppercase hover:bg-gradient-gold hover:text-soft-black transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-          Créer notre mariage
+          {mode === "planner" ? "Créer mon espace organisateur" : "Créer notre mariage"}
         </button>
         <div className="relative my-2">
           <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>

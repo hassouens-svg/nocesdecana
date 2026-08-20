@@ -68,8 +68,10 @@
 }
 
 .vm-thumb img {
-  width: 34px;
-  height: 34px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   border-radius: 9999px;
 }
@@ -85,10 +87,31 @@
   font-size: 12.5px;
   font-weight: 600;
   color: hsl(30 12% 12%);
-  max-width: 148px;
+  max-width: 190px;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vm-sub {
+  font-size: 10px;
+  color: hsl(30 8% 45%);
+  max-width: 190px;
+  line-height: 1.2;
+  margin-top: 1px;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.15;
+}
+
+/* Au survol / focus : nom entier, sans coupe */
+.vm-pill:hover .vm-name {
+  -webkit-line-clamp: 4;
+  max-width: 240px;
 }
 
 /* Prestataire noté : liseré or + pastille étoile */

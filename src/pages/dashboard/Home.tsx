@@ -198,13 +198,33 @@ export default function DashboardHome() {
           {activities.length === 0 ? (
             <p className="text-sm text-foreground/60">Aucune activité pour le moment.</p>
           ) : (
-            <ul className="space-y-3">
-              {activities.map((a) => (
-                <li key={a.id} className="text-sm border-l-2 border-gold pl-3">
-                  <div>{a.description}</div>
-                  <div className="text-xs text-foreground/50">{format(parseISO(a.created_at), "d MMM HH:mm", { locale: fr })}</div>
-                </li>
-              ))}
+            <ul className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+              {activities.map((a) => {
+                const meta = ACTIVITY_META[a.type] || { icon: Activity, to: null };
+                const Icon = meta.icon;
+                const body = (
+                  <>
+                    <span className="mt-0.5 shrink-0 w-7 h-7 rounded-full bg-gold/15 flex items-center justify-center">
+                      <Icon className="w-3.5 h-3.5 text-gold-dark" strokeWidth={1.7} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block leading-snug">{a.description}</span>
+                      <span className="block text-xs text-foreground/50">
+                        {formatDistanceToNow(parseISO(a.created_at), { addSuffix: true, locale: fr })}
+                      </span>
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={a.id} className="text-sm">
+                    {meta.to ? (
+                      <Link to={meta.to} className="flex gap-3 hover:text-gold-dark transition-colors">{body}</Link>
+                    ) : (
+                      <span className="flex gap-3">{body}</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

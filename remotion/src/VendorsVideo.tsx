@@ -4,13 +4,13 @@ import { C } from "./theme";
 import { VCategories, VCta, VGeo, VHook, VMapFrance, VProfile, VSteps } from "./scenes/VendorScenes";
 import { VSavings } from "./scenes/SavingsScene";
 
-/* Durées calées exactement sur les 8 segments de voix off (25 fps) */
-export const VENDOR_SCENES = [183, 197, 266, 190, 207, 220, 365, 337];
+/* Durées calées sur les 8 segments de voix off v5 (voix claire, sans temps morts) — 25 fps */
+export const VENDOR_SCENES = [163, 158, 213, 159, 166, 190, 348, 334];
 export const VENDORS_DURATION = VENDOR_SCENES.reduce((a, b) => a + b, 0);
 
 export const VendorsVideo: React.FC = () => (
   <AbsoluteFill style={{ backgroundColor: C.ivory, overflow: "hidden" }}>
-    <Audio src={staticFile("audio-prestataires-v4.mp3")} />
+    <Audio src={staticFile("audio-prestataires-v5.mp3")} />
     <Series>
       <Series.Sequence durationInFrames={VENDOR_SCENES[0]}>
         <VHook />

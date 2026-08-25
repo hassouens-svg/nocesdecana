@@ -108,7 +108,7 @@
 
 @layer components {
   .container-editorial {
-    @apply mx-auto w-full max-w-[1400px] px-6 md:px-10 xl:px-14;
+    @apply mx-auto w-full px-5 md:px-10 xl:px-14 2xl:px-20;
   }
   .container-narrow {
     @apply mx-auto w-full max-w-3xl px-6;

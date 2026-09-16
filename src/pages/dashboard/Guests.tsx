@@ -1097,15 +1097,15 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
                 styles: { fontSize: 8, cellPadding: 2 },
                 headStyles: { fillColor: [30, 30, 30], textColor: 255 },
               });
-              if (unlisted.length > 0) {
+              if (filteredUnlisted.length > 0) {
                 autoTable(doc, {
                   head: [["Réponses reçues hors liste maître"]],
-                  body: unlisted.map(g => [`${g.first_name} ${g.last_name || ""} — ${g.email || ""} — RSVP ${g.rsvp_status === "yes" ? "oui" : g.rsvp_status === "no" ? "non" : g.rsvp_status || ""}`]),
+                  body: filteredUnlisted.map(g => [`${g.first_name} ${g.last_name || ""} — ${g.email || ""} — RSVP ${g.rsvp_status === "yes" ? "oui" : g.rsvp_status === "no" ? "non" : g.rsvp_status || ""}`]),
                   styles: { fontSize: 8, cellPadding: 2 },
                   headStyles: { fillColor: [180, 200, 220], textColor: 20 },
                 });
               }
-              doc.save(`liste-maitre-${currentSide}.pdf`);
+              doc.save(`liste-maitre-${currentSide}-${statusFilter}.pdf`);
             }}
             className="px-4 py-2 border border-border text-sm flex items-center gap-2 hover:bg-secondary"
           >

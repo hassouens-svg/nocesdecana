@@ -1092,7 +1092,7 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
                     : r.partials.length > 0
                       ? r.partials.slice(0, 3).map(p => `? ${p.first_name} ${p.last_name || ""}`).join(" | ")
                       : "";
-                  return [r.roster.first_name || "", r.roster.last_name || "", r.roster.email || "", r.roster.phone || "", statusLabel, match];
+                  return [String(i + 1), r.roster.first_name || "", r.roster.last_name || "", r.roster.email || "", r.roster.phone || "", statusLabel, match];
                 }),
                 styles: { fontSize: 8, cellPadding: 2 },
                 headStyles: { fillColor: [30, 30, 30], textColor: 255 },

@@ -1071,15 +1071,18 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
         <div className="p-4 border-t border-border flex justify-between items-center gap-3">
           <button
             onClick={() => {
+              const FILTER_LABELS: Record<string, string> = {
+                all: "Tous", yes: "Confirmés", no: "Refusés", pending: "Sans réponse", conflict: "Conflits",
+              };
               const doc = new jsPDF({ orientation: "landscape" });
-              const title = `Liste maître des invités — Côté ${currentSide === "p1" ? partner1 : partner2}`;
-              doc.setFontSize(14); doc.text(title, 14, 15);
+              const sideLabel = currentSide === "p1" ? partner1 : partner2;
+              doc.setFontSize(14); doc.text(`Liste maître des invités — Côté ${sideLabel}`, 14, 15);
               doc.setFontSize(10); doc.setTextColor(120);
-              doc.text(`${rows.length} entrée(s) — ${stats.yes} confirmé(s), ${stats.no} refusé(s), ${stats.pending} sans réponse — ${new Date().toLocaleDateString("fr-FR")}`, 14, 22);
+              doc.text(`Filtre : ${FILTER_LABELS[statusFilter]}${search ? ` · Recherche : « ${search} »` : ""} — ${filteredRows.length} entrée(s) exportée(s) sur ${rows.length} — ${new Date().toLocaleDateString("fr-FR")}`, 14, 22);
               autoTable(doc, {
                 startY: 28,
-                head: [["Prénom", "Nom", "Email", "Téléphone", "Statut", "Correspondance"]],
-                body: rows.map(r => {
+                head: [["#", "Prénom", "Nom", "Email", "Téléphone", "Statut", "Correspondance"]],
+                body: filteredRows.map((r, i) => {
                   const s = r.exact?.rsvp_status;
                   const statusLabel = r.exact
                     ? (s === "yes" ? "✓ Confirmé" : s === "no" ? "✗ Refusé" : "Reçu")
@@ -1089,20 +1092,20 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
                     : r.partials.length > 0
                       ? r.partials.slice(0, 3).map(p => `? ${p.first_name} ${p.last_name || ""}`).join(" | ")
                       : "";
-                  return [r.roster.first_name || "", r.roster.last_name || "", r.roster.email || "", r.roster.phone || "", statusLabel, match];
+                  return [String(i + 1), r.roster.first_name || "", r.roster.last_name || "", r.roster.email || "", r.roster.phone || "", statusLabel, match];
                 }),
                 styles: { fontSize: 8, cellPadding: 2 },
                 headStyles: { fillColor: [30, 30, 30], textColor: 255 },
               });
-              if (unlisted.length > 0) {
+              if (filteredUnlisted.length > 0) {
                 autoTable(doc, {
                   head: [["Réponses reçues hors liste maître"]],
-                  body: unlisted.map(g => [`${g.first_name} ${g.last_name || ""} — ${g.email || ""} — RSVP ${g.rsvp_status === "yes" ? "oui" : g.rsvp_status === "no" ? "non" : g.rsvp_status || ""}`]),
+                  body: filteredUnlisted.map(g => [`${g.first_name} ${g.last_name || ""} — ${g.email || ""} — RSVP ${g.rsvp_status === "yes" ? "oui" : g.rsvp_status === "no" ? "non" : g.rsvp_status || ""}`]),
                   styles: { fontSize: 8, cellPadding: 2 },
                   headStyles: { fillColor: [180, 200, 220], textColor: 20 },
                 });
               }
-              doc.save(`liste-maitre-${currentSide}.pdf`);
+              doc.save(`liste-maitre-${currentSide}-${statusFilter}.pdf`);
             }}
             className="px-4 py-2 border border-border text-sm flex items-center gap-2 hover:bg-secondary"
           >

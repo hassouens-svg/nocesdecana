@@ -1071,15 +1071,18 @@ function ViewListDrawer({ weddingId, guests, roster, side, partner1, partner2, o
         <div className="p-4 border-t border-border flex justify-between items-center gap-3">
           <button
             onClick={() => {
+              const FILTER_LABELS: Record<string, string> = {
+                all: "Tous", yes: "Confirmés", no: "Refusés", pending: "Sans réponse", conflict: "Conflits",
+              };
               const doc = new jsPDF({ orientation: "landscape" });
-              const title = `Liste maître des invités — Côté ${currentSide === "p1" ? partner1 : partner2}`;
-              doc.setFontSize(14); doc.text(title, 14, 15);
+              const sideLabel = currentSide === "p1" ? partner1 : partner2;
+              doc.setFontSize(14); doc.text(`Liste maître des invités — Côté ${sideLabel}`, 14, 15);
               doc.setFontSize(10); doc.setTextColor(120);
-              doc.text(`${rows.length} entrée(s) — ${stats.yes} confirmé(s), ${stats.no} refusé(s), ${stats.pending} sans réponse — ${new Date().toLocaleDateString("fr-FR")}`, 14, 22);
+              doc.text(`Filtre : ${FILTER_LABELS[statusFilter]}${search ? ` · Recherche : « ${search} »` : ""} — ${filteredRows.length} entrée(s) exportée(s) sur ${rows.length} — ${new Date().toLocaleDateString("fr-FR")}`, 14, 22);
               autoTable(doc, {
                 startY: 28,
-                head: [["Prénom", "Nom", "Email", "Téléphone", "Statut", "Correspondance"]],
-                body: rows.map(r => {
+                head: [["#", "Prénom", "Nom", "Email", "Téléphone", "Statut", "Correspondance"]],
+                body: filteredRows.map((r, i) => {
                   const s = r.exact?.rsvp_status;
                   const statusLabel = r.exact
                     ? (s === "yes" ? "✓ Confirmé" : s === "no" ? "✗ Refusé" : "Reçu")

@@ -12,16 +12,48 @@ const Connexion = () => {
   const [pwd, setPwd] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const humanError = (err: unknown): string => {
+    const raw =
+      (err && typeof err === "object" && "message" in err && typeof (err as { message?: unknown }).message === "string"
+        ? (err as { message: string }).message
+        : "") || String(err ?? "");
+    const m = raw.toLowerCase();
+    if (!raw || raw === "{}" || m.includes("load failed") || m.includes("failed to fetch") || m.includes("network"))
+      return "Connexion au serveur impossible. Vérifiez votre réseau puis réessayez.";
+    if (m.includes("invalid login credentials")) return "Email ou mot de passe incorrect.";
+    if (m.includes("email not confirmed")) return "Votre email n'est pas encore confirmé. Vérifiez votre boîte mail.";
+    if (m.includes("too many") || m.includes("rate limit"))
+      return "Trop de tentatives. Patientez une minute avant de réessayer.";
+    return raw;
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
-    const { error, data } = await supabase.auth.signInWithPassword({ email, password: pwd });
-    setLoading(false);
-    if (error) return toast.error(error.message);
-    // Check if wedding exists → go to dashboard, sinon onboarding
-    const { data: wedding } = await supabase.from("weddings").select("id").eq("user_id", data.user.id).maybeSingle();
-    if (wedding) nav("/dashboard");
-    else nav("/onboarding");
+    try {
+      let res = await supabase.auth.signInWithPassword({ email: email.trim(), password: pwd });
+      // Retry once on a transient network failure (mobile / réseau instable)
+      if (res.error && /load failed|failed to fetch|network/i.test(res.error.message || "")) {
+        await new Promise((r) => setTimeout(r, 900));
+        res = await supabase.auth.signInWithPassword({ email: email.trim(), password: pwd });
+      }
+      if (res.error || !res.data?.user) {
+        toast.error(humanError(res.error));
+        return;
+      }
+      // Check if wedding exists → go to dashboard, sinon onboarding
+      const { data: wedding } = await supabase
+        .from("weddings")
+        .select("id")
+        .eq("user_id", res.data.user.id)
+        .maybeSingle();
+      nav(wedding ? "/dashboard" : "/onboarding");
+    } catch (err) {
+      toast.error(humanError(err));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

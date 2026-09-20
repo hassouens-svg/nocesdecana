@@ -2234,6 +2234,10 @@ export type Database = {
     }
     Functions: {
       admin_site_stats: { Args: never; Returns: Json }
+      can_write_wedding_folder: {
+        Args: { _folder: string; _user_id: string }
+        Returns: boolean
+      }
       checkin_guest: {
         Args: { _guest_id: string; _token: string; _value: boolean }
         Returns: undefined

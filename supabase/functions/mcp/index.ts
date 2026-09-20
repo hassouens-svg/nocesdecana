@@ -3,7 +3,7 @@
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
 // src/lib/mcp/index.ts
-import { defineMcp } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.20.0";
 
 // src/lib/mcp/tools/ping.ts
 import { defineTool } from "npm:@lovable.dev/mcp-js@0.20.0";
@@ -56,11 +56,18 @@ var get_wedding_default = defineTool2({
 });
 
 // src/lib/mcp/index.ts
+var supabaseUrl = "https://tvjeeorrjrngrleypzyn.supabase.co";
 var mcp_default = defineMcp({
   name: "noces-de-cana-mcp",
   title: "Noces de Cana",
   version: "0.1.0",
-  instructions: "Tools for the Noces de Cana wedding platform. Use `ping` to verify connectivity. Use `get_wedding` to fetch a public wedding page by its slug.",
+  instructions: "Tools for the Noces de Cana wedding platform. Use `ping` to verify connectivity. Use `get_wedding` to fetch a public wedding page by its slug. Requires an authenticated session.",
+  // Require OAuth: only signed-in users of this app can call the MCP tools.
+  auth: auth.oauth.issuer({
+    issuer: `${supabaseUrl}/auth/v1`,
+    acceptedAudiences: ["authenticated"],
+    resourceName: "Noces de Cana MCP"
+  }),
   tools: [ping_default, get_wedding_default]
 });
 

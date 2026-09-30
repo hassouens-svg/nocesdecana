@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { trackPageView } from "@/lib/analytics";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -67,6 +68,28 @@ import { FeatureGate } from "./components/dashboard/FeatureGate";
 
 const queryClient = new QueryClient();
 
+const INITIAL_RECOVERY =
+  typeof window !== "undefined" &&
+  /type=recovery/.test(window.location.hash + window.location.search);
+
+function RecoveryRedirect() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (INITIAL_RECOVERY && location.pathname !== "/reset-password") {
+      navigate("/reset-password" + window.location.search + window.location.hash, { replace: true });
+    }
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY" && window.location.pathname !== "/reset-password") {
+        navigate("/reset-password", { replace: true });
+      }
+    });
+    return () => data.subscription.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+
 function AnalyticsTracker() {
   const location = useLocation();
   useEffect(() => {
@@ -82,6 +105,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <TourProvider>
+        <RecoveryRedirect />
         <AnalyticsTracker />
         <Routes>
           <Route path="/" element={<Landing />} />

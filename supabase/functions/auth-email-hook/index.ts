@@ -36,7 +36,7 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 }
 
 // Configuration
-const SITE_NAME = "Éternelle Wedding Bliss"
+const SITE_NAME = "Noces de Cana"
 const SENDER_DOMAIN = "notify.nocesdecana.app"
 const ROOT_DOMAIN = "nocesdecana.app"
 const FROM_DOMAIN = "notify.nocesdecana.app" // Domain shown in From address (may be root or sender subdomain)

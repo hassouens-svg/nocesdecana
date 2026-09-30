@@ -11,6 +11,7 @@ import Inscription from "./pages/Inscription";
 import PlannerSpace from "./pages/PlannerSpace";
 import Connexion from "./pages/Connexion";
 import MotDePasseOublie from "./pages/MotDePasseOublie";
+import ResetPassword from "./pages/ResetPassword";
 import Onboarding from "./pages/Onboarding";
 import WeddingPage from "./pages/WeddingPage";
 import RsvpPage from "./pages/RsvpPage";
@@ -87,6 +88,7 @@ const App = () => (
           <Route path="/inscription" element={<Inscription />} />
           <Route path="/connexion" element={<Connexion />} />
           <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/organisateur" element={<PlannerSpace />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/dashboard" element={<DashboardHome />} />

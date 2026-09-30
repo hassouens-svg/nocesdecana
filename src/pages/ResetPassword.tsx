@@ -17,14 +17,39 @@ const ResetPassword = () => {
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY" || session) setReady(true);
     });
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) setReady(true);
-    });
     const hash = window.location.hash;
-    if (hash.includes("error")) setInvalid(true);
-    const t = setTimeout(() => setInvalid((v) => v || !hash.includes("type=recovery")), 4000);
+    const params = new URLSearchParams(window.location.search);
+    if (hash.includes("error") || params.get("error")) setInvalid(true);
+
+    (async () => {
+      // Lien au format "code" (PKCE)
+      const code = params.get("code");
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (error) setInvalid(true);
+      }
+      // Lien au format "token_hash"
+      const tokenHash = params.get("token_hash");
+      if (tokenHash) {
+        const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
+        if (error) setInvalid(true);
+      }
+      const { data } = await supabase.auth.getSession();
+      if (data.session) setReady(true);
+    })();
+
+    const t = setTimeout(() => setInvalid(true), 6000);
     return () => { sub.subscription.unsubscribe(); clearTimeout(t); };
   }, []);
+
+  const humanError = (msg: string) => {
+    const m = msg.toLowerCase();
+    if (m.includes("different from the old")) return "Le nouveau mot de passe doit être différent de l'ancien.";
+    if (m.includes("weak") || m.includes("pwned") || m.includes("known")) return "Ce mot de passe est trop faible ou déjà compromis. Choisissez-en un autre.";
+    if (m.includes("session") || m.includes("jwt") || m.includes("expired")) return "Le lien a expiré. Demandez un nouveau lien de réinitialisation.";
+    if (m.includes("fetch") || m.includes("network") || m.includes("load failed")) return "Connexion au serveur impossible. Réessayez.";
+    return msg;
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,8 +58,8 @@ const ResetPassword = () => {
     setLoading(true);
     const { error } = await supabase.auth.updateUser({ password: pwd });
     setLoading(false);
-    if (error) return toast.error(error.message);
-    toast.success("Mot de passe mis à jour !");
+    if (error) return toast.error(humanError(error.message));
+    toast.success("Mot de passe mis à jour ! Vous êtes connecté·e.");
     const { data: { user } } = await supabase.auth.getUser();
     const { data: w } = user ? await supabase.from("weddings").select("id").eq("user_id", user.id).maybeSingle() : { data: null };
     nav(w ? "/dashboard" : "/onboarding");

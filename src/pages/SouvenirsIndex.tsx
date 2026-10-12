@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Heart, Loader2, Camera } from "lucide-react";
+import { SouvenirExamples } from "@/components/public/SouvenirExamples";
 
 type Item = {
   id: string; slug: string; partner1_name: string; partner2_name: string;
@@ -28,7 +29,7 @@ export default function SouvenirsIndex() {
   return (
     <div className="min-h-screen bg-ivory text-soft-black">
       <header className="border-b border-soft-black/10 bg-white">
-        <div className="max-w-6xl mx-auto px-4 py-6 flex items-center justify-between">
+        <div className="px-4 md:px-10 xl:px-14 2xl:px-20 py-6 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
             <Heart className="w-5 h-5 text-gold-dark" strokeWidth={1} />
             <span className="display text-xl">Noces de Cana</span>
@@ -37,21 +38,20 @@ export default function SouvenirsIndex() {
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto px-4 py-10">
+      <div className="px-4 md:px-10 xl:px-14 2xl:px-20 py-10">
         <div className="text-center mb-10">
           <h1 className="display text-4xl md:text-5xl mb-3">Souvenirs de mariage</h1>
           <p className="text-sm text-soft-black/60 max-w-xl mx-auto">
-            Découvrez les plus beaux moments partagés par nos couples et leurs invités.
-            Photos, vidéos et notes vocales — les émotions d'un grand jour.
+            Les émotions d'un grand jour, en photos, vidéos et petits mots.
           </p>
         </div>
 
         {loading ? (
           <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>
         ) : items.length === 0 ? (
-          <div className="text-center py-20 text-soft-black/50 text-sm">
+          <div className="text-center py-6 text-soft-black/50 text-sm">
             <Camera className="w-10 h-10 mx-auto mb-3 text-soft-black/30" strokeWidth={1} />
-            Aucun mariage public pour le moment.
+            Les albums des couples apparaîtront ici lorsqu'ils seront rendus publics.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -89,6 +89,7 @@ export default function SouvenirsIndex() {
             })}
           </div>
         )}
+        <SouvenirExamples />
       </div>
     </div>
   );

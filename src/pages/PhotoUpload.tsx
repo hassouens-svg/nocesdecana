@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Camera, Loader2, Upload, CheckCircle2, X, ImagePlus, Video, Mic, Square, Play } from "lucide-react";
+import { Camera, Loader2, Upload, CheckCircle2, X, ImagePlus, Video, Mic, Square, Heart, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { tablePaymentUrl } from "@/lib/tablePage";
 
 /**
  * Public share page — invités envoient un souvenir :
@@ -22,6 +24,7 @@ type Mode = "photo" | "video" | "audio";
 export default function PhotoUpload() {
   const { slug } = useParams();
   const [wedding, setWedding] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
   const [caption, setCaption] = useState("");
   const [mode, setMode] = useState<Mode>("photo");
@@ -43,9 +46,9 @@ export default function PhotoUpload() {
   useEffect(() => {
     if (!slug) return;
     supabase.from("weddings")
-      .select("id, partner1_name, partner2_name, primary_color, secondary_color")
+      .select("id, partner1_name, partner2_name, primary_color, secondary_color, couple_photo_url, hero_image_url, table_page_enabled, table_page_photo_url, table_page_message, table_page_button_label, table_page_button_url, table_page_footer_text, is_suspended")
       .eq("slug", slug).maybeSingle()
-      .then(({ data }) => setWedding(data));
+      .then(({ data }) => { setWedding(data); setLoading(false); });
   }, [slug]);
 
   // Reset selection when switching mode
@@ -162,7 +165,10 @@ export default function PhotoUpload() {
     setCaption(""); setDone(false);
   }
 
-  if (!wedding) return <div className="min-h-screen flex items-center justify-center bg-ivory"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center bg-ivory"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>;
+  if (!wedding || wedding.is_suspended) return <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground">Page introuvable</div>;
+  const paymentUrl = tablePaymentUrl(wedding.table_page_enabled, wedding.table_page_button_url);
+  const couplePhoto = wedding.table_page_photo_url || wedding.couple_photo_url || wedding.hero_image_url;
 
   if (done) {
     return (
@@ -178,16 +184,27 @@ export default function PhotoUpload() {
   }
 
   return (
-    <div className="min-h-screen bg-ivory text-soft-black flex items-start justify-center p-4 md:p-8">
-      <div className="w-full max-w-2xl">
+    <div className="min-h-screen bg-background text-foreground">
+      <main className="w-full px-4 py-8 md:px-10 md:py-12">
+        {wedding.table_page_enabled && (
+          <section className="mx-auto w-full max-w-2xl text-center pb-10 mb-10 border-b border-border" aria-label="Dons et paiement">
+            {couplePhoto && <img src={couplePhoto} alt={`${wedding.partner1_name} & ${wedding.partner2_name}`} className="w-full h-64 md:h-80 object-cover rounded-md mb-6" />}
+            <Heart className="w-6 h-6 mx-auto text-primary mb-3" strokeWidth={1.3} />
+            <h1 className="display text-3xl md:text-4xl notranslate" translate="no">{wedding.partner1_name} & {wedding.partner2_name}</h1>
+            {wedding.table_page_message && <p className="mt-4 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">{wedding.table_page_message}</p>}
+            {paymentUrl && <Button asChild size="lg" className="mt-6 w-full h-auto min-h-12 whitespace-normal py-3"><a href={paymentUrl} target="_blank" rel="noopener noreferrer">{wedding.table_page_button_label || "Participer à notre cagnotte"}<ExternalLink /></a></Button>}
+          </section>
+        )}
+      <section className="w-full max-w-2xl mx-auto" aria-label="Déposer un souvenir">
         <div className="text-center mb-6">
           <Camera className="w-10 h-10 mx-auto text-gold-dark mb-2" strokeWidth={1} />
-          <h1 className="display text-3xl notranslate" translate="no">Partagez un souvenir</h1>
+          <h2 className="display text-3xl notranslate" translate="no">Partagez un souvenir</h2>
+          {wedding.table_page_footer_text && <p className="text-sm text-muted-foreground mt-3 whitespace-pre-line">{wedding.table_page_footer_text}</p>}
           <p className="text-sm text-soft-black/60 mt-1">Pour <span className="notranslate" translate="no">{wedding.partner1_name} & {wedding.partner2_name}</span></p>
           <p className="text-xs text-soft-black/50 mt-1">3 photos max · ou 1 vidéo de 10s · ou une note vocale</p>
         </div>
 
-        <div className="bg-white border border-soft-black/10 p-4 md:p-6 space-y-4">
+        <div className="border-t border-border pt-6 space-y-4">
           <div>
             <label className="text-xs uppercase tracking-widest text-soft-black/60">Votre prénom</label>
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className="mt-1 w-full border border-soft-black/15 px-3 py-2 text-sm focus:outline-none focus:border-gold-dark" placeholder="Marie, Paul…" />
@@ -295,7 +312,8 @@ export default function PhotoUpload() {
             {uploading ? <><Loader2 className="w-4 h-4 animate-spin" /> Envoi en cours…</> : <><Upload className="w-4 h-4" /> Envoyer mon souvenir</>}
           </button>
         </div>
-      </div>
+      </section>
+      </main>
     </div>
   );
 }

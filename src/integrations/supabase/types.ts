@@ -1978,6 +1978,12 @@ export type Database = {
           story_chapters: Json
           story_image_url: string | null
           story_text: string | null
+          table_page_button_label: string | null
+          table_page_button_url: string | null
+          table_page_enabled: boolean
+          table_page_footer_text: string | null
+          table_page_message: string | null
+          table_page_photo_url: string | null
           template_id: string | null
           text_color: string | null
           theme_color_query: string | null
@@ -2097,6 +2103,12 @@ export type Database = {
           story_chapters?: Json
           story_image_url?: string | null
           story_text?: string | null
+          table_page_button_label?: string | null
+          table_page_button_url?: string | null
+          table_page_enabled?: boolean
+          table_page_footer_text?: string | null
+          table_page_message?: string | null
+          table_page_photo_url?: string | null
           template_id?: string | null
           text_color?: string | null
           theme_color_query?: string | null
@@ -2216,6 +2228,12 @@ export type Database = {
           story_chapters?: Json
           story_image_url?: string | null
           story_text?: string | null
+          table_page_button_label?: string | null
+          table_page_button_url?: string | null
+          table_page_enabled?: boolean
+          table_page_footer_text?: string | null
+          table_page_message?: string | null
+          table_page_photo_url?: string | null
           template_id?: string | null
           text_color?: string | null
           theme_color_query?: string | null
@@ -2600,6 +2618,12 @@ export type Database = {
           story_chapters: Json
           story_image_url: string | null
           story_text: string | null
+          table_page_button_label: string | null
+          table_page_button_url: string | null
+          table_page_enabled: boolean
+          table_page_footer_text: string | null
+          table_page_message: string | null
+          table_page_photo_url: string | null
           template_id: string | null
           text_color: string | null
           theme_color_query: string | null

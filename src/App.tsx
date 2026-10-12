@@ -40,6 +40,7 @@ import Vendors from "./pages/dashboard/Vendors";
 import MyVendors from "./pages/dashboard/MyVendors";
 import MyPage from "./pages/dashboard/MyPage";
 import Gallery from "./pages/dashboard/Gallery";
+import TablePage from "./pages/TablePage";
 import Envelope from "./pages/dashboard/Envelope";
 import InvitationSetup from "./pages/dashboard/InvitationSetup";
 import Moodboard from "./pages/dashboard/Moodboard";
@@ -163,6 +164,7 @@ const App = () => (
           <Route path="/:slug/rsvp" element={<RsvpPage />} />
           <Route path="/:slug/rsvp/confirmation" element={<RsvpConfirmation />} />
           <Route path="/:slug/photos" element={<PhotoUpload />} />
+          <Route path="/:slug/table" element={<TablePage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         {/* Assistant IA + contact : disponibles sur tout le site */}

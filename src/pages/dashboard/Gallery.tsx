@@ -152,9 +152,9 @@ export default function Gallery() {
       <section className="mb-8">
         <h2 className="text-xs uppercase tracking-widest text-foreground/60 mb-3">Liens à partager</h2>
         <div className="grid md:grid-cols-2 gap-4">
-          <ShareCard wedding={wedding} title="Dépôt de souvenirs" desc="Vos invités envoient photos (3 max), vidéos de 10 s ou notes vocales."
+          <ShareCard wedding={wedding} title="Dons & souvenirs" desc="Dons en haut, photos (3 max), vidéo de 10 s ou note vocale en dessous, sur une seule page."
             url={uploadUrl} fileName={`qr-souvenirs-${wedding.slug}.png`} framedTitle="Partagez vos souvenirs !" />
-          <ShareCard wedding={wedding} title="Page « à table »" desc="Votre photo, un petit mot, votre bouton de cagnotte et le dépôt de souvenirs."
+          <ShareCard wedding={wedding} title="QR code des tables" desc="Ouvre la même page : votre photo, votre cagnotte, puis le formulaire de souvenirs."
             url={tableUrl} fileName={`qr-table-${wedding.slug}.png`} framedTitle="Bienvenue à notre table" />
         </div>
         <label className="mt-4 flex items-center gap-2 text-sm">

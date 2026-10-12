@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Heart, Loader2, Camera, Video as VideoIcon, Mic, ArrowLeft } from "lucide-react";
+import { SouvenirSocial } from "@/components/public/SouvenirSocial";
 
 type Wedding = {
   id: string; slug: string; partner1_name: string; partner2_name: string;
@@ -12,6 +13,7 @@ type Post = {
   id: string; media_type: "photo" | "video" | "audio";
   storage_path: string; caption: string | null;
   uploader_name: string | null; uploaded_at: string; duration_seconds: number | null;
+  view_count?: number; comment_count?: number;
 };
 
 function timeAgo(iso: string) {
@@ -126,6 +128,7 @@ export default function SouvenirsFeed() {
                 </div>
               )}
             </div>
+            <SouvenirSocial photoId={p.id} views={p.view_count || 0} commentCount={Number(p.comment_count) || 0} />
           </article>
         ))}
       </div>

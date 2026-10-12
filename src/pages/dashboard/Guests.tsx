@@ -349,7 +349,7 @@ export default function Guests() {
         </table>
       </div>
 
-      {editing && <GuestDrawer guest={editing} weddingId={wedding.id} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
+      {editing && <GuestDrawer guest={editing} guests={guests} weddingId={wedding.id} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
       {bulkOpen && <BulkAddDrawer weddingId={wedding.id} defaultSide={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} onClose={() => setBulkOpen(false)} onSaved={() => { setBulkOpen(false); load(); }} />}
       {viewListOpen && <ViewListDrawer weddingId={wedding.id} guests={guests} roster={roster} side={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} onClose={() => setViewListOpen(false)} onOpenGuest={(g) => { setViewListOpen(false); setEditing(g); }} onChanged={load} />}
     </DashboardLayout>
@@ -564,7 +564,7 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
 /*  Single guest drawer                                               */
 /* ------------------------------------------------------------------ */
 
-function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
+function GuestDrawer({ guest, guests, weddingId, onClose, onSaved }: any) {
   const [form, setForm] = useState({
     first_name: guest?.first_name || "",
     last_name: guest?.last_name || "",
@@ -575,6 +575,8 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
     guest_count: guest?.guest_count || 1,
     rsvp_status: guest?.rsvp_status || "no_response",
   });
+  const [linkToId, setLinkToId] = useState("");
+  const linkable = (guests || []).filter((g: any) => g.id !== guest?.id);
   const save = async () => {
     const hasAny = form.first_name?.trim() || form.last_name?.trim() || form.email?.trim() || form.phone?.trim();
     if (!hasAny) { toast.error("Renseignez au moins un champ (prénom, nom, email ou téléphone)"); return; }
@@ -583,8 +585,11 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
     const payload = { ...form, wedding_id: weddingId };
     const res = guest?.id
       ? await supabase.from("guests").update(form).eq("id", guest.id)
-      : await supabase.from("guests").insert(payload);
-    if (res.error) toast.error(res.error.message); else { toast.success("Invité enregistré"); onSaved(); }
+      : linkToId
+        ? await supabase.from("guests").update(form).eq("id", linkToId)
+        : await supabase.from("guests").insert(payload);
+    if (res.error) toast.error(res.error.message);
+    else { toast.success(linkToId && !guest?.id ? "Invité existant mis à jour" : "Invité enregistré"); onSaved(); }
   };
 
   return (
@@ -625,6 +630,23 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
             </select>
           </Field>
           <Field label="Nombre d'invités"><input type="number" min={1} value={form.guest_count} onChange={e => setForm({ ...form, guest_count: +e.target.value })} className="input" /></Field>
+          {!guest?.id && linkable.length > 0 && (
+            <Field label="Relier à un invité existant (optionnel)">
+              <select value={linkToId} onChange={e => setLinkToId(e.target.value)} className="input">
+                <option value="">— Créer un nouvel invité —</option>
+                {linkable.map((g: any) => (
+                  <option key={g.id} value={g.id}>
+                    {g.first_name} {g.last_name || ""}{g.email ? ` · ${g.email}` : ""}
+                  </option>
+                ))}
+              </select>
+              {linkToId && (
+                <p className="text-xs text-amber-700 mt-1">
+                  Les informations saisies remplaceront celles de l'invité existant (aucun doublon ne sera créé).
+                </p>
+              )}
+            </Field>
+          )}
           <button onClick={save} className="w-full py-3 bg-soft-black text-ivory text-sm tracking-widest uppercase">Enregistrer</button>
         </div>
         <style>{`.input { width: 100%; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); padding: 0.5rem 0.75rem; outline: none; } .input:focus { border-color: hsl(var(--gold-dark)); }`}</style>

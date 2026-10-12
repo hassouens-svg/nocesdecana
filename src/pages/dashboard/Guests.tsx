@@ -564,7 +564,7 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
 /*  Single guest drawer                                               */
 /* ------------------------------------------------------------------ */
 
-function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
+function GuestDrawer({ guest, guests, weddingId, onClose, onSaved }: any) {
   const [form, setForm] = useState({
     first_name: guest?.first_name || "",
     last_name: guest?.last_name || "",
@@ -575,6 +575,8 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
     guest_count: guest?.guest_count || 1,
     rsvp_status: guest?.rsvp_status || "no_response",
   });
+  const [linkToId, setLinkToId] = useState("");
+  const linkable = (guests || []).filter((g: any) => g.id !== guest?.id);
   const save = async () => {
     const hasAny = form.first_name?.trim() || form.last_name?.trim() || form.email?.trim() || form.phone?.trim();
     if (!hasAny) { toast.error("Renseignez au moins un champ (prénom, nom, email ou téléphone)"); return; }
@@ -583,8 +585,11 @@ function GuestDrawer({ guest, weddingId, onClose, onSaved }: any) {
     const payload = { ...form, wedding_id: weddingId };
     const res = guest?.id
       ? await supabase.from("guests").update(form).eq("id", guest.id)
-      : await supabase.from("guests").insert(payload);
-    if (res.error) toast.error(res.error.message); else { toast.success("Invité enregistré"); onSaved(); }
+      : linkToId
+        ? await supabase.from("guests").update(form).eq("id", linkToId)
+        : await supabase.from("guests").insert(payload);
+    if (res.error) toast.error(res.error.message);
+    else { toast.success(linkToId && !guest?.id ? "Invité existant mis à jour" : "Invité enregistré"); onSaved(); }
   };
 
   return (

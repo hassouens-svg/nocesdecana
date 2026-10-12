@@ -8,6 +8,13 @@
       "when": 1791807055547,
       "tag": "0000_table_page",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791807500833,
+      "tag": "0001_souvenir_views_comments",
+      "breakpoints": true
     }
   ]
 }

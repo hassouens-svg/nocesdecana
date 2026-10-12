@@ -349,7 +349,7 @@ export default function Guests() {
         </table>
       </div>
 
-      {editing && <GuestDrawer guest={editing} weddingId={wedding.id} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
+      {editing && <GuestDrawer guest={editing} guests={guests} weddingId={wedding.id} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
       {bulkOpen && <BulkAddDrawer weddingId={wedding.id} defaultSide={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} onClose={() => setBulkOpen(false)} onSaved={() => { setBulkOpen(false); load(); }} />}
       {viewListOpen && <ViewListDrawer weddingId={wedding.id} guests={guests} roster={roster} side={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} onClose={() => setViewListOpen(false)} onOpenGuest={(g) => { setViewListOpen(false); setEditing(g); }} onChanged={load} />}
     </DashboardLayout>

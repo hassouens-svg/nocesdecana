@@ -356,6 +356,7 @@ export type Database = {
           storage_path: string
           uploaded_at: string
           uploader_name: string | null
+          view_count: number
           wedding_id: string
         }
         Insert: {
@@ -371,6 +372,7 @@ export type Database = {
           storage_path: string
           uploaded_at?: string
           uploader_name?: string | null
+          view_count?: number
           wedding_id: string
         }
         Update: {
@@ -386,6 +388,7 @@ export type Database = {
           storage_path?: string
           uploaded_at?: string
           uploader_name?: string | null
+          view_count?: number
           wedding_id?: string
         }
         Relationships: [
@@ -1241,6 +1244,38 @@ export type Database = {
           user_agent?: string | null
         }
         Relationships: []
+      }
+      souvenir_comments: {
+        Row: {
+          author_name: string
+          content: string
+          created_at: string
+          id: string
+          photo_id: string
+        }
+        Insert: {
+          author_name: string
+          content: string
+          created_at?: string
+          id?: string
+          photo_id: string
+        }
+        Update: {
+          author_name?: string
+          content?: string
+          created_at?: string
+          id?: string
+          photo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "souvenir_comments_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "gallery_photos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       support_messages: {
         Row: {
@@ -2369,12 +2404,14 @@ export type Database = {
         Args: { _limit?: number; _slug: string }
         Returns: {
           caption: string
+          comment_count: number
           duration_seconds: number
           id: string
           media_type: string
           storage_path: string
           uploaded_at: string
           uploader_name: string
+          view_count: number
         }[]
       }
       get_public_souvenir_wedding_by_slug: {
@@ -2739,6 +2776,21 @@ export type Database = {
         Args: { _duration: number; _id: string }
         Returns: undefined
       }
+      souvenir_add_comment: {
+        Args: { _content: string; _name: string; _photo_id: string }
+        Returns: undefined
+      }
+      souvenir_add_view: { Args: { _photo_id: string }; Returns: undefined }
+      souvenir_get_comments: {
+        Args: { _photo_id: string }
+        Returns: {
+          author_name: string
+          content: string
+          created_at: string
+          id: string
+        }[]
+      }
+      souvenir_is_public: { Args: { _photo_id: string }; Returns: boolean }
       update_task_comment_by_token: {
         Args: { _comment: string; _task_id: string; _token: string }
         Returns: undefined

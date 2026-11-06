@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Music, Eye, EyeOff, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getInvitationTemplate } from "@/invitations/registry";
+import { getInvitationTemplate, isLovus } from "@/invitations/registry";
 import { InvitationRenderer } from "@/invitations/InvitationRenderer";
 import { lovusThemeOverrides, toWeddingData } from "@/invitations/mapWedding";
 import { INVITATION_FONTS, resolveTheme } from "@/invitations/theme";
@@ -95,7 +95,8 @@ export default function LovusEditor() { return <LovusEditorPanel />; }
 export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; onSaved?: () => void }) {
   const { wedding, refresh } = useWedding();
   const w = wedding as any;
-  const tpl = getInvitationTemplate("lovus")!;
+  const tplId = isLovus(w?.invitation_template) ? w.invitation_template : "lovus";
+  const tpl = getInvitationTemplate(tplId)!;
   const upload = useUpload(w?.id);
   const [c, setC] = useState<LovusContent | null>(null);
   const [theme, setTheme] = useState<InvitationTheme | null>(null);
@@ -109,6 +110,8 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
     setC(resolveLovusContent(w.invitation_content));
     setTheme(resolveTheme(tpl.defaultTheme, w.invitation_theme));
   }, [w?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Changes saved elsewhere (e.g. "Afficher sur le site" in Ma page) are picked up while nothing is being edited.
+  useEffect(() => { if (w?.id && c && !dirty) setC(resolveLovusContent(w.invitation_content)); }, [w?.invitation_content]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = <K extends keyof LovusContent>(k: K, patch: Partial<LovusContent[K]>) => {
     setC((p) => p && ({ ...p, [k]: Array.isArray(p[k]) ? patch : { ...(p[k] as object), ...patch } }));
@@ -129,7 +132,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
   const save = async () => {
     for (const b of c.blocks) if (b.button && !/^https?:\/\//i.test(b.url || "")) { toast.error(`Le lien du bouton « ${b.button} » doit commencer par https://`); return; }
     setSaving(true);
-    const { error } = await supabase.from("weddings").update({ invitation_content: c, invitation_theme: theme, invitation_template: "lovus" } as any).eq("id", w.id);
+    const { error } = await supabase.from("weddings").update({ invitation_content: c, invitation_theme: theme, invitation_template: tplId } as any).eq("id", w.id);
     setSaving(false);
     if (error) { toast.error("Enregistrement impossible"); return; }
     setDirty(false); toast.success("Invitation enregistrée"); refresh?.(); onSaved?.();
@@ -144,11 +147,19 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
           <button type="button" onClick={() => setOpen(open === id ? "" : id)} className={`flex-1 text-left px-4 py-3 text-sm font-medium ${hidden ? "opacity-50" : ""}`}>{label}</button>
           {canHide && (
             <button type="button" onClick={() => toggle(id as LovusSectionId)} className="px-3 py-3 text-xs flex items-center gap-1 text-foreground/70" title={hidden ? "Afficher" : "Masquer"}>
-              {hidden ? <><EyeOff className="w-4 h-4" /> Masquée</> : <><Eye className="w-4 h-4" /> Visible</>}
+              {hidden ? <span className="flex items-center gap-1 text-destructive font-medium"><EyeOff className="w-4 h-4" /> Masquée</span> : <><Eye className="w-4 h-4" /> Visible</>}
             </button>
           )}
         </div>
-        {open === id && <div className="px-4 pb-4 space-y-3 border-t border-border pt-3">{children}</div>}
+        {open === id && <div className="px-4 pb-4 space-y-3 border-t border-border pt-3">
+          {hidden && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs">
+              <span>Cette section est masquée : vos invités ne la voient pas.</span>
+              <Button type="button" size="sm" onClick={() => toggle(id as LovusSectionId)}><Eye className="w-4 h-4" /> Afficher</Button>
+            </div>
+          )}
+          {children}
+        </div>}
       </div>
     );
   };
@@ -157,7 +168,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
     <Wrap>
       <div className={`flex flex-wrap items-center justify-between gap-3 mb-4 ${embedded ? "sticky top-16 z-10 bg-background py-2" : ""}`}>
         <div>
-          <h1 className={embedded ? "display text-xl" : "display text-3xl"}>Personnaliser Lovus</h1>
+          <h1 className={embedded ? "display text-xl" : "display text-3xl"}>Personnaliser {tpl.name}</h1>
           <p className="text-sm text-foreground/60">Chaque texte, photo, bouton et couleur se modifie ici. Les prénoms, la date, les lieux, le programme, les hébergements et la palette du site viennent de « Ma page ».</p>
         </div>
         <div className="flex gap-2">
@@ -177,6 +188,11 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
                   className={`flex items-center gap-2 border border-border bg-background px-2 py-1.5 text-sm ${c.hidden.includes(k as LovusSectionId) ? "opacity-50" : ""}`}>
                   <GripVertical className="w-4 h-4 text-foreground/40 cursor-grab shrink-0" />
                   <span className="flex-1 truncate">{labelOf(k)}</span>
+                  {!k.startsWith("block:") && (
+                    <button type="button" onClick={() => toggle(k as LovusSectionId)} title={c.hidden.includes(k as LovusSectionId) ? "Afficher" : "Masquer"} className="p-1">
+                      {c.hidden.includes(k as LovusSectionId) ? <EyeOff className="w-4 h-4 text-destructive" /> : <Eye className="w-4 h-4 text-foreground/50" />}
+                    </button>
+                  )}
                   <button type="button" aria-label="Monter" disabled={i === 0} onClick={() => move(i, -1)} className="p-1 disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
                   <button type="button" aria-label="Descendre" disabled={i === c.order.length - 1} onClick={() => move(i, 1)} className="p-1 disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
                 </li>
@@ -249,9 +265,15 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
 
           {Panel({ id: "gallery", label: "Galerie", children: <>
             <Txt label="Titre" value={c.gallery.title} onChange={(v) => set("gallery", { title: v })} />
-            <PhotoList label="Photos" value={c.gallery.photos} onChange={(v) => set("gallery", { photos: v })} upload={upload} max={12} />
-            <Txt label="Onglet 1" value={c.gallery.tab1} onChange={(v) => set("gallery", { tab1: v })} />
-            <Txt label="Onglet 2 (vide = pas d'onglets)" value={c.gallery.tab2} onChange={(v) => set("gallery", { tab2: v })} />
+            <p className="text-xs text-foreground/60">Deux onglets bien séparés : chacun a ses propres photos. Un onglet sans photo n'apparaît pas.</p>
+            <div className="border border-border p-3 space-y-2 bg-background">
+              <Txt label="Nom de l'onglet 1" value={c.gallery.tab1} onChange={(v) => set("gallery", { tab1: v })} />
+              <PhotoList label={`Photos « ${c.gallery.tab1 || "Notre mariage"} »`} value={c.gallery.photos} onChange={(v) => set("gallery", { photos: v })} upload={upload} max={12} />
+            </div>
+            <div className="border border-border p-3 space-y-2 bg-background">
+              <Txt label="Nom de l'onglet 2" value={c.gallery.tab2} onChange={(v) => set("gallery", { tab2: v })} />
+              <PhotoList label={`Photos « ${c.gallery.tab2 || "Nos moments"} »`} value={c.gallery.photos2} onChange={(v) => set("gallery", { photos2: v })} upload={upload} max={12} />
+            </div>
           </> })}
 
           {Panel({ id: "palette", label: "Palette de couleurs", children: <>

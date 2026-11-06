@@ -1,4 +1,7 @@
 import lovusThumb from "@/assets/lovus/hero-2.jpg";
+import lovusThumb2 from "@/assets/lovus/bride.jpg";
+import lovusThumb3 from "@/assets/lovus/hero-1.jpg";
+import { INVITATION_TEMPLATES, isLovus } from "@/invitations/registry";
 import { LovusEditorPanel } from "@/pages/dashboard/LovusEditor";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
@@ -271,30 +274,38 @@ export default function MyPage() {
                   📸 <strong>Les photos des modèles ne sont que des exemples.</strong> Dès que vous choisissez un template, ce sont <strong>vos propres photos</strong>, vos prénoms, votre date et vos couleurs qui s'affichent — vous pouvez les remplacer à tout moment dans l'onglet « Images ».
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  <div className={`border ${(wedding as any).invitation_template === "lovus" ? "border-gold-dark ring-2 ring-gold-dark" : "border-border"} bg-card flex flex-col`}>
+                  {INVITATION_TEMPLATES.map((t) => {
+                    const active = (wedding as any).invitation_template === t.id;
+                    const thumb = t.id === "lovus-2" ? lovusThumb2 : t.id === "lovus-3" ? lovusThumb3 : lovusThumb;
+                    return (
+                  <div key={t.id} className={`border ${active ? "border-gold-dark ring-2 ring-gold-dark" : "border-border"} bg-card flex flex-col`}>
                     <div className="relative aspect-[3/4] overflow-hidden">
-                      <img src={lovusThumb} alt="Lovus" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+                      <img src={thumb} alt={t.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-foreground/40" />
-                      <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold tracking-widest bg-gold text-primary-foreground">NOUVEAU</span>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-background">
+                      <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold tracking-widest bg-gold text-primary-foreground">{active ? "ACTIF" : "NOUVEAU"}</span>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-background px-2">
                         <div className="text-[9px] tracking-[0.3em]">SITE DE MARIAGE</div>
-                        <div style={{ fontFamily: "Allura", fontSize: 34 }}>Lovus</div>
+                        <div style={{ fontFamily: "Allura", fontSize: 34 }}>{t.name}</div>
+                        <div className="text-[10px] leading-snug mt-1 opacity-90 hidden sm:block">{t.description}</div>
                       </div>
                     </div>
                     <div className="p-2 flex flex-wrap gap-1 justify-between items-center">
-                      <button onClick={() => window.open((wedding as any).invitation_template === "lovus" ? `/${wedding.slug}` : `/invitation-apercu/lovus`, "_blank")} className="text-[11px] uppercase tracking-widest border border-gold-dark px-2 py-1">Aperçu</button>
-                      <button onClick={async () => {
-                        const { error } = await supabase.from("weddings").update({ invitation_template: "lovus" } as any).eq("id", wedding.id);
-                        if (error) toast.error("Impossible d'enregistrer"); else { setF({ ...f, invitation_template: "lovus" }); refresh(); setPreviewKey((k) => k + 1); toast.success("Lovus activé : personnalisez-le juste en dessous"); }
-                      }} className="text-[11px] uppercase tracking-widest bg-foreground text-background px-2 py-1">Utiliser</button>
-                      {f.invitation_template === "lovus" && <button onClick={async () => {
+                      <button onClick={() => window.open(active ? `/${wedding.slug}` : `/invitation-apercu/${t.id}`, "_blank")} className="text-[11px] uppercase tracking-widest border border-gold-dark px-2 py-1">Aperçu</button>
+                      {!active && <button onClick={async () => {
+                        const { error } = await supabase.from("weddings").update({ invitation_template: t.id } as any).eq("id", wedding.id);
+                        if (error) toast.error("Impossible d'enregistrer"); else { setF({ ...f, invitation_template: t.id }); refresh(); setPreviewKey((k) => k + 1); toast.success(`${t.name} activé : vos personnalisations sont conservées`); }
+                      }} className="text-[11px] uppercase tracking-widest bg-foreground text-background px-2 py-1">Utiliser</button>}
+                      {active && <button onClick={async () => {
                         await supabase.from("weddings").update({ invitation_template: null } as any).eq("id", wedding.id);
                         setF({ ...f, invitation_template: null }); refresh(); setPreviewKey((k) => k + 1); toast.success("Retour au template standard");
-                      }} className="w-full mt-1 text-[11px] uppercase tracking-widest border border-border px-2 py-1">Ne plus utiliser</button>}
+                      }} className="text-[11px] uppercase tracking-widest border border-border px-2 py-1">Ne plus utiliser</button>}
                     </div>
                   </div>
+                    );
+                  })}
                 </div>
-                {f.invitation_template === "lovus" && (
+                {isLovus(f.invitation_template) && <p className="mt-3 text-xs text-foreground/60">Les 3 modèles Lovus partagent les mêmes textes, photos et réglages : vous pouvez passer de l'un à l'autre sans rien perdre.</p>}
+                {isLovus(f.invitation_template) && (
                   <div className="mt-5 border border-gold-dark/50 p-4 bg-background">
                     <LovusEditorPanel embedded onSaved={() => setPreviewKey((k) => k + 1)} />
                   </div>
@@ -321,6 +332,16 @@ export default function MyPage() {
                 <div className="border-t border-border pt-4">
                   <div className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Palette de couleurs du mariage (s'affiche sur la page)</div>
                   <p className="text-xs text-foreground/50 mb-3">Choisissez des pastilles de couleur <strong>ou</strong> importez une photo d'inspiration : elle remplacera les pastilles sur la page publique.</p>
+                  {isLovus(f.invitation_template) && ((wedding as any).invitation_content?.hidden || []).includes("palette") && (
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs">
+                      <span>La section « Notre palette » est masquée dans votre modèle : vos invités ne la voient pas.</span>
+                      <button type="button" className="px-3 py-1 bg-foreground text-background uppercase tracking-widest text-[10px]" onClick={async () => {
+                        const ic = (wedding as any).invitation_content || {};
+                        const { error } = await supabase.from("weddings").update({ invitation_content: { ...ic, hidden: (ic.hidden || []).filter((h: string) => h !== "palette") } } as any).eq("id", wedding.id);
+                        if (error) toast.error("Impossible d'enregistrer"); else { refresh(); setPreviewKey((k) => k + 1); toast.success("Palette affichée sur le site"); }
+                      }}>Afficher sur le site</button>
+                    </div>
+                  )}
 
                   {f.palette_image_url ? (
                     <div className="mb-4">
@@ -871,7 +892,7 @@ export default function MyPage() {
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="bg-card border border-border overflow-hidden">
             <div className="p-3 bg-secondary text-xs uppercase tracking-widest text-foreground/60 flex justify-between items-center gap-2">
-              <span className="truncate">Aperçu live · {f.invitation_template === "lovus" ? "Lovus" : TEMPLATES.find(t => t.id === f.template_id)?.name}{previewMode === "envelope" && " · Enveloppe"}</span>
+              <span className="truncate">Aperçu live · {isLovus(f.invitation_template) ? INVITATION_TEMPLATES.find(t => t.id === f.invitation_template)?.name : TEMPLATES.find(t => t.id === f.template_id)?.name}{previewMode === "envelope" && " · Enveloppe"}</span>
               <div className="flex items-center gap-2">
                 {f.envelope_intro_enabled && (
                   <button onClick={() => setPreviewMode(previewMode === "envelope" ? "site" : "envelope")} className="text-[10px] uppercase tracking-widest border border-border px-2 py-1 hover:border-gold-dark">

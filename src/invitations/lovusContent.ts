@@ -24,7 +24,8 @@ export interface LovusContent {
     map_button: string;
   };
   program: { title: string; background: string; step_photos: string[] };
-  gallery: { title: string; photos: string[]; tab1: string; tab2: string };
+  /** photos = « Notre mariage », photos2 = « Nos moments » (two separate sets) */
+  gallery: { title: string; photos: string[]; photos2: string[]; tab1: string; tab2: string };
   palette: { title: string; text: string; colors: string[]; photos: string[] };
   gifts: { title: string; text: string };
   stay: { title: string; text: string; button: string };
@@ -47,7 +48,7 @@ export const LOVUS_DEFAULTS: LovusContent = {
   countdown: { title: "Jour J dans" },
   events: { ceremony_title: "Cérémonie", ceremony_photo: "", reception_title: "Réception", reception_photo: "", map_button: "Voir sur la carte" },
   program: { title: "Le programme", background: "", step_photos: [] },
-  gallery: { title: "Notre galerie", photos: [], tab1: "Notre mariage", tab2: "Nos moments" },
+  gallery: { title: "Notre galerie", photos: [], photos2: [], tab1: "Notre mariage", tab2: "Nos moments" },
   palette: { title: "Notre palette", text: "Pour accorder vos tenues à notre journée, voici les couleurs qui nous inspirent.", colors: ["#D4AF37", "#FAF6EE", "#626570", "#E8D9C5"], photos: [] },
   stay: { title: "Où dormir ?", text: "Quelques adresses proches pour vous reposer après la fête.", button: "Réserver" },
   gifts: { title: "Un cadeau pour les mariés", text: "Votre présence est notre plus beau cadeau. Si vous souhaitez nous gâter, c'est par ici." },

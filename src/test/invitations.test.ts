@@ -37,7 +37,7 @@ describe("invitation base", () => {
 import { getInvitationTemplate, INVITATION_TEMPLATES } from "@/invitations/registry";
 describe("Lovus", () => {
   it("is the only animated invitation template", () => {
-    expect(INVITATION_TEMPLATES.map((t) => t.id)).toEqual(["lovus"]);
+    expect(INVITATION_TEMPLATES.map((t) => t.id)).toEqual(["lovus", "lovus-2", "lovus-3"]);
   });
 });
 
@@ -61,5 +61,13 @@ describe("Lovus section order", () => {
   it("limits palette photos to 2", () => {
     const c = resolveLovusContent({ palette: { photos: ["https://a/1.jpg", "https://a/2.jpg", "https://a/3.jpg"] } });
     expect(c.palette.photos).toHaveLength(2);
+  });
+});
+
+describe("Lovus gallery", () => {
+  it("keeps « Notre mariage » and « Nos moments » photos separate", () => {
+    const c = resolveLovusContent({ gallery: { photos: ["https://a.fr/1.jpg"], photos2: ["https://a.fr/2.jpg", "javascript:x"] } });
+    expect(c.gallery.photos).toEqual(["https://a.fr/1.jpg"]);
+    expect(c.gallery.photos2).toEqual(["https://a.fr/2.jpg"]);
   });
 });

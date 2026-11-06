@@ -9,7 +9,7 @@ import { PublicEffects } from "@/components/public/PublicEffects";
 import { AfricanCurtain } from "@/components/public/AfricanCurtain";
 import { getTemplate } from "@/lib/templates";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
-import { getInvitationTemplate } from "@/invitations/registry";
+import { getInvitationTemplate, isLovus } from "@/invitations/registry";
 import { InvitationRenderer } from "@/invitations/InvitationRenderer";
 import { lovusThemeOverrides, toWeddingData } from "@/invitations/mapWedding";
 import logoNDC from "@/assets/logo-noces-de-cana.png";
@@ -288,7 +288,7 @@ export default function WeddingPage() {
   let countdownLabel = "Plus que… avant le grand jour !";
   let countdownTarget: Date | null = weddingDate;
   // Lovus chosen: the public site IS the Lovus invitation (single experience)
-  const lovusTpl = wedding.invitation_template === "lovus" ? getInvitationTemplate("lovus") : undefined;
+  const lovusTpl = isLovus(wedding.invitation_template) ? getInvitationTemplate(wedding.invitation_template) ?? undefined : undefined;
   if (lovusTpl && !templateOverride) {
     return <InvitationRenderer template={lovusTpl} data={toWeddingData(wedding, null)} themeOverrides={lovusThemeOverrides(wedding)} />;
   }

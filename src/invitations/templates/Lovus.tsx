@@ -29,10 +29,10 @@ function Directions({ query, url, label }: { query: string; url?: string; label:
     { name: "Plans (iPhone)", href: `https://maps.apple.com/?daddr=${q}` },
   ];
   return (
-    <div className="relative inline-block mt-6">
+    <div className="mt-6 flex flex-col items-center md:items-[inherit]">
       <button type="button" onClick={() => setOpen((o) => !o)} className="px-7 py-3 text-[12px] font-bold uppercase tracking-[0.15em] rounded-[30px]" style={{ background: "var(--inv-accent)", color: "var(--inv-on-accent)" }}>{label}</button>
       {open && (
-        <div className="absolute z-20 left-1/2 -translate-x-1/2 mt-2 w-52 rounded-md shadow-xl overflow-hidden text-left" style={{ background: "var(--inv-secondary)", border: "1px solid rgba(0,0,0,.1)" }}>
+        <div className="relative z-20 mx-auto mt-2 w-52 rounded-md shadow-xl overflow-hidden text-left" style={{ background: "var(--inv-secondary)", border: "1px solid rgba(0,0,0,.1)" }}>
           {apps.map((a) => (
             <a key={a.name} href={a.href} target="_blank" rel="noreferrer" onClick={() => setOpen(false)} className="block px-4 py-3 text-[13px] hover:opacity-70" style={{ color: "var(--inv-primary)", borderBottom: "1px solid rgba(0,0,0,.06)" }}>{a.name}</a>
           ))}
@@ -162,7 +162,7 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
         <p className="leading-[1.9] text-[14px]" style={{ color: "#838897" }}>
           {date}<br />{venue.time}<br />{venue.name}{venue.address ? <><br />{venue.address}</> : null}
         </p>
-        {(venue.name || venue.address) && <Directions query={`${venue.name} ${venue.address}`.trim()} url={venue.maps_url && venue.maps_url !== "#" ? venue.maps_url : undefined} label={c.events.map_button} />}}
+        {(venue.name || venue.address) && <Directions query={`${venue.name} ${venue.address}`.trim()} url={venue.maps_url && venue.maps_url !== "#" ? venue.maps_url : undefined} label={c.events.map_button} />}
       </motion.div>
     </div>
   );

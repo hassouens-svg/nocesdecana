@@ -7,7 +7,7 @@ import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Music, Eye, EyeOff, Ima
 import { Button } from "@/components/ui/button";
 import { getInvitationTemplate } from "@/invitations/registry";
 import { InvitationRenderer } from "@/invitations/InvitationRenderer";
-import { toWeddingData } from "@/invitations/mapWedding";
+import { lovusThemeOverrides, toWeddingData } from "@/invitations/mapWedding";
 import { INVITATION_FONTS, resolveTheme } from "@/invitations/theme";
 import { LOVUS_SECTIONS, resolveLovusContent, resolveLovusOrder, type LovusContent, type LovusSectionId } from "@/invitations/lovusContent";
 import type { InvitationTheme } from "@/invitations/types";
@@ -88,7 +88,11 @@ function PhotoList({ label, value, onChange, upload, max }: { label: string; val
   );
 }
 
-export default function LovusEditor() {
+function Plain({ children }: { children: React.ReactNode }) { return <>{children}</>; }
+
+export default function LovusEditor() { return <LovusEditorPanel />; }
+
+export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; onSaved?: () => void }) {
   const { wedding, refresh } = useWedding();
   const w = wedding as any;
   const tpl = getInvitationTemplate("lovus")!;
@@ -111,8 +115,9 @@ export default function LovusEditor() {
     setDirty(true);
   };
   const data = useMemo(() => (w && c ? { ...toWeddingData(w, null), content: c as unknown as Record<string, unknown> } : null), [w, c]);
+  const Wrap = embedded ? Plain : DashboardLayout;
 
-  if (!w || !c || !theme || !data) return <DashboardLayout><div className="p-10 flex justify-center"><Loader2 className="animate-spin" /></div></DashboardLayout>;
+  if (!w || !c || !theme || !data) return <Wrap><div className="p-10 flex justify-center"><Loader2 className="animate-spin" /></div></Wrap>;
 
   const toggle = (id: LovusSectionId) => { setC({ ...c, hidden: c.hidden.includes(id) ? c.hidden.filter((h) => h !== id) : [...c.hidden, id] }); setDirty(true); };
   const blocks = c.blocks;
@@ -127,7 +132,7 @@ export default function LovusEditor() {
     const { error } = await supabase.from("weddings").update({ invitation_content: c, invitation_theme: theme, invitation_template: "lovus" } as any).eq("id", w.id);
     setSaving(false);
     if (error) { toast.error("Enregistrement impossible"); return; }
-    setDirty(false); toast.success("Invitation enregistrée"); refresh?.();
+    setDirty(false); toast.success("Invitation enregistrée"); refresh?.(); onSaved?.();
   };
 
   const Panel = ({ id, label, children }: { id: string; label: string; children: React.ReactNode }) => {
@@ -149,11 +154,11 @@ export default function LovusEditor() {
   };
 
   return (
-    <DashboardLayout>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <Wrap>
+      <div className={`flex flex-wrap items-center justify-between gap-3 mb-4 ${embedded ? "sticky top-16 z-10 bg-background py-2" : ""}`}>
         <div>
-          <h1 className="display text-3xl">Personnaliser Lovus</h1>
-          <p className="text-sm text-foreground/60">Chaque texte, photo, bouton et couleur se modifie ici. Les prénoms, la date, les lieux et le programme viennent de « Ma page ».</p>
+          <h1 className={embedded ? "display text-xl" : "display text-3xl"}>Personnaliser Lovus</h1>
+          <p className="text-sm text-foreground/60">Chaque texte, photo, bouton et couleur se modifie ici. Les prénoms, la date, les lieux, le programme, les hébergements et la palette du site viennent de « Ma page ».</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => window.open(`/${w.slug}`, "_blank")}><ExternalLink className="w-4 h-4" /> Voir en ligne</Button>
@@ -161,7 +166,7 @@ export default function LovusEditor() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] gap-6">
+      <div className={embedded ? "" : "grid lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] gap-6"}>
         <div className="space-y-2">
           {Panel({ id: "order", label: "↕️ Ordre des sections", children: <>
             <p className="text-xs text-foreground/60">Glissez les sections ou utilisez les flèches. Le diaporama reste en haut et le pied de page en bas.</p>
@@ -181,8 +186,9 @@ export default function LovusEditor() {
           </> })}
 
           {Panel({ id: "theme", label: "🎨 Couleurs et polices", children: <>
+            <p className="text-xs text-foreground/60">Les boutons et le fond suivent la « Palette personnalisée » de Ma page (couleur principale et couleur fond).</p>
             <div className="grid grid-cols-3 gap-2">
-              {([["primary", "Principale"], ["secondary", "Fond"], ["accent", "Accent / boutons"]] as const).map(([k, l]) => (
+              {([["primary", "Couleur des textes"]] as const).map(([k, l]) => (
                 <label key={k} className="text-xs"><span className={lbl}>{l}</span>
                   <input type="color" value={theme[k]} onChange={(e) => { setTheme({ ...theme, [k]: e.target.value }); setDirty(true); }} className="w-full h-10" />
                 </label>
@@ -250,17 +256,16 @@ export default function LovusEditor() {
 
           {Panel({ id: "palette", label: "Palette de couleurs", children: <>
             <Txt label="Titre" value={c.palette.title} onChange={(v) => set("palette", { title: v })} />
-            <Txt label="Texte (ex. tenue souhaitée)" value={c.palette.text} onChange={(v) => set("palette", { text: v })} area />
-            <div className="flex flex-wrap gap-2 items-center">
-              {c.palette.colors.map((col, i) => (
-                <div key={i} className="flex items-center gap-1">
-                  <input type="color" value={col} onChange={(e) => set("palette", { colors: c.palette.colors.map((x, j) => (j === i ? e.target.value : x)) })} className="w-10 h-10" />
-                  <button type="button" aria-label="Retirer" onClick={() => set("palette", { colors: c.palette.colors.filter((_, j) => j !== i) })}><X className="w-3 h-3" /></button>
-                </div>
-              ))}
-              {c.palette.colors.length < 8 && <Button size="sm" variant="outline" onClick={() => set("palette", { colors: [...c.palette.colors, "#C9A45C"] })}><Plus className="w-4 h-4" /> Couleur</Button>}
-            </div>
+            <Txt label="Texte (vide = texte de Ma page)" value={c.palette.text} onChange={(v) => set("palette", { text: v })} area />
+            <p className="text-xs text-foreground/60">Les pastilles et la photo d'inspiration viennent de « Palette de couleurs du mariage » (onglet Design). Ajoutez ici jusqu'à 2 photos.</p>
             <PhotoList label="Photos d'inspiration" value={c.palette.photos} onChange={(v) => set("palette", { photos: v.slice(0, 2) })} upload={upload} max={2} />
+          </> })}
+
+          {Panel({ id: "stay", label: "Hébergements", children: <>
+            <p className="text-xs text-foreground/60">Les adresses viennent de l'onglet « Hébergements » de Ma page.</p>
+            <Txt label="Titre" value={c.stay.title} onChange={(v) => set("stay", { title: v })} />
+            <Txt label="Petite phrase" value={c.stay.text} onChange={(v) => set("stay", { text: v })} area />
+            <Txt label="Texte du lien" value={c.stay.button} onChange={(v) => set("stay", { button: v })} />
           </> })}
 
           {Panel({ id: "gifts", label: "Cadeaux et dons", children: <>
@@ -307,13 +312,13 @@ export default function LovusEditor() {
           </> })}
         </div>
 
-        <div className="lg:sticky lg:top-20 self-start">
+        {!embedded && <div className="lg:sticky lg:top-20 self-start">
           <div className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Aperçu en direct {dirty && "· non enregistré"}</div>
           <div className="relative w-[375px] max-w-full h-[720px] mx-auto overflow-y-auto overflow-x-hidden border border-border rounded-xl [transform:translateZ(0)]">
-            <InvitationRenderer template={tpl} data={data} themeOverrides={theme} preview />
+            <InvitationRenderer template={tpl} data={data} themeOverrides={{ ...theme, ...lovusThemeOverrides({ primary_color: w.primary_color, secondary_color: w.secondary_color }) }} preview />
           </div>
-        </div>
+        </div>}
       </div>
-    </DashboardLayout>
+    </Wrap>
   );
 }

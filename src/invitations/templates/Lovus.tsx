@@ -19,6 +19,29 @@ import RsvpPage from "@/pages/RsvpPage";
  * alternating ceremony/reception blocks, dark programme carousel, tabbed gallery,
  * grey footer and a full-screen RSVP popup. Example photos are replaced by the couple's.
  */
+/** "Itinéraire" button: lets the guest pick Google Maps, Waze or Apple Plans (whatever is on their phone). */
+function Directions({ query, url, label }: { query: string; url?: string; label: string }) {
+  const [open, setOpen] = useState(false);
+  const q = encodeURIComponent(query);
+  const apps = [
+    { name: "Google Maps", href: url || `https://www.google.com/maps/dir/?api=1&destination=${q}` },
+    { name: "Waze", href: `https://waze.com/ul?q=${q}&navigate=yes` },
+    { name: "Plans (iPhone)", href: `https://maps.apple.com/?daddr=${q}` },
+  ];
+  return (
+    <div className="relative inline-block mt-6">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="px-7 py-3 text-[12px] font-bold uppercase tracking-[0.15em] rounded-[30px]" style={{ background: "var(--inv-accent)", color: "var(--inv-on-accent)" }}>{label}</button>
+      {open && (
+        <div className="absolute z-20 left-1/2 -translate-x-1/2 mt-2 w-52 rounded-md shadow-xl overflow-hidden text-left" style={{ background: "var(--inv-secondary)", border: "1px solid rgba(0,0,0,.1)" }}>
+          {apps.map((a) => (
+            <a key={a.name} href={a.href} target="_blank" rel="noreferrer" onClick={() => setOpen(false)} className="block px-4 py-3 text-[13px] hover:opacity-70" style={{ color: "var(--inv-primary)", borderBottom: "1px solid rgba(0,0,0,.06)" }}>{a.name}</a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Scroll-driven parallax + slow zoom that also works on phones (unlike background-attachment: fixed). */
 function ParallaxBg({ src }: { src: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -43,7 +66,13 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
   const [lightbox, setLightbox] = useState<string | null>(null);
 
   const c = resolveLovusContent(data.content);
-  const show = (id: LovusSectionId) => !c.hidden.includes(id);
+  const SITE_KEY: Partial<Record<LovusSectionId, string>> = { program: "program", gallery: "gallery", gifts: "donation", stay: "accommodations" };
+  const show = (id: LovusSectionId) => !c.hidden.includes(id) && (!SITE_KEY[id] || data.sections_enabled?.[SITE_KEY[id]!] !== false);
+  const sp = data.site_palette;
+  const palColors = sp?.colors.length ? sp.colors : c.palette.colors;
+  const palPhotos = c.palette.photos.length ? c.palette.photos : sp?.image ? [sp.image] : [];
+  const palText = sp?.text || c.palette.text;
+  const stays = data.accommodations || [];
   const g = data.photos.gallery;
   const slides = c.hero.slides.length ? c.hero.slides : ([data.photos.main, ...g.slice(0, 2)].filter(Boolean) as string[]);
   const heroSlides = slides.length >= 2 ? slides : [...slides, hero1, hero2].slice(0, 3);
@@ -133,7 +162,7 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
         <p className="leading-[1.9] text-[14px]" style={{ color: "#838897" }}>
           {date}<br />{venue.time}<br />{venue.name}{venue.address ? <><br />{venue.address}</> : null}
         </p>
-        {(venue.maps_url && venue.maps_url !== "#" ? venue.maps_url : (venue.name || venue.address)) && <Btn href={venue.maps_url && venue.maps_url !== "#" ? venue.maps_url : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue.name} ${venue.address}`.trim())}`}>{c.events.map_button}</Btn>}
+        {(venue.name || venue.address) && <Directions query={`${venue.name} ${venue.address}`.trim()} url={venue.maps_url && venue.maps_url !== "#" ? venue.maps_url : undefined} label={c.events.map_button} />}}
       </motion.div>
     </div>
   );
@@ -202,7 +231,7 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
           <Deco>{c.program.title}</Deco>
           <div className="mt-12 space-y-14 md:space-y-20">
             {program.map((s, i) => {
-              const photo = c.program.step_photos[i] || stepFallback[i % stepFallback.length];
+              const photo = c.program.step_photos[i] || s.image || stepFallback[i % stepFallback.length];
               const flip = i % 2 === 1;
               return (
                 <div key={i} className={`flex flex-col md:items-center gap-6 md:gap-16 ${flip ? "md:flex-row-reverse" : "md:flex-row"}`}>
@@ -210,7 +239,9 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
                   <motion.div {...fade("up", 0.3)} className={`md:w-5/12 text-center ${flip ? "md:text-right" : "md:text-left"}`}>
                     {s.time && <div className="text-[12px] font-bold uppercase tracking-[0.2em] mb-2" style={{ color: gold }}>{s.time}</div>}
                     <h3 className="text-[22px] font-bold mb-3" style={{ color: grey }}>{s.title}</h3>
-                    {s.description && <p className="leading-[1.9] text-[14px] whitespace-pre-line">{s.description}</p>}
+                    {(s.location || s.address) && <p className="leading-[1.8] text-[14px]">{[s.location, s.address].filter(Boolean).join(" · ")}</p>}
+                    {s.description && <p className="mt-2 leading-[1.9] text-[14px] whitespace-pre-line">{s.description}</p>}
+                    {(s.address || s.location) && <Directions query={[s.location, s.address].filter(Boolean).join(", ")} label="Voir l'itinéraire" />}
                   </motion.div>
                 </div>
               );
@@ -243,22 +274,40 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
         </div>
       </section>}    </>,
     palette: <>
-      {show("palette") && (c.palette.colors.length > 0 || c.palette.photos.length > 0) && (
+      {show("palette") && (palColors.length > 0 || palPhotos.length > 0) && (
         <section className="py-16 px-5 text-center">
           <Deco>{c.palette.title}</Deco>
-          {c.palette.text && <p className="max-w-[560px] mx-auto mt-5 mb-8 leading-[1.8] whitespace-pre-line">{c.palette.text}</p>}
+          {palText && <p className="max-w-[560px] mx-auto mt-5 mb-8 leading-[1.8] whitespace-pre-line">{palText}</p>}
           <div className="flex flex-wrap justify-center gap-4 mt-6">
-            {c.palette.colors.map((col, i) => (
+            {palColors.map((col, i) => (
               <motion.span key={col + i} {...fade("zoom", i * 0.08)} className="w-14 h-14 md:w-20 md:h-20 rounded-full shadow-md border-4" style={{ background: col, borderColor: "var(--inv-secondary)" }} title={col} />
             ))}
           </div>
-          {c.palette.photos.length > 0 && (
-            <div className={`mt-10 grid gap-4 max-w-[900px] mx-auto ${c.palette.photos.length > 1 ? "grid-cols-2" : "grid-cols-1 max-w-[520px]"}`}>
-              {c.palette.photos.map((src, i) => (
+          {palPhotos.length > 0 && (
+            <div className={`mt-10 grid gap-4 max-w-[900px] mx-auto ${palPhotos.length > 1 ? "grid-cols-2" : "grid-cols-1 max-w-[520px]"}`}>
+              {palPhotos.map((src, i) => (
                 <motion.img key={src + i} {...fade("up", i * 0.15)} src={src} alt="" loading="lazy" className="w-full aspect-[3/4] object-cover rounded-md" />
               ))}
             </div>
           )}
+        </section>
+      )}
+    </>,
+    stay: <>
+      {show("stay") && (stays.length > 0 || preview) && (
+        <section className="py-16 px-5 md:px-20 max-w-[1140px] mx-auto text-center">
+          <Deco>{c.stay.title}</Deco>
+          {c.stay.text && <p className="max-w-[560px] mx-auto mt-5 leading-[1.8]">{c.stay.text}</p>}
+          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-left">
+            {(stays.length ? stays : [{ name: "Ajoutez vos hébergements dans « Hébergements »", description: "" } as any]).map((a, i) => (
+              <motion.div key={i} {...fade("up", i * 0.1)} className="border rounded-md p-5" style={{ borderColor: "rgba(0,0,0,.08)", background: "rgba(255,255,255,.6)" }}>
+                <div className="font-bold text-[16px]" style={{ color: grey }}>{a.name}</div>
+                {(a.distance || a.price) && <div className="text-[12px] mt-1" style={{ color: gold }}>{[a.distance, a.price].filter(Boolean).join(" · ")}</div>}
+                {a.description && <p className="mt-2 text-[13px] leading-[1.7]">{a.description}</p>}
+                {a.url && /^https?:\/\//i.test(a.url) && <a href={a.url} target="_blank" rel="noreferrer" className="inline-block mt-3 text-[12px] font-bold uppercase tracking-[0.15em] underline underline-offset-4" style={{ color: gold }}>{c.stay.button}</a>}
+              </motion.div>
+            ))}
+          </div>
         </section>
       )}
     </>,

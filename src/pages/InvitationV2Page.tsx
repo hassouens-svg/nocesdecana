@@ -64,7 +64,7 @@ export default function InvitationV2Page() {
   };
 
   if (!loading && wedding && newTemplate) {
-    return <InvitationRenderer template={newTemplate} data={toWeddingData(wedding, guest)} themeOverrides={(wedding as any).invitation_theme} />;
+    return <InvitationRenderer template={newTemplate} data={toWeddingData(wedding, guest)} themeOverrides={lovusThemeOverrides(wedding)} />;
   }
 
   if (loading) {

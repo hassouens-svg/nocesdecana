@@ -1,5 +1,5 @@
 /** Editable content of the Lovus template, stored in weddings.invitation_content. */
-export type LovusSectionId = "couple" | "quote" | "countdown" | "events" | "program" | "gallery" | "palette" | "gifts" | "rsvp";
+export type LovusSectionId = "couple" | "quote" | "countdown" | "events" | "program" | "gallery" | "palette" | "stay" | "gifts" | "rsvp";
 
 export interface LovusBlock {
   id: string;
@@ -27,6 +27,7 @@ export interface LovusContent {
   gallery: { title: string; photos: string[]; tab1: string; tab2: string };
   palette: { title: string; text: string; colors: string[]; photos: string[] };
   gifts: { title: string; text: string };
+  stay: { title: string; text: string; button: string };
   rsvp: { title: string; intro: string; button: string };
   footer: { text: string; button: string };
   hidden: LovusSectionId[];
@@ -48,6 +49,7 @@ export const LOVUS_DEFAULTS: LovusContent = {
   program: { title: "Le programme", background: "", step_photos: [] },
   gallery: { title: "Notre galerie", photos: [], tab1: "Notre mariage", tab2: "Nos moments" },
   palette: { title: "Notre palette", text: "Pour accorder vos tenues à notre journée, voici les couleurs qui nous inspirent.", colors: ["#D4AF37", "#FAF6EE", "#626570", "#E8D9C5"], photos: [] },
+  stay: { title: "Où dormir ?", text: "Quelques adresses proches pour vous reposer après la fête.", button: "Réserver" },
   gifts: { title: "Un cadeau pour les mariés", text: "Votre présence est notre plus beau cadeau. Si vous souhaitez nous gâter, c'est par ici." },
   rsvp: { title: "Confirmez votre présence", intro: "", button: "Je réponds" },
   footer: { text: "", button: "Je réponds" },
@@ -65,6 +67,7 @@ export const LOVUS_SECTIONS: { id: LovusSectionId | "hero"; label: string }[] = 
   { id: "program", label: "Programme" },
   { id: "gallery", label: "Galerie" },
   { id: "palette", label: "Palette de couleurs" },
+  { id: "stay", label: "Hébergements" },
   { id: "gifts", label: "Cadeaux et dons" },
   { id: "rsvp", label: "Réponse (RSVP)" },
 ];
@@ -98,7 +101,7 @@ export function resolveLovusOrder(raw: unknown, blocks: LovusBlock[]): string[] 
     for (const s of secs) { out.push(s); for (const b of blocks.filter((b) => b.after === s)) out.push(`block:${b.id}`); }
   }
   for (const v of valid) if (!out.includes(v)) {
-    if (v === "gifts" && out.includes("rsvp")) out.splice(out.indexOf("rsvp"), 0, v); else out.push(v);
+    if (!v.startsWith("block:") && out.includes("rsvp")) out.splice(out.indexOf("rsvp"), 0, v); else out.push(v);
   }
   return out;
 }
@@ -118,6 +121,7 @@ export function resolveLovusContent(raw: unknown): LovusContent {
     gallery: merge(D.gallery, r.gallery),
     palette: merge(D.palette, r.palette),
     gifts: merge(D.gifts, r.gifts),
+    stay: merge(D.stay, r.stay),
     rsvp: merge(D.rsvp, r.rsvp),
     footer: merge(D.footer, r.footer),
     hidden: Array.isArray(r.hidden) ? r.hidden.filter((h: unknown) => ids.includes(h as never)) : D.hidden,

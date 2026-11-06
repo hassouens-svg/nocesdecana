@@ -26,7 +26,7 @@ export function toWeddingData(w: any, guest?: { id: string; first_name: string }
   const time = parseTime(w.ceremony_time);
   const program: ProgramStep[] = (Array.isArray(w.program_items) ? w.program_items : [])
     .filter((p: any) => p && (p.title || p.time))
-    .map((p: any) => ({ time: p.time || "", title: p.title || "", description: p.description || undefined }));
+    .map((p: any) => ({ time: p.time || "", title: p.title || "", description: p.description || undefined, location: p.location || undefined, address: p.address || undefined, image: typeof p.image_url === "string" && p.image_url ? p.image_url : undefined }));
   const gallery = ((w.invitation_gallery?.length ? w.invitation_gallery : w.floating_photos) || [])
     .filter((u: unknown) => typeof u === "string" && u)
     .slice(0, 6);
@@ -46,6 +46,13 @@ export function toWeddingData(w: any, guest?: { id: string; first_name: string }
     dress_code: w.dress_code || undefined,
     music_url: w.music_enabled && w.music_url ? w.music_url : undefined,
     rsvp_deadline: w.rsvp_deadline || null,
+    site_palette: {
+      colors: (Array.isArray(w.palette_colors) ? w.palette_colors : []).filter((c: unknown) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c as string)),
+      image: w.palette_image_url || null,
+      text: w.color_palette_text || "",
+    },
+    accommodations: (Array.isArray(w.accommodations) ? w.accommodations : []).filter((a: any) => a && a.name),
+    sections_enabled: w.sections_enabled && typeof w.sections_enabled === "object" ? w.sections_enabled : {},
     guest_name: guest?.first_name || undefined,
     guest_id: guest?.id || undefined,
     content: w.invitation_content && typeof w.invitation_content === "object" ? w.invitation_content : undefined,
@@ -63,3 +70,11 @@ export const SAMPLE_WEDDING: WeddingData = {
   program: [{ time: "15h00", title: "Cérémonie" }, { time: "17h00", title: "Vin d'honneur" }, { time: "19h30", title: "Dîner" }],
   photos: { main: null, gallery: [] }, rsvp_deadline: "2027-05-01", guest_name: "Paul",
 };
+
+/** Lovus colours follow the site's "Palette personnalisée" (main colour -> accents, background colour -> page background). */
+export function lovusThemeOverrides(w: any): Record<string, unknown> {
+  const t = w?.invitation_theme && typeof w.invitation_theme === "object" ? { ...w.invitation_theme } : {};
+  if (w?.primary_color) t.accent = w.primary_color;
+  if (w?.secondary_color) t.secondary = w.secondary_color;
+  return t;
+}

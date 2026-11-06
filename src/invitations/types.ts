@@ -12,7 +12,13 @@ export interface ProgramStep {
   time: string;
   title: string;
   description?: string;
+  /** Place name and address of this step (shows a "Voir l'itinéraire" button) */
+  location?: string;
+  address?: string;
+  image?: string;
 }
+
+export interface Accommodation { name: string; url?: string; distance?: string; price?: string; description?: string; platform?: string }
 
 export interface WeddingData {
   wedding_id: string;
@@ -31,6 +37,11 @@ export interface WeddingData {
   dress_code?: string;
   music_url?: string;
   rsvp_deadline: string | null;
+  /** Site-wide palette from "Ma page" (pastilles, inspiration photo, text) */
+  site_palette?: { colors: string[]; image: string | null; text: string };
+  accommodations?: Accommodation[];
+  /** "Sections actives" from Ma page (key -> false when switched off) */
+  sections_enabled?: Record<string, boolean>;
   /** Personalised greeting name, e.g. "Paul" */
   guest_name?: string;
   /** Matched guest id (from the unique link), used to update their RSVP */

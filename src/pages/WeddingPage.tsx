@@ -11,7 +11,7 @@ import { getTemplate } from "@/lib/templates";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { getInvitationTemplate } from "@/invitations/registry";
 import { InvitationRenderer } from "@/invitations/InvitationRenderer";
-import { toWeddingData } from "@/invitations/mapWedding";
+import { lovusThemeOverrides, toWeddingData } from "@/invitations/mapWedding";
 import logoNDC from "@/assets/logo-noces-de-cana.png";
 
 const ENVELOPE_STYLES: Record<string, any> = {
@@ -126,12 +126,6 @@ export default function WeddingPage() {
         </div>
       </div>
     );
-  }
-
-  // Lovus chosen: the public site IS the Lovus invitation (single experience)
-  const lovusTpl = wedding.invitation_template === "lovus" ? getInvitationTemplate("lovus") : undefined;
-  if (lovusTpl && !templateOverride) {
-    return <InvitationRenderer template={lovusTpl} data={toWeddingData(wedding, null)} themeOverrides={wedding.invitation_theme} />;
   }
 
   // Envelope intro
@@ -293,6 +287,12 @@ export default function WeddingPage() {
   const rsvpDeadline = wedding.rsvp_deadline ? parseISO(wedding.rsvp_deadline) : null;
   let countdownLabel = "Plus que… avant le grand jour !";
   let countdownTarget: Date | null = weddingDate;
+  // Lovus chosen: the public site IS the Lovus invitation (single experience)
+  const lovusTpl = wedding.invitation_template === "lovus" ? getInvitationTemplate("lovus") : undefined;
+  if (lovusTpl && !templateOverride) {
+    return <InvitationRenderer template={lovusTpl} data={toWeddingData(wedding, null)} themeOverrides={lovusThemeOverrides(wedding)} />;
+  }
+
   if (weddingDate && rsvpDeadline && new Date() < rsvpDeadline) {
     countdownLabel = "Plus que… pour confirmer votre présence";
     countdownTarget = rsvpDeadline;

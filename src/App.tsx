@@ -43,6 +43,7 @@ import Gallery from "./pages/dashboard/Gallery";
 import TablePage from "./pages/TablePage";
 import Envelope from "./pages/dashboard/Envelope";
 import InvitationSetup from "./pages/dashboard/InvitationSetup";
+import InvitationTemplates from "./pages/dashboard/InvitationTemplates";
 import Moodboard from "./pages/dashboard/Moodboard";
 import Journal from "./pages/dashboard/Journal";
 import Gifts from "./pages/dashboard/Gifts";
@@ -130,6 +131,7 @@ const App = () => (
           <Route path="/dashboard/galerie" element={<FeatureGate feature="galerie"><Gallery /></FeatureGate>} />
           <Route path="/dashboard/enveloppe" element={<FeatureGate feature="invitation"><Envelope /></FeatureGate>} />
           <Route path="/dashboard/invitation" element={<FeatureGate feature="invitation"><InvitationSetup /></FeatureGate>} />
+          <Route path="/dashboard/invitation/templates" element={<FeatureGate feature="invitation"><InvitationTemplates /></FeatureGate>} />
           <Route path="/dashboard/invitation/setup" element={<FeatureGate feature="invitation"><InvitationSetup /></FeatureGate>} />
           <Route path="/dashboard/cadeaux" element={<FeatureGate feature="cadeaux"><Gifts /></FeatureGate>} />
           <Route path="/dashboard/moodboard" element={<FeatureGate feature="moodboard"><Moodboard /></FeatureGate>} />

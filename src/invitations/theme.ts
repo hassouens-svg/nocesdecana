@@ -6,6 +6,8 @@ export const INVITATION_FONTS = [
   { id: "Cormorant Garamond", label: "Cormorant (raffiné)" },
   { id: "Italiana", label: "Italiana (élégant)" },
   { id: "Pinyon Script", label: "Pinyon Script (calligraphie)" },
+  { id: "Allura", label: "Allura (script fin)" },
+  { id: "Merriweather", label: "Merriweather (lisible)" },
   { id: "Inter", label: "Inter (moderne)" },
 ] as const;
 

@@ -288,6 +288,24 @@ export default function MyPage() {
                       }} className="text-[11px] uppercase tracking-widest bg-foreground text-background px-2 py-1">Utiliser</button>
                     </div>
                   </div>
+                  <div className={`border ${(wedding as any).invitation_template === "lovus" ? "border-gold-dark ring-2 ring-gold-dark" : "border-border"} bg-card flex flex-col`}>
+                    <div className="relative aspect-[3/4] overflow-hidden">
+                      <img src={lovusThumb} alt="Lovus" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-foreground/40" />
+                      <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold tracking-widest bg-gold text-primary-foreground">NOUVEAU</span>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-background">
+                        <div className="text-[9px] tracking-[0.3em]">SITE DE MARIAGE</div>
+                        <div style={{ fontFamily: "Allura", fontSize: 34 }}>Lovus</div>
+                      </div>
+                    </div>
+                    <div className="p-2 flex flex-wrap gap-1 justify-between items-center">
+                      <button onClick={() => window.open(`/invitation-apercu/lovus`, "_blank")} className="text-[11px] uppercase tracking-widest border border-gold-dark px-2 py-1">Aperçu</button>
+                      <button onClick={async () => {
+                        const { error } = await supabase.from("weddings").update({ invitation_template: "lovus" } as any).eq("id", wedding.id);
+                        if (error) toast.error("Impossible d'enregistrer"); else { (wedding as any).invitation_template = "lovus"; toast.success("Lovus activé pour votre invitation"); }
+                      }} className="text-[11px] uppercase tracking-widest bg-foreground text-background px-2 py-1">Utiliser</button>
+                    </div>
+                  </div>
                   {TEMPLATES.filter(t => t.tier === 'premium').map(t => (
                     <TemplateCard
                       key={t.id}

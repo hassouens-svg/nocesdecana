@@ -1,5 +1,6 @@
 import TestTemplate from "./templates/TestTemplate";
 import RoyalElegance from "./templates/RoyalElegance";
+import Lovus from "./templates/Lovus";
 import type { InvitationTemplateDef } from "./types";
 
 /** Add each new animated template here; every entry receives the same WeddingData. */
@@ -10,6 +11,13 @@ export const INVITATION_TEMPLATES: InvitationTemplateDef[] = [
     description: "Enveloppe ivoire scellée d'un sceau de cire doré. Classique, religieux, chic.",
     defaultTheme: { primary: "#3B2F2A", secondary: "#FAF6EE", accent: "#C9A45C", headingFont: "Pinyon Script", bodyFont: "Cormorant Garamond" },
     component: RoyalElegance,
+  },
+  {
+    id: "lovus",
+    name: "Lovus",
+    description: "Site de mariage une page : diaporama plein écran, portraits du couple, citation, lieux, galerie et RSVP.",
+    defaultTheme: { primary: "#626570", secondary: "#FFFFFF", accent: "#D4AF37", headingFont: "Allura", bodyFont: "Merriweather" },
+    component: Lovus,
   },
   {
     id: "test",

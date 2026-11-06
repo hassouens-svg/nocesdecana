@@ -40,9 +40,6 @@ export default function InvitationV2Page() {
   useEffect(() => {
     if (wedding && newTemplate) document.title = `Invitation au mariage de ${wedding.partner1_name} & ${wedding.partner2_name}`;
   });
-  if (!loading && wedding && newTemplate) {
-    return <InvitationRenderer template={newTemplate} data={toWeddingData(wedding, guest)} themeOverrides={(wedding as any).invitation_theme} />;
-  }
 
   useEffect(() => {
     if (!wedding) return;
@@ -65,6 +62,10 @@ export default function InvitationV2Page() {
     if (playing) { audioRef.current.pause(); setPlaying(false); }
     else { audioRef.current.play().then(() => setPlaying(true)).catch(() => {}); }
   };
+
+  if (!loading && wedding && newTemplate) {
+    return <InvitationRenderer template={newTemplate} data={toWeddingData(wedding, guest)} themeOverrides={(wedding as any).invitation_theme} />;
+  }
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center bg-ivory"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>;

@@ -36,6 +36,8 @@ export interface WeddingData {
   photos: { main: string | null; gallery: string[] };
   dress_code?: string;
   music_url?: string;
+  /** Start the music on the guest's first tap/scroll (browsers block sound before any interaction) */
+  music_autoplay?: boolean;
   rsvp_deadline: string | null;
   /** Site-wide palette from "Ma page" (pastilles, inspiration photo, text) */
   site_palette?: { colors: string[]; image: string | null; text: string };

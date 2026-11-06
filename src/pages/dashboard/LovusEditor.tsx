@@ -9,7 +9,7 @@ import { getInvitationTemplate, isLovus } from "@/invitations/registry";
 import { InvitationRenderer } from "@/invitations/InvitationRenderer";
 import { lovusThemeOverrides, toWeddingData } from "@/invitations/mapWedding";
 import { INVITATION_FONTS, resolveTheme } from "@/invitations/theme";
-import { LOVUS_SECTIONS, resolveLovusContent, resolveLovusOrder, type LovusContent, type LovusSectionId } from "@/invitations/lovusContent";
+import { LOVUS_SECTIONS, STORY_SHAPES, resolveLovusContent, resolveLovusOrder, type LovusContent, type LovusSectionId } from "@/invitations/lovusContent";
 import type { InvitationTheme } from "@/invitations/types";
 
 const lbl = "text-[11px] uppercase tracking-widest text-foreground/60 block mb-1";
@@ -86,6 +86,10 @@ function PhotoList({ label, value, onChange, upload, max }: { label: string; val
       }} />
     </div>
   );
+}
+
+function Check({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} /> {label}</label>;
 }
 
 function Plain({ children }: { children: React.ReactNode }) { return <>{children}</>; }
@@ -226,6 +230,43 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
             <Txt label="Petit titre" value={c.hero.eyebrow} onChange={(v) => set("hero", { eyebrow: v })} />
             <Txt label="Grand titre (vide = vos prénoms)" value={c.hero.title} onChange={(v) => set("hero", { title: v })} />
             <Txt label="Texte du bouton" value={c.hero.button} onChange={(v) => set("hero", { button: v })} />
+            <div className="border border-border p-3 space-y-2 bg-background">
+              <span className={lbl}>Textes affichés sur la photo</span>
+              <Check label="Petit titre" value={c.display.hero_eyebrow} onChange={(v) => set("display", { hero_eyebrow: v })} />
+              <Check label="Prénoms / grand titre" value={c.display.hero_names} onChange={(v) => set("display", { hero_names: v })} />
+              <Check label="Date" value={c.display.hero_date} onChange={(v) => set("display", { hero_date: v })} />
+              <Check label="Bouton" value={c.display.hero_button} onChange={(v) => set("display", { hero_button: v })} />
+              <label className="block pt-1"><span className={lbl}>Descendre les textes (pour dégager les visages) : {c.display.hero_offset} %</span>
+                <input type="range" min={0} max={40} step={2} value={c.display.hero_offset} onChange={(e) => set("display", { hero_offset: Number(e.target.value) })} className="w-full" />
+              </label>
+            </div>
+            <div className="border border-border p-3 space-y-2 bg-background">
+              <span className={lbl}>Prénoms ailleurs sur la page</span>
+              <Check label="En haut (barre d'entête)" value={c.display.header_names} onChange={(v) => set("display", { header_names: v })} />
+              <Check label="Au milieu (au-dessus du compte à rebours)" value={c.display.middle_names} onChange={(v) => set("display", { middle_names: v })} />
+              <Check label="Sous les photos des mariés" value={c.display.couple_names} onChange={(v) => set("display", { couple_names: v })} />
+              <Check label="Pied de page" value={c.display.footer_names} onChange={(v) => set("display", { footer_names: v })} />
+            </div>
+          </> })}
+
+          {Panel({ id: "story", label: "Notre histoire", children: <>
+            <p className="text-xs text-foreground/60">Une photo sur le côté (sur ordinateur) et votre petit texte. Sur téléphone, la photo passe au-dessus.</p>
+            <Txt label="Titre" value={c.story.title} onChange={(v) => set("story", { title: v })} />
+            <Txt label="Votre histoire" value={c.story.text} onChange={(v) => set("story", { text: v })} area />
+            <Photo label="Photo" value={c.story.photo} onChange={(v) => set("story", { photo: v })} upload={upload} hint="Aucune" />
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block"><span className={lbl}>Forme de la photo</span>
+                <select value={c.story.shape} onChange={(e) => set("story", { shape: e.target.value })} className={inp}>
+                  {STORY_SHAPES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+                </select>
+              </label>
+              <label className="block"><span className={lbl}>Côté de la photo</span>
+                <select value={c.story.side} onChange={(e) => set("story", { side: e.target.value })} className={inp}>
+                  <option value="left">À gauche</option><option value="right">À droite</option>
+                </select>
+              </label>
+            </div>
+            {!c.story.text && !c.story.photo && <p className="text-[11px] text-foreground/50">La section apparaît dès qu'un texte ou une photo est ajouté.</p>}
           </> })}
 
           {Panel({ id: "couple", label: "Les mariés", children: <>
@@ -296,7 +337,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
             <Txt label="Petite phrase" value={c.gifts.text} onChange={(v) => set("gifts", { text: v })} area />
           </> })}
 
-          <div className="border border-border bg-card px-4 py-3 text-xs text-foreground/70 flex gap-2"><Music className="w-4 h-4 shrink-0" /> La musique se règle dans « Ma page » (activer + lien). Un bouton musique ON/OFF s'affiche alors sur l'invitation.</div>
+          <div className="border border-border bg-card px-4 py-3 text-xs text-foreground/70 flex gap-2"><Music className="w-4 h-4 shrink-0" /> La musique se règle dans « Ma page » → Musique (activer + importer). Un bouton musique s'affiche en bas à droite ; avec « Lecture auto », elle démarre au premier toucher de l'invité (les navigateurs interdisent le son avant).</div>
 
           {Panel({ id: "rsvp", label: "Réponse (RSVP)", children: <>
             <p className="text-xs text-foreground/60">Le formulaire est celui de Noces de Cana : liste d'invités, accompagnants, menus, régimes et vos questions — aux couleurs du modèle.</p>

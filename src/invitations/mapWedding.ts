@@ -45,6 +45,7 @@ export function toWeddingData(w: any, guest?: { id: string; first_name: string }
     photos: { main: w.couple_photo_url || w.hero_image_url || null, gallery },
     dress_code: w.dress_code || undefined,
     music_url: w.music_enabled && w.music_url ? w.music_url : undefined,
+    music_autoplay: w.music_autoplay !== false,
     rsvp_deadline: w.rsvp_deadline || null,
     site_palette: {
       colors: (Array.isArray(w.palette_colors) ? w.palette_colors : []).filter((c: unknown) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c as string)),

@@ -71,3 +71,18 @@ describe("Lovus gallery", () => {
     expect(c.gallery.photos2).toEqual(["https://a.fr/2.jpg"]);
   });
 });
+
+import { resolveLovusContent as _rlc } from "@/invitations/lovusContent";
+describe("Lovus display options", () => {
+  it("keeps names hidden and clamps the hero offset to 40 %", () => {
+    const c = _rlc({ display: { hero_names: false, header_names: false, hero_offset: 90 } });
+    expect(c.display.hero_names).toBe(false);
+    expect(c.display.header_names).toBe(false);
+    expect(c.display.footer_names).toBe(true);
+    expect(c.display.hero_offset).toBe(40);
+  });
+  it("inserts Notre histoire right after the couple in an existing order", () => {
+    const c = _rlc({ order: ["couple", "quote", "rsvp"] });
+    expect(c.order.indexOf("story")).toBe(c.order.indexOf("couple") + 1);
+  });
+});

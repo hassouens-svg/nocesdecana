@@ -1,5 +1,5 @@
 /** Editable content of the Lovus template, stored in weddings.invitation_content. */
-export type LovusSectionId = "couple" | "quote" | "countdown" | "events" | "program" | "gallery" | "palette" | "stay" | "gifts" | "rsvp";
+export type LovusSectionId = "couple" | "story" | "quote" | "countdown" | "events" | "program" | "gallery" | "palette" | "stay" | "gifts" | "rsvp";
 
 export interface LovusBlock {
   id: string;
@@ -12,10 +12,19 @@ export interface LovusBlock {
   url?: string;
 }
 
+export interface LovusDisplay {
+  header_names: boolean; hero_eyebrow: boolean; hero_names: boolean; hero_date: boolean; hero_button: boolean;
+  middle_names: boolean; couple_names: boolean; footer_names: boolean; hero_offset: number;
+}
+export const STORY_SHAPES = [
+  { id: "circle", label: "Rond" }, { id: "arch", label: "Arche" }, { id: "rounded", label: "Coins arrondis" }, { id: "square", label: "Carré" },
+] as const;
+
 export interface LovusContent {
   header: { rsvp_label: string };
   hero: { slides: string[]; eyebrow: string; title: string; button: string };
   couple: { bride_photo: string; groom_photo: string; bride_text: string; groom_text: string; message: string };
+  story: { title: string; text: string; photo: string; shape: string; side: string };
   quote: { text: string; author: string; background: string };
   countdown: { title: string };
   events: {
@@ -31,6 +40,8 @@ export interface LovusContent {
   stay: { title: string; text: string; button: string };
   rsvp: { title: string; intro: string; button: string };
   footer: { text: string; button: string };
+  /** Which name/date texts are shown, and how far the hero text is pushed down (0–40 %) */
+  display: LovusDisplay;
   hidden: LovusSectionId[];
   blocks: LovusBlock[];
   /** Display order: section ids and "block:<id>" entries (hero first and footer last are fixed) */
@@ -41,6 +52,7 @@ export const LOVUS_DEFAULTS: LovusContent = {
   header: { rsvp_label: "RSVP" },
   hero: { slides: [], eyebrow: "Nous vous invitons", title: "", button: "Ouvrir l'invitation" },
   couple: { bride_photo: "", groom_photo: "", bride_text: "", groom_text: "", message: "" },
+  story: { title: "Notre histoire", text: "", photo: "", shape: "circle", side: "left" },
   quote: {
     text: "L'amour ne connaît pas d'obstacles. Il saute les haies, franchit les clôtures et traverse les murs pour arriver plein d'espoir à destination.",
     author: "Maya Angelou", background: "",
@@ -54,6 +66,7 @@ export const LOVUS_DEFAULTS: LovusContent = {
   gifts: { title: "Un cadeau pour les mariés", text: "Votre présence est notre plus beau cadeau. Si vous souhaitez nous gâter, c'est par ici." },
   rsvp: { title: "Confirmez votre présence", intro: "", button: "Je réponds" },
   footer: { text: "", button: "Je réponds" },
+  display: { header_names: true, hero_eyebrow: true, hero_names: true, hero_date: true, hero_button: true, middle_names: true, couple_names: true, footer_names: true, hero_offset: 0 },
   hidden: [],
   blocks: [],
   order: [],
@@ -62,6 +75,7 @@ export const LOVUS_DEFAULTS: LovusContent = {
 export const LOVUS_SECTIONS: { id: LovusSectionId | "hero"; label: string }[] = [
   { id: "hero", label: "Diaporama d'accueil" },
   { id: "couple", label: "Les mariés" },
+  { id: "story", label: "Notre histoire" },
   { id: "quote", label: "Citation" },
   { id: "countdown", label: "Compte à rebours" },
   { id: "events", label: "Lieux" },
@@ -102,7 +116,9 @@ export function resolveLovusOrder(raw: unknown, blocks: LovusBlock[]): string[] 
     for (const s of secs) { out.push(s); for (const b of blocks.filter((b) => b.after === s)) out.push(`block:${b.id}`); }
   }
   for (const v of valid) if (!out.includes(v)) {
-    if (!v.startsWith("block:") && out.includes("rsvp")) out.splice(out.indexOf("rsvp"), 0, v); else out.push(v);
+    const prev = secs[secs.indexOf(v) - 1];
+    if (v === "story" && prev && out.includes(prev)) out.splice(out.indexOf(prev) + 1, 0, v);
+    else if (!v.startsWith("block:") && out.includes("rsvp")) out.splice(out.indexOf("rsvp"), 0, v); else out.push(v);
   }
   return out;
 }
@@ -115,6 +131,10 @@ export function resolveLovusContent(raw: unknown): LovusContent {
     header: merge(D.header, r.header),
     hero: merge(D.hero, r.hero),
     couple: merge(D.couple, r.couple),
+    story: (() => {
+      const st = merge(D.story, r.story);
+      return { ...st, shape: STORY_SHAPES.some((x) => x.id === st.shape) ? st.shape : "circle", side: st.side === "right" ? "right" : "left" };
+    })(),
     quote: merge(D.quote, r.quote),
     countdown: merge(D.countdown, r.countdown),
     events: merge(D.events, r.events),
@@ -125,6 +145,15 @@ export function resolveLovusContent(raw: unknown): LovusContent {
     stay: merge(D.stay, r.stay),
     rsvp: merge(D.rsvp, r.rsvp),
     footer: merge(D.footer, r.footer),
+    display: (() => {
+      const raw = r.display && typeof r.display === "object" ? r.display : {};
+      const out = { ...D.display };
+      for (const k of Object.keys(out) as (keyof LovusDisplay)[]) {
+        if (k === "hero_offset") { const n = Number(raw[k]); out.hero_offset = Number.isFinite(n) ? Math.max(0, Math.min(40, Math.round(n))) : 0; }
+        else if (typeof raw[k] === "boolean") (out as any)[k] = raw[k];
+      }
+      return out;
+    })(),
     hidden: Array.isArray(r.hidden) ? r.hidden.filter((h: unknown) => ids.includes(h as never)) : D.hidden,
     blocks: Array.isArray(r.blocks)
       ? r.blocks.filter((b: any) => b && typeof b === "object").map((b: any, i: number) => ({

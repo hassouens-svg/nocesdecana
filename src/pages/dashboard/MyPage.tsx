@@ -528,7 +528,13 @@ export default function MyPage() {
                         });
                         URL.revokeObjectURL(url);
                         if (!ok) { toast.error("Durée trop longue : 60 secondes maximum"); return; }
-                        await uploadMusicBlob(file, file.name, file.type || (isVideo ? "video/mp4" : "audio/mpeg"));
+                        // Videos (iPhone .mov…) and uncommon formats don't play in every browser: keep only the sound, as WAV.
+                        const playable = !isVideo && /\.(mp3|m4a|aac|wav)$/i.test(file.name);
+                        if (playable) { await uploadMusicBlob(file, file.name, file.type || "audio/mpeg"); return; }
+                        toast.info("Extraction du son…");
+                        const wav = await (await import("@/lib/extractAudio")).extractAudioToWav(file);
+                        if (!wav) { toast.error("Impossible de lire le son de ce fichier. Essayez un MP3 ou M4A."); return; }
+                        await uploadMusicBlob(wav, file.name.replace(/\.[^.]+$/, "") .replace(/[^a-z0-9_-]/gi, "_") + ".wav", "audio/wav");
                       }} />
                     </label>
                     <button

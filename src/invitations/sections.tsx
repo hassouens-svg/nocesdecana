@@ -179,19 +179,35 @@ export function CalendarButton({ data }: { data: WeddingData }) {
 }
 
 /** Music is always OFF by default; the guest turns it on. */
-export function MusicToggle({ url }: { url?: string }) {
+export function MusicToggle({ url, autoplay }: { url?: string; autoplay?: boolean }) {
   const ref = useRef<HTMLAudioElement>(null);
   const [on, setOn] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const touched = useRef(false);
+  // With "lecture auto", the music starts on the guest's first tap / key press (never before: browsers forbid it).
+  useEffect(() => {
+    if (!url || !autoplay) return;
+    const start = () => {
+      if (touched.current) return; touched.current = true;
+      ref.current?.play().then(() => setOn(true)).catch(() => {});
+      off();
+    };
+    const off = () => { window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start); };
+    window.addEventListener("pointerdown", start); window.addEventListener("keydown", start);
+    return off;
+  }, [url, autoplay]);
   if (!url) return null;
   const toggle = () => {
+    touched.current = true;
     const a = ref.current; if (!a) return;
-    if (on) { a.pause(); setOn(false); } else a.play().then(() => setOn(true)).catch(() => setOn(false));
+    if (on) { a.pause(); setOn(false); } else a.play().then(() => { setOn(true); setFailed(false); }).catch(() => { setOn(false); setFailed(true); });
   };
   return (
     <>
-      <audio ref={ref} src={url} loop preload="none" />
+      <audio ref={ref} src={url} loop preload="metadata" onError={() => setFailed(true)} />
+      {failed && <span className="fixed bottom-[4.5rem] left-4 z-[70] max-w-[220px] rounded-md px-3 py-2 text-[12px] shadow-lg" style={{ background: "var(--inv-primary)", color: "var(--inv-on-primary)" }}>Musique illisible sur cet appareil</span>}
       <button onClick={toggle} aria-label={on ? "Couper la musique" : "Activer la musique"} aria-pressed={on}
-        className="fixed bottom-4 right-4 z-50 w-12 h-12 rounded-full shadow-lg flex items-center justify-center"
+        className="fixed bottom-4 left-4 z-[70] w-12 h-12 rounded-full shadow-lg flex items-center justify-center"
         style={{ background: "var(--inv-primary)", color: "var(--inv-on-primary)" }}>
         {on ? <Music className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
       </button>

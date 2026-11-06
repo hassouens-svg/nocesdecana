@@ -73,6 +73,8 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
   const [lightbox, setLightbox] = useState<string | null>(null);
 
   const c = resolveLovusContent(data.content);
+  const d = c.display;
+  const heroShift = { transform: `translateY(${d.hero_offset}vh)` };
   const SITE_KEY: Partial<Record<LovusSectionId, string>> = { program: "program", gallery: "gallery", gifts: "donation", stay: "accommodations" };
   const show = (id: LovusSectionId) => !c.hidden.includes(id) && (!SITE_KEY[id] || data.sections_enabled?.[SITE_KEY[id]!] !== false);
   const sp = data.site_palette;
@@ -191,7 +193,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
                 <Heart className="w-5 h-5" style={{ color: "var(--inv-on-accent)", fill: "var(--inv-on-accent)" }} />
               </span>
             )}
-            <h2 className="text-[44px] md:text-[54px] leading-none break-words" style={{ ...script, color: grey }}>{p.name}</h2>
+            {d.couple_names && <h2 className="text-[44px] md:text-[54px] leading-none break-words" style={{ ...script, color: grey }}>{p.name}</h2>}
             {p.text && <p className="mt-5 leading-[1.9] whitespace-pre-line">{p.text}</p>}
           </motion.div>
         ))}
@@ -209,7 +211,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
           <ParallaxBg src={p.photo} />
           <div className="absolute inset-0 bg-black/50" />
           <motion.div {...fade("up")} className="relative max-w-[760px]">
-            <h2 className="text-[54px] md:text-[80px] leading-none break-words" style={script}>{p.name}</h2>
+            {d.couple_names && <h2 className="text-[54px] md:text-[80px] leading-none break-words" style={script}>{p.name}</h2>}
             {p.text && <p className="mt-8 leading-[1.9] text-[14px] md:text-[15px] whitespace-pre-line text-white/90">{p.text}</p>}
           </motion.div>
         </section>
@@ -237,7 +239,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
               )}
               <motion.img {...fade(p.d, 0.2)} src={p.photo} alt={p.name} loading="lazy" width={800} height={1000} className="w-full aspect-[4/5] object-cover rounded-md" />
               <div className="px-4 pt-6 pb-8 md:p-10">
-                <h2 className="text-[26px] md:text-[30px] font-bold break-words" style={{ color: grey }}>{p.name}</h2>
+                {d.couple_names && <h2 className="text-[26px] md:text-[30px] font-bold break-words" style={{ color: grey }}>{p.name}</h2>}
                 {p.text && <p className="mt-3 leading-[1.8] whitespace-pre-line">{p.text}</p>}
               </div>
             </div>
@@ -252,6 +254,20 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
         )}
       </section>}
     </>,
+    story: show("story") && (c.story.text || c.story.photo) ? (
+      <section className="py-20 px-5 md:px-20">
+        <div className={`max-w-[1000px] mx-auto flex flex-col items-center gap-8 md:gap-16 ${c.story.side === "right" ? "md:flex-row-reverse" : "md:flex-row"}`}>
+          {c.story.photo && (
+            <motion.img {...fade(c.story.side === "right" ? "right" : "left")} src={c.story.photo} alt={c.story.title} loading="lazy"
+              className={`w-[240px] sm:w-[300px] md:w-[360px] shrink-0 object-cover shadow-xl ${({ circle: "aspect-square rounded-full", arch: "aspect-[3/4] rounded-t-full rounded-b-md", rounded: "aspect-[4/5] rounded-3xl", square: "aspect-square rounded-none" } as Record<string, string>)[c.story.shape] || "aspect-square rounded-full"}`} />
+          )}
+          <motion.div {...fade("up", 0.3)} className={`flex-1 text-center ${c.story.photo ? (c.story.side === "right" ? "md:text-right" : "md:text-left") : ""}`}>
+            {c.story.title && <h2 className="text-[40px] md:text-[54px] leading-tight" style={{ ...script, color: grey }}>{c.story.title}</h2>}
+            {c.story.text && <p className="mt-5 leading-[1.9] text-[15px] whitespace-pre-line">{c.story.text}</p>}
+          </motion.div>
+        </div>
+      </section>
+    ) : null,
     quote: <>
 
       {/* Quote (parallax) */}
@@ -270,11 +286,11 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
 
       {/* Names + 3. countdown */}
       {show("countdown") && <section className="pt-20 px-5">
-        <div className="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-10" style={{ color: grey }}>
+        {d.middle_names && <div className="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-10" style={{ color: grey }}>
           <motion.h2 {...fade("left")} className="text-[44px] sm:text-[60px] md:text-[90px] leading-none text-center" style={script}>{data.bride_name}</motion.h2>
           <span className="text-[50px] sm:text-[70px] md:text-[110px] leading-none" style={{ ...script, color: gold }}>&amp;</span>
           <motion.h2 {...fade("right")} className="text-[44px] sm:text-[60px] md:text-[90px] leading-none text-center" style={script}>{data.groom_name}</motion.h2>
-        </div>
+        </div>}
         <div className="mt-10 max-w-[560px] mx-auto">{c.countdown.title && <Deco>{c.countdown.title}</Deco>}<div className="mt-6"><CountdownBlock data={data} /></div></div>
       </section>}    </>,
     events: <>
@@ -427,9 +443,9 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
       <header className={`${preview ? "absolute" : "fixed"} top-0 inset-x-0 z-50 transition-all duration-500 ${scrolled ? "py-3 shadow-sm" : "py-6"}`}
         style={{ background: scrolled ? "var(--inv-secondary)" : "transparent" }}>
         <div className="flex items-center justify-between px-5 md:px-14">
-          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-[24px] sm:text-[34px] leading-none truncate max-w-[65vw] text-left" style={{ ...script, color: scrolled ? "#333" : "#fff" }}>
+          {d.header_names ? <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-[24px] sm:text-[34px] leading-none truncate max-w-[65vw] text-left" style={{ ...script, color: scrolled ? "#333" : "#fff" }}>
             {data.bride_name}<span className="mx-1" style={{ color: gold }}>&amp;</span>{data.groom_name}
-          </button>
+          </button> : <span />}
           <button type="button" onClick={() => setRsvpOpen(true)} className="px-5 py-2 text-[11px] font-bold tracking-[0.2em] rounded-[30px]" style={{ background: gold, color: "var(--inv-on-accent)" }}>{c.header.rsvp_label}</button>
         </div>
       </header>
@@ -439,19 +455,19 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
         <section className="relative min-h-[100svh] overflow-hidden flex items-center justify-center text-white text-center px-5 pt-28 pb-16">
           <ParallaxBg src={heroSlides[0]} />
           <div className="absolute inset-0 bg-black/45" />
-          <div className="relative">
+          <div className="relative" style={heroShift}>
             <motion.img {...(reduce ? {} : { initial: { opacity: 0, scale: 0.6 }, animate: { opacity: 1, scale: 1 }, transition: { delay: preview ? 0 : 1, duration: 1.2, ease: "easeOut" } })}
               src={data.photos.main || heroSlides[1] || hero1} alt="" fetchPriority="high"
               className="mx-auto w-[220px] h-[220px] sm:w-[300px] sm:h-[300px] md:w-[360px] md:h-[360px] rounded-full object-cover shadow-2xl" />
             {data.guest_name && <p className="mt-8 text-[13px] uppercase tracking-[0.25em] text-white/85">Cher·e {data.guest_name}</p>}
             <motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { delay: preview ? 0.2 : 1.6, duration: 1 } })}
-              className="mt-6 flex flex-col md:flex-row items-center justify-center gap-1 md:gap-6">
+              className={`mt-6 flex-col md:flex-row items-center justify-center gap-1 md:gap-6 ${d.hero_names ? "flex" : "hidden"}`}>
               <h1 className="text-[52px] sm:text-[70px] md:text-[96px] leading-none break-words" style={script}>{data.bride_name}</h1>
               <span className="text-[56px] sm:text-[76px] md:text-[110px] leading-none" style={{ ...script, color: gold }}>&amp;</span>
               <h1 className="text-[52px] sm:text-[70px] md:text-[96px] leading-none break-words" style={script}>{data.groom_name}</h1>
             </motion.div>
-            <p className="mt-6 text-[13px] uppercase tracking-[0.25em] text-white/85">{date}</p>
-            <Btn onClick={() => scrollTo("lovus-event")}>{c.hero.button}</Btn>
+            {d.hero_date && <p className="mt-6 text-[13px] uppercase tracking-[0.25em] text-white/85">{date}</p>}
+            {d.hero_button && <Btn onClick={() => scrollTo("lovus-event")}>{c.hero.button}</Btn>}
           </div>
         </section>
       )}
@@ -468,14 +484,14 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
         <button type="button" aria-label="Précédent" onClick={() => setSlide((s) => (s - 1 + heroSlides.length) % heroSlides.length)} className="absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronLeft className="w-8 h-8" strokeWidth={1} /></button>
         <button type="button" aria-label="Suivant" onClick={() => setSlide((s) => (s + 1) % heroSlides.length)} className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronRight className="w-8 h-8" strokeWidth={1} /></button>
         <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-6 text-white">
-          <motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { delay: 1, duration: 1 } })}>
-            {variant === 3 ? (data.guest_name && <p className="text-[13px] uppercase tracking-[0.25em] text-white/85">Cher·e {data.guest_name}</p>) : c.hero.eyebrow && <Deco light>{c.hero.eyebrow}</Deco>}
-            <h1 className="mt-4 text-[44px] sm:text-[64px] md:text-[110px] leading-[1.1] break-words" style={script}>
+          <div style={heroShift}><motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { delay: 1, duration: 1 } })}>
+            {variant === 3 ? (data.guest_name && <p className="text-[13px] uppercase tracking-[0.25em] text-white/85">Cher·e {data.guest_name}</p>) : d.hero_eyebrow && c.hero.eyebrow && <Deco light>{c.hero.eyebrow}</Deco>}
+            {d.hero_names && <h1 className="mt-4 text-[44px] sm:text-[64px] md:text-[110px] leading-[1.1] break-words" style={script}>
               {variant !== 3 && data.guest_name ? data.guest_name : c.hero.title ? c.hero.title : <>{data.bride_name} <span style={{ color: gold }}>&amp;</span> {data.groom_name}</>}
-            </h1>
-            <p className="mt-3 text-[13px] uppercase tracking-[0.25em] text-white/85">{date}</p>
-            <Btn onClick={() => scrollTo("lovus-event")}>{c.hero.button}</Btn>
-          </motion.div>
+            </h1>}
+            {d.hero_date && <p className="mt-3 text-[13px] uppercase tracking-[0.25em] text-white/85">{date}</p>}
+            {d.hero_button && <Btn onClick={() => scrollTo("lovus-event")}>{c.hero.button}</Btn>}
+          </motion.div></div>
         </div>
       </section>}
 
@@ -483,7 +499,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
       {/* 9. Footer */}
       <footer className="text-center" style={{ background: grey, color: "var(--inv-on-primary)" }}>
         <div className="py-16 px-5">
-          <motion.h2 {...fade()} className="text-[38px] sm:text-[56px] leading-tight break-words" style={script}>{data.bride_name}<span className="mx-2" style={{ color: gold }}>&amp;</span>{data.groom_name}</motion.h2>
+          {d.footer_names && <motion.h2 {...fade()} className="text-[38px] sm:text-[56px] leading-tight break-words" style={script}>{data.bride_name}<span className="mx-2" style={{ color: gold }}>&amp;</span>{data.groom_name}</motion.h2>}
           <p className="mt-4 text-[13px] uppercase tracking-[0.2em] opacity-80">{date}</p>
           {c.footer.text && <p className="mt-4 max-w-[560px] mx-auto whitespace-pre-line opacity-90">{c.footer.text}</p>}
           <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -499,7 +515,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
           <ChevronUp className="w-5 h-5" />
         </button>
       )}
-      {!preview && <MusicToggle url={data.music_url} />}
+      {!preview && <MusicToggle url={data.music_url} autoplay={data.music_autoplay} />}
 
       {/* 8. RSVP popup */}
       <AnimatePresence>

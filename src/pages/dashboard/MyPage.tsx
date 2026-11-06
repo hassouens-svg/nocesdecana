@@ -1,3 +1,4 @@
+import lovusThumb from "@/assets/lovus/hero-2.jpg";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";

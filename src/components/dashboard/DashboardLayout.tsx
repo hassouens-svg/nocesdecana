@@ -32,6 +32,7 @@ const NAV: NavItem[] = [
   { to: "/dashboard/ma-page", icon: LayoutDashboard, label: "Ma Page", key: "ma-page" },
   { to: "/dashboard/galerie", icon: ImageIcon, label: "Galerie", key: "galerie" },
   { to: "/dashboard/invitation", icon: Sparkles, label: "Personnaliser invitation", key: "invitation" },
+  { to: "/dashboard/invitation/templates", icon: Sparkles, label: "Choisir mon template", key: "invitation" },
   { to: "/dashboard/cadeaux", icon: Gift, label: "Cadeaux & Dons", key: "cadeaux" },
   { to: "/dashboard/moodboard", icon: Palette, label: "Moodboard", key: "moodboard" },
   { to: "/dashboard/journal", icon: BookOpen, label: "Journal", key: "journal" },

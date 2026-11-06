@@ -63,10 +63,12 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {
+        "inv-thumb": { "0%,15%": { transform: "translateY(0) scale(0.5)" }, "85%,100%": { transform: "translateY(-60%) scale(0.5)" } },
         "accordion-down": { from: { height: "0" }, to: { height: "var(--radix-accordion-content-height)" } },
         "accordion-up": { from: { height: "var(--radix-accordion-content-height)" }, to: { height: "0" } },
       },
       animation: {
+        "inv-thumb": "inv-thumb 14s ease-in-out infinite alternate",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
       },

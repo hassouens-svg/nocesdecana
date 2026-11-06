@@ -1955,6 +1955,10 @@ export type Database = {
           font_pair: string | null
           hero_image_url: string | null
           id: string
+          invitation_gallery: string[]
+          invitation_quote: string | null
+          invitation_template: string | null
+          invitation_theme: Json
           is_demo: boolean
           is_suspended: boolean
           is_traditional_african: boolean
@@ -2022,6 +2026,7 @@ export type Database = {
           template_id: string | null
           text_color: string | null
           theme_color_query: string | null
+          timezone: string
           tour_completed: boolean
           traditional_enabled: boolean
           user_id: string
@@ -2080,6 +2085,10 @@ export type Database = {
           font_pair?: string | null
           hero_image_url?: string | null
           id?: string
+          invitation_gallery?: string[]
+          invitation_quote?: string | null
+          invitation_template?: string | null
+          invitation_theme?: Json
           is_demo?: boolean
           is_suspended?: boolean
           is_traditional_african?: boolean
@@ -2147,6 +2156,7 @@ export type Database = {
           template_id?: string | null
           text_color?: string | null
           theme_color_query?: string | null
+          timezone?: string
           tour_completed?: boolean
           traditional_enabled?: boolean
           user_id: string
@@ -2205,6 +2215,10 @@ export type Database = {
           font_pair?: string | null
           hero_image_url?: string | null
           id?: string
+          invitation_gallery?: string[]
+          invitation_quote?: string | null
+          invitation_template?: string | null
+          invitation_theme?: Json
           is_demo?: boolean
           is_suspended?: boolean
           is_traditional_african?: boolean
@@ -2272,6 +2286,7 @@ export type Database = {
           template_id?: string | null
           text_color?: string | null
           theme_color_query?: string | null
+          timezone?: string
           tour_completed?: boolean
           traditional_enabled?: boolean
           user_id?: string
@@ -2597,6 +2612,10 @@ export type Database = {
           font_pair: string | null
           hero_image_url: string | null
           id: string
+          invitation_gallery: string[]
+          invitation_quote: string | null
+          invitation_template: string | null
+          invitation_theme: Json
           is_demo: boolean
           is_suspended: boolean
           is_traditional_african: boolean
@@ -2664,6 +2683,7 @@ export type Database = {
           template_id: string | null
           text_color: string | null
           theme_color_query: string | null
+          timezone: string
           tour_completed: boolean
           traditional_enabled: boolean
           user_id: string
@@ -2693,6 +2713,14 @@ export type Database = {
       guests_merge: {
         Args: { _source_id: string; _target_id: string }
         Returns: undefined
+      }
+      invitation_guest_by_token: {
+        Args: { _slug: string; _token: string }
+        Returns: {
+          first_name: string
+          id: string
+          last_name: string
+        }[]
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       log_activity: {

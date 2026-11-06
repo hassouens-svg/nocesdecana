@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
+import { getInvitationTemplate } from "@/invitations/registry";
+import { InvitationRenderer } from "@/invitations/InvitationRenderer";
+import { toWeddingData } from "@/invitations/mapWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -15,14 +18,31 @@ export default function InvitationV2Page() {
   const [opened, setOpened] = useState(false);
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [searchParams] = useSearchParams();
+  const guestToken = searchParams.get("guest");
+  const [guest, setGuest] = useState<{ id: string; first_name: string } | null>(null);
 
   useEffect(() => {
     if (!slug) return;
-    supabase.from("weddings").select("*").eq("slug", slug).maybeSingle().then(({ data }) => {
+    (async () => {
+      const { data } = await supabase.from("weddings").select("*").eq("slug", slug).maybeSingle();
+      if (guestToken) {
+        const { data: g } = await (supabase as any).rpc("invitation_guest_by_token", { _slug: slug, _token: guestToken });
+        const row = Array.isArray(g) ? g[0] : g;
+        if (row) setGuest(row);
+      }
       setWedding(data);
       setLoading(false);
-    });
-  }, [slug]);
+    })();
+  }, [slug, guestToken]);
+
+  const newTemplate = getInvitationTemplate((wedding as any)?.invitation_template);
+  useEffect(() => {
+    if (wedding && newTemplate) document.title = `Invitation au mariage de ${wedding.partner1_name} & ${wedding.partner2_name}`;
+  });
+  if (!loading && wedding && newTemplate) {
+    return <InvitationRenderer template={newTemplate} data={toWeddingData(wedding, guest)} themeOverrides={(wedding as any).invitation_theme} />;
+  }
 
   useEffect(() => {
     if (!wedding) return;

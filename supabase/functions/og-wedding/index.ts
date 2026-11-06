@@ -12,7 +12,7 @@ const corsHeaders = {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-const PUBLIC_SITE = "https://nocesdecana.lovable.app";
+const PUBLIC_SITE = "https://nocesdecana.app";
 
 const escape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -28,7 +28,13 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const slug = url.searchParams.get("slug");
   const ua = req.headers.get("user-agent") || "";
-  const target = slug ? `${PUBLIC_SITE}/${slug}` : PUBLIC_SITE;
+  const isInvitation = url.searchParams.get("type") === "invitation";
+  const guest = url.searchParams.get("guest");
+  const target = !slug
+    ? PUBLIC_SITE
+    : isInvitation
+      ? `${PUBLIC_SITE}/invitation/${encodeURIComponent(slug)}${guest ? `?guest=${encodeURIComponent(guest)}` : ""}`
+      : `${PUBLIC_SITE}/${slug}`;
 
   if (!slug) {
     return Response.redirect(PUBLIC_SITE, 302);
@@ -85,7 +91,9 @@ Deno.serve(async (req) => {
     }
 
     const title = w
-      ? `${w.partner1_name} & ${w.partner2_name} — Mariage`
+      ? isInvitation
+        ? `Invitation au mariage de ${w.partner1_name} & ${w.partner2_name}`
+        : `${w.partner1_name} & ${w.partner2_name} — Mariage`
       : "Noces de Cana";
     const dateStr = w?.wedding_date
       ? new Date(w.wedding_date).toLocaleDateString("fr-FR", {

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ChevronLeft, ChevronRight, ChevronUp, Heart, Quote, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronUp, Gift, Heart, X } from "lucide-react";
 import type { TemplateProps } from "../types";
 import { CalendarButton, CountdownBlock, formatWeddingDate, MusicToggle, RsvpForm } from "../sections";
 import hero1 from "@/assets/lovus/hero-1.jpg";
@@ -24,7 +25,6 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
   const [slide, setSlide] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [rsvpOpen, setRsvpOpen] = useState(false);
-  const [testi, setTesti] = useState(0);
   const [tab, setTab] = useState(0);
   const [lightbox, setLightbox] = useState<string | null>(null);
 
@@ -47,6 +47,19 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
   const date = formatWeddingDate(data);
   const program = data.program.length ? data.program : [{ time: "", title: "Programme à venir", description: "" }];
 
+  const stepFallback = [ceremonyPhoto, receptionPhoto, hero1, hero2];
+  const [gifts, setGifts] = useState<{ payUrl: string; payLabel: string; hasList: boolean } | null>(null);
+  useEffect(() => {
+    if (!data.wedding_id || demo) return;
+    (async () => {
+      const [{ data: cg }, { count }] = await Promise.all([
+        supabase.from("cagnotte").select("*").eq("wedding_id", data.wedding_id).maybeSingle(),
+        supabase.from("gift_items").select("id", { count: "exact", head: true }).eq("wedding_id", data.wedding_id),
+      ]);
+      const pay = (cg as any)?.payment_url && /^https?:\/\//i.test((cg as any).payment_url) ? (cg as any).payment_url : "";
+      if (pay || (count || 0) > 0) setGifts({ payUrl: pay, payLabel: "Participer à la cagnotte", hasList: (count || 0) > 0 });
+    })();
+  }, [data.wedding_id, demo]);
   useEffect(() => { if (loading) { const t = setTimeout(() => setLoading(false), 900); return () => clearTimeout(t); } }, [loading]);
   useEffect(() => {
     if (reduce) return;
@@ -86,18 +99,18 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
       ? <a href={href} target="_blank" rel="noreferrer" className={cls} style={style}>{children}</a>
       : <button type="button" onClick={onClick} className={cls} style={style}>{children}</button>;
   };
-  const Blocks = ({ after }: { after: string }) => (
-    <>
-      {c.blocks.filter((b) => b.after === after).map((b) => (
-        <section key={b.id} className="py-16 px-5 md:px-20 max-w-[1000px] mx-auto text-center">
-          {b.image && <motion.img {...fade("zoom")} src={b.image} alt="" loading="lazy" className="w-full max-h-[460px] object-cover rounded-md mb-8" />}
-          {b.title && <h2 className="text-[30px] font-bold mb-4" style={{ color: grey }}>{b.title}</h2>}
-          {b.text && <motion.p {...fade()} className="max-w-[640px] mx-auto leading-[1.9] text-[15px] whitespace-pre-line">{b.text}</motion.p>}
-          {b.button && b.url && <Btn href={b.url}>{b.button}</Btn>}
-        </section>
-      ))}
-    </>
-  );
+  const Block = ({ id }: { id: string }) => {
+    const b = c.blocks.find((x) => x.id === id);
+    if (!b) return null;
+    return (
+      <section className="py-16 px-5 md:px-20 max-w-[1000px] mx-auto text-center">
+        {b.image && <motion.img {...fade("zoom")} src={b.image} alt="" loading="lazy" className="w-full max-h-[460px] object-cover rounded-md mb-8" />}
+        {b.title && <h2 className="text-[26px] md:text-[30px] font-bold mb-4" style={{ color: grey }}>{b.title}</h2>}
+        {b.text && <motion.p {...fade()} className="max-w-[640px] mx-auto leading-[1.9] text-[15px] whitespace-pre-line">{b.text}</motion.p>}
+        {b.button && b.url && <Btn href={b.url}>{b.button}</Btn>}
+      </section>
+    );
+  };
   const Event = ({ title, venue, photo, flip }: { title: string; venue: NonNullable<typeof data.ceremony>; photo: string; flip?: boolean }) => (
     <div className={`flex flex-col md:items-center gap-8 md:gap-16 ${flip ? "md:flex-row-reverse" : "md:flex-row"}`}>
       <motion.img {...fade(flip ? "right" : "left")} src={photo} alt={venue.name} loading="lazy" width={1200} height={800} className="w-full md:w-1/2 aspect-[3/2] object-cover rounded-md" />
@@ -111,67 +124,25 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
     </div>
   );
 
-  return (
-    <div className="relative min-h-screen overflow-x-hidden text-[14px] [&_h1]:[font-family:inherit] [&_h2]:[font-family:inherit] [&_h3]:[font-family:inherit]" style={{ background: "var(--inv-secondary)", color: "#838897", fontFamily: "var(--inv-body)" }}>
-      {/* 1. Opening screen: Lovus preloader */}
-      <AnimatePresence>
-        {loading && (
-          <motion.div key="pre" exit={{ opacity: 0 }} transition={{ duration: 0.6 }} className="fixed inset-0 z-[80] flex items-center justify-center" style={{ background: "var(--inv-secondary)" }}>
-            <motion.div animate={reduce ? {} : { scale: [0.6, 1.1, 0.6], opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.2, repeat: Infinity }}>
-              <Heart className="w-10 h-10" style={{ color: gold, fill: gold }} />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Header */}
-      <header className={`${preview ? "absolute" : "fixed"} top-0 inset-x-0 z-50 transition-all duration-500 ${scrolled ? "py-3 shadow-sm" : "py-6"}`}
-        style={{ background: scrolled ? "var(--inv-secondary)" : "transparent" }}>
-        <div className="flex items-center justify-between px-5 md:px-14">
-          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-[34px] leading-none" style={{ ...script, color: scrolled ? "#333" : "#fff" }}>
-            {data.bride_name}<span className="mx-1" style={{ color: gold }}>&amp;</span>{data.groom_name}
-          </button>
-          <button type="button" onClick={() => setRsvpOpen(true)} className="px-5 py-2 text-[11px] font-bold tracking-[0.2em] rounded-[30px]" style={{ background: gold, color: "var(--inv-on-accent)" }}>{c.header.rsvp_label}</button>
-        </div>
-      </header>
-
-      {/* 2. Hero slider */}
-      <section className="relative h-[100svh] min-h-[560px] overflow-hidden">
-        {heroSlides.map((src, i) => (
-          <motion.img key={src + i} src={src} alt="" fetchPriority={i === 0 ? "high" : "auto"} loading={i === 0 ? "eager" : "lazy"}
-            className="absolute inset-0 w-full h-full object-cover"
-            animate={{ opacity: i === slide ? 1 : 0, scale: i === slide && !reduce ? 1.12 : 1 }}
-            transition={{ opacity: { duration: 1.4 }, scale: { duration: 6, ease: "linear" } }} />
-        ))}
-        <div className="absolute inset-0 bg-black/40" />
-        <button type="button" aria-label="Précédent" onClick={() => setSlide((s) => (s - 1 + heroSlides.length) % heroSlides.length)} className="absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronLeft className="w-8 h-8" strokeWidth={1} /></button>
-        <button type="button" aria-label="Suivant" onClick={() => setSlide((s) => (s + 1) % heroSlides.length)} className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronRight className="w-8 h-8" strokeWidth={1} /></button>
-        <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-6 text-white">
-          <motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { delay: 1, duration: 1 } })}>
-            {c.hero.eyebrow && <Deco light>{c.hero.eyebrow}</Deco>}
-            <h1 className="mt-4 text-[64px] md:text-[110px] leading-[1.05]" style={script}>
-              {data.guest_name ? data.guest_name : c.hero.title ? c.hero.title : <>{data.bride_name} <span style={{ color: gold }}>&amp;</span> {data.groom_name}</>}
-            </h1>
-            <p className="mt-3 text-[13px] uppercase tracking-[0.25em] text-white/85">{date}</p>
-            <Btn onClick={() => scrollTo("lovus-event")}>{c.hero.button}</Btn>
-          </motion.div>
-        </div>
-      </section>
-
-      <Blocks after="hero" />
-      {/* Couple */}
+  const sections: Record<string, React.ReactNode> = {
+    couple: <>
       {show("couple") && <section className="relative z-10 -mt-16 px-5 md:px-20 pb-16">
-        <div className="relative grid md:grid-cols-2 gap-6 md:gap-10 max-w-[1000px] mx-auto">
-          {[{ name: data.bride_name, photo: bride, text: c.couple.bride_text, d: "left" as const }, { name: data.groom_name, photo: groom, text: c.couple.groom_text, d: "right" as const }].map((p) => (
+        <div className="relative grid md:grid-cols-2 gap-0 md:gap-10 max-w-[1000px] mx-auto">
+          {[{ name: data.bride_name, photo: bride, text: c.couple.bride_text, d: "left" as const }, { name: data.groom_name, photo: groom, text: c.couple.groom_text, d: "right" as const }].map((p, idx) => (
             <div key={p.d} className="text-center">
+              {idx === 1 && (
+                <motion.span {...fade("zoom", 0.3)} className="md:hidden mx-auto -mt-2 mb-6 w-14 h-14 rounded-full flex items-center justify-center shadow-lg" style={{ background: gold }}>
+                  <Heart className="w-5 h-5" style={{ color: "var(--inv-on-accent)", fill: "var(--inv-on-accent)" }} />
+                </motion.span>
+              )}
               <motion.img {...fade(p.d, 0.2)} src={p.photo} alt={p.name} loading="lazy" width={800} height={1000} className="w-full aspect-[4/5] object-cover rounded-md" />
-              <div className="p-8 md:p-10">
-                <h2 className="text-[30px] font-bold" style={{ color: grey }}>{p.name}</h2>
+              <div className="px-4 pt-6 pb-8 md:p-10">
+                <h2 className="text-[26px] md:text-[30px] font-bold break-words" style={{ color: grey }}>{p.name}</h2>
                 {p.text && <p className="mt-3 leading-[1.8] whitespace-pre-line">{p.text}</p>}
               </div>
             </div>
           ))}
-          <motion.span {...fade("zoom", 0.8)} className="absolute left-1/2 top-[calc(50%-40px)] md:top-[38%] -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full flex items-center justify-center shadow-lg"
+          <motion.span {...fade("zoom", 0.8)} className="hidden md:flex absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full items-center justify-center shadow-lg"
             style={{ background: gold }}>
             <Heart className="w-7 h-7" style={{ color: "var(--inv-on-accent)", fill: "var(--inv-on-accent)" }} />
           </motion.span>
@@ -180,63 +151,60 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
           <motion.p {...fade()} className="max-w-[640px] mx-auto text-center leading-[1.9] text-[15px] italic whitespace-pre-line">{message}</motion.p>
         )}
       </section>}
-      <Blocks after="couple" />
+    </>,
+    quote: <>
 
       {/* Quote (parallax) */}
-      {show("quote") && <section className="relative py-28 md:py-36 px-6 text-white bg-fixed bg-cover bg-center" style={{ backgroundImage: `url(${c.quote.background || heroSlides[1] || heroSlides[0]})` }}>
+      {show("quote") && <section className="relative py-28 md:py-36 px-6 text-white md:bg-fixed bg-cover bg-center" style={{ backgroundImage: `url(${c.quote.background || heroSlides[1] || heroSlides[0]})` }}>
         <div className="absolute inset-0 bg-black/55" />
         <motion.blockquote {...fade()} className="relative max-w-[760px] mx-auto text-center text-[22px] md:text-[30px] leading-[1.6] font-light">
           « {quoteText} »
           {quoteAuthor && <span className="block mt-5 text-[13px] uppercase tracking-[0.25em]" style={{ color: gold }}>{quoteAuthor}</span>}
         </motion.blockquote>
-      </section>}
-      <Blocks after="quote" />
+      </section>}    </>,
+    countdown: <>
 
       {/* Names + 3. countdown */}
       {show("countdown") && <section className="pt-20 px-5">
         <div className="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-10" style={{ color: grey }}>
-          <motion.h2 {...fade("left")} className="text-[60px] md:text-[90px] leading-none" style={script}>{data.bride_name}</motion.h2>
-          <span className="text-[70px] md:text-[110px] leading-none" style={{ ...script, color: gold }}>&amp;</span>
-          <motion.h2 {...fade("right")} className="text-[60px] md:text-[90px] leading-none" style={script}>{data.groom_name}</motion.h2>
+          <motion.h2 {...fade("left")} className="text-[44px] sm:text-[60px] md:text-[90px] leading-none text-center" style={script}>{data.bride_name}</motion.h2>
+          <span className="text-[50px] sm:text-[70px] md:text-[110px] leading-none" style={{ ...script, color: gold }}>&amp;</span>
+          <motion.h2 {...fade("right")} className="text-[44px] sm:text-[60px] md:text-[90px] leading-none text-center" style={script}>{data.groom_name}</motion.h2>
         </div>
         <div className="mt-10 max-w-[560px] mx-auto">{c.countdown.title && <Deco>{c.countdown.title}</Deco>}<div className="mt-6"><CountdownBlock data={data} /></div></div>
-      </section>}
-      <Blocks after="countdown" />
+      </section>}    </>,
+    events: <>
 
       {/* 6. Events */}
       {show("events") && <section id="lovus-event" className="py-20 px-5 md:px-20 space-y-16 md:space-y-20 max-w-[1140px] mx-auto">
         {data.ceremony && <Event title={c.events.ceremony_title} venue={data.ceremony} photo={cerPhoto} />}
         {data.reception && <Event title={c.events.reception_title} venue={data.reception} photo={recPhoto} flip />}
         {data.dress_code && <p className="text-center">Tenue : <strong style={{ color: grey }}>{data.dress_code}</strong></p>}
-      </section>}
-      <Blocks after="events" />
-
-      {/* 5. Programme — Lovus guest-book carousel */}
-      {show("program") && <section className="relative py-24 px-6 text-white bg-fixed bg-cover bg-center" style={{ backgroundImage: `url(${c.program.background || heroSlides[0]})` }}>
-        <div className="absolute inset-0 bg-black/60" />
-        <div className="relative max-w-[900px] mx-auto">
-          <h2 className="text-center text-[30px] font-bold mb-10">{c.program.title}</h2>
-          <div className="grid md:grid-cols-2 gap-6">
-            {[program[testi % program.length], program[(testi + 1) % program.length]].slice(0, Math.min(2, program.length)).map((s, i) => (
-              <motion.blockquote key={`${testi}-${i}`} initial={reduce ? false : { opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: i * 0.1 }}
-                className={`relative pl-14 pr-4 ${i === 1 ? "hidden md:block" : ""}`}>
-                <Quote className="absolute left-2 top-1 w-6 h-6" style={{ color: gold }} />
-                <p className="text-[20px] leading-[1.7] font-light text-white/90">{s.title}{s.description ? ` — ${s.description}` : ""}</p>
-                {s.time && <div className="mt-2 text-[12px] uppercase tracking-[0.2em]" style={{ color: gold }}>{s.time}</div>}
-              </motion.blockquote>
-            ))}
+      </section>}    </>,
+    program: <>
+      {show("program") && <section className="py-20 px-5 md:px-20" style={{ background: "rgba(0,0,0,.025)" }}>
+        <div className="max-w-[1140px] mx-auto">
+          <Deco>{c.program.title}</Deco>
+          <div className="mt-12 space-y-14 md:space-y-20">
+            {program.map((s, i) => {
+              const photo = c.program.step_photos[i] || stepFallback[i % stepFallback.length];
+              const flip = i % 2 === 1;
+              return (
+                <div key={i} className={`flex flex-col md:items-center gap-6 md:gap-16 ${flip ? "md:flex-row-reverse" : "md:flex-row"}`}>
+                  <motion.img {...fade(flip ? "right" : "left")} src={photo} alt={s.title} loading="lazy" className="w-full md:w-1/2 aspect-[3/2] object-cover rounded-md" />
+                  <motion.div {...fade("up", 0.3)} className={`md:w-5/12 text-center ${flip ? "md:text-right" : "md:text-left"}`}>
+                    {s.time && <div className="text-[12px] font-bold uppercase tracking-[0.2em] mb-2" style={{ color: gold }}>{s.time}</div>}
+                    <h3 className="text-[22px] font-bold mb-3" style={{ color: grey }}>{s.title}</h3>
+                    {s.description && <p className="leading-[1.9] text-[14px] whitespace-pre-line">{s.description}</p>}
+                  </motion.div>
+                </div>
+              );
+            })}
           </div>
-          {program.length > 1 && (
-            <div className="flex justify-center gap-2 mt-10">
-              {program.map((_, i) => (
-                <button key={i} type="button" aria-label={`Étape ${i + 1}`} onClick={() => setTesti(i)} className="w-2.5 h-2.5 rounded-full transition-colors"
-                  style={{ background: i === testi ? gold : "rgba(255,255,255,.4)" }} />
-              ))}
-            </div>
-          )}
         </div>
       </section>}
-      <Blocks after="program" />
+    </>,
+    gallery: <>
       {/* 7. Gallery */}
       {show("gallery") && <section className="py-20 px-5 md:px-20 max-w-[1140px] mx-auto">
         <h2 className="text-center text-[30px] font-bold mb-8" style={{ color: grey }}>{c.gallery.title}</h2>
@@ -258,32 +226,102 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
             </motion.button>
           ))}
         </div>
-      </section>}
-      <Blocks after="gallery" />
-      {show("palette") && c.palette.colors.length > 0 && (
+      </section>}    </>,
+    palette: <>
+      {show("palette") && (c.palette.colors.length > 0 || c.palette.photos.length > 0) && (
         <section className="py-16 px-5 text-center">
-          <h2 className="text-[30px] font-bold mb-3" style={{ color: grey }}>{c.palette.title}</h2>
-          {c.palette.text && <p className="max-w-[560px] mx-auto mb-8 leading-[1.8]">{c.palette.text}</p>}
-          <div className="flex flex-wrap justify-center gap-4">
+          <Deco>{c.palette.title}</Deco>
+          {c.palette.text && <p className="max-w-[560px] mx-auto mt-5 mb-8 leading-[1.8] whitespace-pre-line">{c.palette.text}</p>}
+          <div className="flex flex-wrap justify-center gap-4 mt-6">
             {c.palette.colors.map((col, i) => (
-              <motion.span key={col + i} {...fade("zoom", i * 0.08)} className="w-16 h-16 md:w-20 md:h-20 rounded-full shadow-md border-4" style={{ background: col, borderColor: "var(--inv-secondary)" }} title={col} />
+              <motion.span key={col + i} {...fade("zoom", i * 0.08)} className="w-14 h-14 md:w-20 md:h-20 rounded-full shadow-md border-4" style={{ background: col, borderColor: "var(--inv-secondary)" }} title={col} />
             ))}
+          </div>
+          {c.palette.photos.length > 0 && (
+            <div className={`mt-10 grid gap-4 max-w-[900px] mx-auto ${c.palette.photos.length > 1 ? "grid-cols-2" : "grid-cols-1 max-w-[520px]"}`}>
+              {c.palette.photos.map((src, i) => (
+                <motion.img key={src + i} {...fade("up", i * 0.15)} src={src} alt="" loading="lazy" className="w-full aspect-[3/4] object-cover rounded-md" />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </>,
+    gifts: <>
+      {show("gifts") && (gifts || preview) && (
+        <section className="py-14 px-5 text-center">
+          <Gift className="w-8 h-8 mx-auto mb-4" strokeWidth={1.3} style={{ color: gold }} />
+          {c.gifts.title && <h3 className="text-[22px] font-bold mb-2" style={{ color: grey }}>{c.gifts.title}</h3>}
+          {c.gifts.text && <p className="max-w-[520px] mx-auto leading-[1.8] whitespace-pre-line">{c.gifts.text}</p>}
+          <div className="flex flex-wrap justify-center gap-x-3">
+            {(gifts?.payUrl || (preview && !gifts)) && <Btn href={gifts?.payUrl || "#"}>{gifts?.payLabel || "Participer à la cagnotte"}</Btn>}
+            {gifts?.hasList && <Btn href={`/${data.slug}/rsvp`}>Voir la liste de cadeaux</Btn>}
           </div>
         </section>
       )}
-      <Blocks after="palette" />
+    </>,
+    rsvp: <>
       {show("rsvp") && (
         <section className="py-16 px-5 text-center">
           <Deco>{c.rsvp.title}</Deco>
           {c.rsvp.intro && <p className="max-w-[560px] mx-auto mt-5 leading-[1.8] whitespace-pre-line">{c.rsvp.intro}</p>}
           <Btn onClick={() => setRsvpOpen(true)}>{c.rsvp.button}</Btn>
         </section>
-      )}
-      <Blocks after="rsvp" />
+      )}    </>,
+  };
+
+  return (
+    <div className="relative min-h-screen overflow-x-hidden text-[14px] [&_h1]:[font-family:inherit] [&_h2]:[font-family:inherit] [&_h3]:[font-family:inherit]" style={{ background: "var(--inv-secondary)", color: "#838897", fontFamily: "var(--inv-body)" }}>
+      {/* 1. Opening screen: Lovus preloader */}
+      <AnimatePresence>
+        {loading && (
+          <motion.div key="pre" exit={{ opacity: 0 }} transition={{ duration: 0.6 }} className="fixed inset-0 z-[80] flex items-center justify-center" style={{ background: "var(--inv-secondary)" }}>
+            <motion.div animate={reduce ? {} : { scale: [0.6, 1.1, 0.6], opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.2, repeat: Infinity }}>
+              <Heart className="w-10 h-10" style={{ color: gold, fill: gold }} />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Header */}
+      <header className={`${preview ? "absolute" : "fixed"} top-0 inset-x-0 z-50 transition-all duration-500 ${scrolled ? "py-3 shadow-sm" : "py-6"}`}
+        style={{ background: scrolled ? "var(--inv-secondary)" : "transparent" }}>
+        <div className="flex items-center justify-between px-5 md:px-14">
+          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-[24px] sm:text-[34px] leading-none truncate max-w-[65vw] text-left" style={{ ...script, color: scrolled ? "#333" : "#fff" }}>
+            {data.bride_name}<span className="mx-1" style={{ color: gold }}>&amp;</span>{data.groom_name}
+          </button>
+          <button type="button" onClick={() => setRsvpOpen(true)} className="px-5 py-2 text-[11px] font-bold tracking-[0.2em] rounded-[30px]" style={{ background: gold, color: "var(--inv-on-accent)" }}>{c.header.rsvp_label}</button>
+        </div>
+      </header>
+
+      {/* 2. Hero slider */}
+      <section className="relative h-[100svh] min-h-[560px] overflow-hidden">
+        {heroSlides.map((src, i) => (
+          <motion.img key={src + i} src={src} alt="" fetchPriority={i === 0 ? "high" : "auto"} loading={i === 0 ? "eager" : "lazy"}
+            className="absolute inset-0 w-full h-full object-cover"
+            animate={{ opacity: i === slide ? 1 : 0, scale: i === slide && !reduce ? 1.12 : 1 }}
+            transition={{ opacity: { duration: 1.4 }, scale: { duration: 6, ease: "linear" } }} />
+        ))}
+        <div className="absolute inset-0 bg-black/40" />
+        <button type="button" aria-label="Précédent" onClick={() => setSlide((s) => (s - 1 + heroSlides.length) % heroSlides.length)} className="absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronLeft className="w-8 h-8" strokeWidth={1} /></button>
+        <button type="button" aria-label="Suivant" onClick={() => setSlide((s) => (s + 1) % heroSlides.length)} className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronRight className="w-8 h-8" strokeWidth={1} /></button>
+        <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-6 text-white">
+          <motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { delay: 1, duration: 1 } })}>
+            {c.hero.eyebrow && <Deco light>{c.hero.eyebrow}</Deco>}
+            <h1 className="mt-4 text-[44px] sm:text-[64px] md:text-[110px] leading-[1.1] break-words" style={script}>
+              {data.guest_name ? data.guest_name : c.hero.title ? c.hero.title : <>{data.bride_name} <span style={{ color: gold }}>&amp;</span> {data.groom_name}</>}
+            </h1>
+            <p className="mt-3 text-[13px] uppercase tracking-[0.25em] text-white/85">{date}</p>
+            <Btn onClick={() => scrollTo("lovus-event")}>{c.hero.button}</Btn>
+          </motion.div>
+        </div>
+      </section>
+
+      {c.order.map((k) => <Fragment key={k}>{k.startsWith("block:") ? <Block id={k.slice(6)} /> : sections[k]}</Fragment>)}
       {/* 9. Footer */}
       <footer className="text-center" style={{ background: grey, color: "var(--inv-on-primary)" }}>
         <div className="py-16 px-5">
-          <motion.h2 {...fade()} className="text-[56px] leading-none" style={script}>{data.bride_name}<span className="mx-2" style={{ color: gold }}>&amp;</span>{data.groom_name}</motion.h2>
+          <motion.h2 {...fade()} className="text-[38px] sm:text-[56px] leading-tight break-words" style={script}>{data.bride_name}<span className="mx-2" style={{ color: gold }}>&amp;</span>{data.groom_name}</motion.h2>
           <p className="mt-4 text-[13px] uppercase tracking-[0.2em] opacity-80">{date}</p>
           {c.footer.text && <p className="mt-4 max-w-[560px] mx-auto whitespace-pre-line opacity-90">{c.footer.text}</p>}
           <div className="mt-6 flex flex-wrap justify-center gap-3">

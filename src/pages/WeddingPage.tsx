@@ -9,6 +9,9 @@ import { PublicEffects } from "@/components/public/PublicEffects";
 import { AfricanCurtain } from "@/components/public/AfricanCurtain";
 import { getTemplate } from "@/lib/templates";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
+import { getInvitationTemplate } from "@/invitations/registry";
+import { InvitationRenderer } from "@/invitations/InvitationRenderer";
+import { toWeddingData } from "@/invitations/mapWedding";
 import logoNDC from "@/assets/logo-noces-de-cana.png";
 
 const ENVELOPE_STYLES: Record<string, any> = {
@@ -123,6 +126,12 @@ export default function WeddingPage() {
         </div>
       </div>
     );
+  }
+
+  // Lovus chosen: the public site IS the Lovus invitation (single experience)
+  const lovusTpl = wedding.invitation_template === "lovus" ? getInvitationTemplate("lovus") : undefined;
+  if (lovusTpl && !templateOverride) {
+    return <InvitationRenderer template={lovusTpl} data={toWeddingData(wedding, null)} themeOverrides={wedding.invitation_theme} />;
   }
 
   // Envelope intro

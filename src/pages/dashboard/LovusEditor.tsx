@@ -3,13 +3,13 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Music, Eye, EyeOff, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getInvitationTemplate } from "@/invitations/registry";
 import { InvitationRenderer } from "@/invitations/InvitationRenderer";
 import { toWeddingData } from "@/invitations/mapWedding";
 import { INVITATION_FONTS, resolveTheme } from "@/invitations/theme";
-import { LOVUS_SECTIONS, resolveLovusContent, type LovusContent, type LovusSectionId } from "@/invitations/lovusContent";
+import { LOVUS_SECTIONS, resolveLovusContent, resolveLovusOrder, type LovusContent, type LovusSectionId } from "@/invitations/lovusContent";
 import type { InvitationTheme } from "@/invitations/types";
 
 const lbl = "text-[11px] uppercase tracking-widest text-foreground/60 block mb-1";
@@ -95,7 +95,7 @@ export default function LovusEditor() {
   const upload = useUpload(w?.id);
   const [c, setC] = useState<LovusContent | null>(null);
   const [theme, setTheme] = useState<InvitationTheme | null>(null);
-  const [open, setOpen] = useState<string>("hero");
+  const [open, setOpen] = useState<string>("order");
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
 
@@ -115,7 +115,11 @@ export default function LovusEditor() {
 
   const toggle = (id: LovusSectionId) => { setC({ ...c, hidden: c.hidden.includes(id) ? c.hidden.filter((h) => h !== id) : [...c.hidden, id] }); setDirty(true); };
   const blocks = c.blocks;
-  const setBlocks = (b: LovusContent["blocks"]) => { setC({ ...c, blocks: b }); setDirty(true); };
+  const setBlocks = (b: LovusContent["blocks"]) => { setC({ ...c, blocks: b, order: resolveLovusOrder(c.order.filter((k) => !k.startsWith("block:") || b.some((x) => `block:${x.id}` === k)), b) }); setDirty(true); };
+  const move = (i: number, d: number) => { const n = [...c.order]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setC({ ...c, order: n }); setDirty(true); };
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const labelOf = (k: string) => k.startsWith("block:") ? `➕ ${blocks.find((b) => `block:${b.id}` === k)?.title || "Section ajoutée"}` : LOVUS_SECTIONS.find((s) => s.id === k)?.label || k;
+  const addSection = () => { const id = crypto.randomUUID(); const b = [...blocks, { id, after: "gallery" as const, title: "Nouvelle section", text: "", button: "", url: "" }]; setC({ ...c, blocks: b, order: [...c.order.filter((k) => k !== "rsvp"), `block:${id}`, ...(c.order.includes("rsvp") ? ["rsvp"] : [])] }); setOpen("blocks"); setDirty(true); };
 
   const save = async () => {
     for (const b of c.blocks) if (b.button && !/^https?:\/\//i.test(b.url || "")) { toast.error(`Le lien du bouton « ${b.button} » doit commencer par https://`); return; }
@@ -127,7 +131,7 @@ export default function LovusEditor() {
   };
 
   const Panel = ({ id, label, children }: { id: string; label: string; children: React.ReactNode }) => {
-    const canHide = id !== "hero";
+    const canHide = LOVUS_SECTIONS.some((s) => s.id === id && s.id !== "hero");
     const hidden = canHide && c.hidden.includes(id as LovusSectionId);
     return (
       <div className="border border-border bg-card">
@@ -152,13 +156,30 @@ export default function LovusEditor() {
           <p className="text-sm text-foreground/60">Chaque texte, photo, bouton et couleur se modifie ici. Les prénoms, la date, les lieux et le programme viennent de « Ma page ».</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => window.open(`/invitation/${w.slug}`, "_blank")}><ExternalLink className="w-4 h-4" /> Voir en ligne</Button>
+          <Button variant="outline" onClick={() => window.open(`/${w.slug}`, "_blank")}><ExternalLink className="w-4 h-4" /> Voir en ligne</Button>
           <Button onClick={save} disabled={saving || !dirty}>{saving && <Loader2 className="w-4 h-4 animate-spin" />} Enregistrer</Button>
         </div>
       </div>
 
       <div className="grid lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] gap-6">
         <div className="space-y-2">
+          {Panel({ id: "order", label: "↕️ Ordre des sections", children: <>
+            <p className="text-xs text-foreground/60">Glissez les sections ou utilisez les flèches. Le diaporama reste en haut et le pied de page en bas.</p>
+            <ol className="space-y-1">
+              {c.order.map((k, i) => (
+                <li key={k} draggable onDragStart={() => setDragIdx(i)} onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => { if (dragIdx === null || dragIdx === i) return; const n = [...c.order]; const [m] = n.splice(dragIdx, 1); n.splice(i, 0, m); setC({ ...c, order: n }); setDirty(true); setDragIdx(null); }}
+                  className={`flex items-center gap-2 border border-border bg-background px-2 py-1.5 text-sm ${c.hidden.includes(k as LovusSectionId) ? "opacity-50" : ""}`}>
+                  <GripVertical className="w-4 h-4 text-foreground/40 cursor-grab shrink-0" />
+                  <span className="flex-1 truncate">{labelOf(k)}</span>
+                  <button type="button" aria-label="Monter" disabled={i === 0} onClick={() => move(i, -1)} className="p-1 disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
+                  <button type="button" aria-label="Descendre" disabled={i === c.order.length - 1} onClick={() => move(i, 1)} className="p-1 disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
+                </li>
+              ))}
+            </ol>
+            <Button size="sm" variant="outline" onClick={addSection}><Plus className="w-4 h-4" /> Ajouter une section</Button>
+          </> })}
+
           {Panel({ id: "theme", label: "🎨 Couleurs et polices", children: <>
             <div className="grid grid-cols-3 gap-2">
               {([["primary", "Principale"], ["secondary", "Fond"], ["accent", "Accent / boutons"]] as const).map(([k, l]) => (
@@ -213,7 +234,11 @@ export default function LovusEditor() {
 
           {Panel({ id: "program", label: "Programme", children: <>
             <Txt label="Titre" value={c.program.title} onChange={(v) => set("program", { title: v })} />
-            <Photo label="Photo d'arrière-plan" value={c.program.background} onChange={(v) => set("program", { background: v })} upload={upload} />
+            <p className="text-xs text-foreground/60">Les étapes (heure, titre, description) viennent de votre programme dans « Ma page ». Ajoutez une photo par étape :</p>
+            {(data.program.length ? data.program : [{ title: "Étape 1" } as any]).map((st, i) => (
+              <Photo key={i} label={`${st.time ? st.time + " · " : ""}${st.title}`} value={c.program.step_photos[i] || ""} upload={upload}
+                onChange={(v) => { const a = [...c.program.step_photos]; while (a.length <= i) a.push(""); a[i] = v; set("program", { step_photos: a }); }} />
+            ))}
           </> })}
 
           {Panel({ id: "gallery", label: "Galerie", children: <>
@@ -235,7 +260,16 @@ export default function LovusEditor() {
               ))}
               {c.palette.colors.length < 8 && <Button size="sm" variant="outline" onClick={() => set("palette", { colors: [...c.palette.colors, "#C9A45C"] })}><Plus className="w-4 h-4" /> Couleur</Button>}
             </div>
+            <PhotoList label="Photos d'inspiration" value={c.palette.photos} onChange={(v) => set("palette", { photos: v.slice(0, 2) })} upload={upload} max={2} />
           </> })}
+
+          {Panel({ id: "gifts", label: "Cadeaux et dons", children: <>
+            <p className="text-xs text-foreground/60">Le bouton et son lien se règlent dans l'onglet « Cadeaux & dons » (lien de cagnotte, liste de cadeaux). La section n'apparaît pour vos invités que si l'un des deux est rempli.</p>
+            <Txt label="Titre" value={c.gifts.title} onChange={(v) => set("gifts", { title: v })} />
+            <Txt label="Petite phrase" value={c.gifts.text} onChange={(v) => set("gifts", { text: v })} area />
+          </> })}
+
+          <div className="border border-border bg-card px-4 py-3 text-xs text-foreground/70 flex gap-2"><Music className="w-4 h-4 shrink-0" /> La musique se règle dans « Ma page » (activer + lien). Un bouton musique ON/OFF s'affiche alors sur l'invitation.</div>
 
           {Panel({ id: "rsvp", label: "Réponse (RSVP)", children: <>
             <p className="text-xs text-foreground/60">Le formulaire est celui de Noces de Cana : liste d'invités, accompagnants, menus, régimes et vos questions — aux couleurs du modèle.</p>
@@ -249,18 +283,14 @@ export default function LovusEditor() {
             <Txt label="Texte du bouton" value={c.footer.button} onChange={(v) => set("footer", { button: v })} />
           </> })}
 
-          {Panel({ id: "blocks", label: `➕ Blocs ajoutés (${blocks.length})`, children: <>
+          {Panel({ id: "blocks", label: `➕ Sections ajoutées (${blocks.length})`, children: <>
             <p className="text-xs text-foreground/60">Ajoutez un texte, une photo et un bouton avec lien (cagnotte, hébergement, formulaire…) où vous voulez.</p>
             {blocks.map((b, i) => {
               const up = (patch: Partial<typeof b>) => setBlocks(blocks.map((x, j) => (j === i ? { ...x, ...patch } : x)));
               return (
                 <div key={b.id} className="border border-border p-3 space-y-2 bg-background">
                   <div className="flex items-center gap-2">
-                    <select value={b.after} onChange={(e) => up({ after: e.target.value as any })} className={inp}>
-                      {LOVUS_SECTIONS.map((s) => <option key={s.id} value={s.id}>Après : {s.label}</option>)}
-                    </select>
-                    <button type="button" aria-label="Monter" disabled={i === 0} onClick={() => { const n = [...blocks]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; setBlocks(n); }}><ArrowUp className="w-4 h-4" /></button>
-                    <button type="button" aria-label="Descendre" disabled={i === blocks.length - 1} onClick={() => { const n = [...blocks]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; setBlocks(n); }}><ArrowDown className="w-4 h-4" /></button>
+                    <span className="flex-1 text-xs text-foreground/60">Section ajoutée {i + 1} — placez-la dans « Ordre des sections »</span>
                     <button type="button" aria-label="Supprimer" onClick={() => setBlocks(blocks.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4 text-destructive" /></button>
                   </div>
                   <Txt label="Titre" value={b.title} onChange={(v) => up({ title: v })} />
@@ -273,7 +303,7 @@ export default function LovusEditor() {
                 </div>
               );
             })}
-            <Button size="sm" variant="outline" onClick={() => setBlocks([...blocks, { id: crypto.randomUUID(), after: "gallery", title: "Nouveau bloc", text: "", button: "", url: "" }])}><Plus className="w-4 h-4" /> Ajouter un bloc</Button>
+            <Button size="sm" variant="outline" onClick={addSection}><Plus className="w-4 h-4" /> Ajouter une section</Button>
           </> })}
         </div>
 

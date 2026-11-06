@@ -50,3 +50,16 @@ describe("Lovus content", () => {
     expect(c.blocks[0].url).toBe("");
   });
 });
+
+describe("Lovus section order", () => {
+  it("keeps a saved order and appends new sections, gifts before RSVP", () => {
+    const c = resolveLovusContent({ order: ["gallery", "couple", "rsvp"], blocks: [{ id: "x", title: "Hébergement" }] });
+    expect(c.order.slice(0, 2)).toEqual(["gallery", "couple"]);
+    expect(c.order).toContain("block:x");
+    expect(c.order.indexOf("gifts")).toBeLessThan(c.order.indexOf("rsvp"));
+  });
+  it("limits palette photos to 2", () => {
+    const c = resolveLovusContent({ palette: { photos: ["https://a/1.jpg", "https://a/2.jpg", "https://a/3.jpg"] } });
+    expect(c.palette.photos).toHaveLength(2);
+  });
+});

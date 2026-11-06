@@ -1,5 +1,5 @@
 /** Editable content of the Lovus template, stored in weddings.invitation_content. */
-export type LovusSectionId = "couple" | "quote" | "countdown" | "events" | "program" | "gallery" | "palette" | "rsvp";
+export type LovusSectionId = "couple" | "quote" | "countdown" | "events" | "program" | "gallery" | "palette" | "gifts" | "rsvp";
 
 export interface LovusBlock {
   id: string;
@@ -23,13 +23,16 @@ export interface LovusContent {
     reception_title: string; reception_photo: string;
     map_button: string;
   };
-  program: { title: string; background: string };
+  program: { title: string; background: string; step_photos: string[] };
   gallery: { title: string; photos: string[]; tab1: string; tab2: string };
-  palette: { title: string; text: string; colors: string[] };
+  palette: { title: string; text: string; colors: string[]; photos: string[] };
+  gifts: { title: string; text: string };
   rsvp: { title: string; intro: string; button: string };
   footer: { text: string; button: string };
   hidden: LovusSectionId[];
   blocks: LovusBlock[];
+  /** Display order: section ids and "block:<id>" entries (hero first and footer last are fixed) */
+  order: string[];
 }
 
 export const LOVUS_DEFAULTS: LovusContent = {
@@ -42,13 +45,15 @@ export const LOVUS_DEFAULTS: LovusContent = {
   },
   countdown: { title: "Jour J dans" },
   events: { ceremony_title: "Cérémonie", ceremony_photo: "", reception_title: "Réception", reception_photo: "", map_button: "Voir sur la carte" },
-  program: { title: "Le programme", background: "" },
+  program: { title: "Le programme", background: "", step_photos: [] },
   gallery: { title: "Notre galerie", photos: [], tab1: "Notre mariage", tab2: "Nos moments" },
-  palette: { title: "Notre palette", text: "", colors: [] },
+  palette: { title: "Notre palette", text: "Pour accorder vos tenues à notre journée, voici les couleurs qui nous inspirent.", colors: ["#D4AF37", "#FAF6EE", "#626570", "#E8D9C5"], photos: [] },
+  gifts: { title: "Un cadeau pour les mariés", text: "Votre présence est notre plus beau cadeau. Si vous souhaitez nous gâter, c'est par ici." },
   rsvp: { title: "Confirmez votre présence", intro: "", button: "Je réponds" },
   footer: { text: "", button: "Je réponds" },
-  hidden: ["palette"],
+  hidden: [],
   blocks: [],
+  order: [],
 };
 
 export const LOVUS_SECTIONS: { id: LovusSectionId | "hero"; label: string }[] = [
@@ -60,6 +65,7 @@ export const LOVUS_SECTIONS: { id: LovusSectionId | "hero"; label: string }[] = 
   { id: "program", label: "Programme" },
   { id: "gallery", label: "Galerie" },
   { id: "palette", label: "Palette de couleurs" },
+  { id: "gifts", label: "Cadeaux et dons" },
   { id: "rsvp", label: "Réponse (RSVP)" },
 ];
 
@@ -72,18 +78,36 @@ function merge<T extends Record<string, unknown>>(def: T, raw: unknown): T {
   const out: Record<string, unknown> = {};
   for (const k of Object.keys(def)) {
     const d = def[k];
-    if (Array.isArray(d)) out[k] = k === "colors" ? (Array.isArray(r[k]) ? (r[k] as unknown[]).filter((c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)) : d) : urls(r[k]);
+    if (k === "step_photos") out[k] = Array.isArray(r[k]) ? (r[k] as unknown[]).map(safeUrl) : [];
+    else if (k === "photos" && "colors" in def) out[k] = urls(r[k]).slice(0, 2);
+    else if (Array.isArray(d)) out[k] = k === "colors" ? (Array.isArray(r[k]) ? (r[k] as unknown[]).filter((c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)) : d) : urls(r[k]);
     else if (/photo|background/.test(k)) out[k] = safeUrl(r[k]);
     else out[k] = str(r[k], d as string);
   }
   return out as T;
 }
 
+/** Builds a complete, valid display order (missing sections/blocks are appended). */
+export function resolveLovusOrder(raw: unknown, blocks: LovusBlock[]): string[] {
+  const secs = LOVUS_SECTIONS.map((s) => s.id).filter((id) => id !== "hero") as string[];
+  const valid = new Set([...secs, ...blocks.map((b) => `block:${b.id}`)]);
+  const out: string[] = [];
+  if (Array.isArray(raw)) for (const x of raw) if (typeof x === "string" && valid.has(x) && !out.includes(x)) out.push(x);
+  if (!out.length) {
+    for (const b of blocks.filter((b) => b.after === "hero")) out.push(`block:${b.id}`);
+    for (const s of secs) { out.push(s); for (const b of blocks.filter((b) => b.after === s)) out.push(`block:${b.id}`); }
+  }
+  for (const v of valid) if (!out.includes(v)) {
+    if (v === "gifts" && out.includes("rsvp")) out.splice(out.indexOf("rsvp"), 0, v); else out.push(v);
+  }
+  return out;
+}
+
 export function resolveLovusContent(raw: unknown): LovusContent {
   const r = raw && typeof raw === "object" ? (raw as Record<string, any>) : {};
   const D = LOVUS_DEFAULTS;
   const ids = LOVUS_SECTIONS.map((s) => s.id);
-  return {
+  const c: Omit<LovusContent, "order"> = {
     header: merge(D.header, r.header),
     hero: merge(D.hero, r.hero),
     couple: merge(D.couple, r.couple),
@@ -93,6 +117,7 @@ export function resolveLovusContent(raw: unknown): LovusContent {
     program: merge(D.program, r.program),
     gallery: merge(D.gallery, r.gallery),
     palette: merge(D.palette, r.palette),
+    gifts: merge(D.gifts, r.gifts),
     rsvp: merge(D.rsvp, r.rsvp),
     footer: merge(D.footer, r.footer),
     hidden: Array.isArray(r.hidden) ? r.hidden.filter((h: unknown) => ids.includes(h as never)) : D.hidden,
@@ -105,4 +130,5 @@ export function resolveLovusContent(raw: unknown): LovusContent {
         }))
       : [],
   };
+  return { ...c, order: resolveLovusOrder(r.order, c.blocks) };
 }

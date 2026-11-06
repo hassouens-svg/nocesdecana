@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -14,8 +14,13 @@ export function formatWeddingDate(d: WeddingData, pattern = "EEEE d MMMM yyyy") 
   return d.wedding_date ? format(parseISO(d.wedding_date), pattern, { locale: fr }) : "";
 }
 
+/** True inside picker thumbnails: content is shown without scroll-triggered reveals. */
+export const InvitationPreviewContext = createContext(false);
+
 export function Reveal({ children, className }: { children: ReactNode; className?: string }) {
   const reduce = useReducedMotion();
+  const preview = useContext(InvitationPreviewContext);
+  if (preview) return <div className={className}>{children}</div>;
   return (
     <motion.div
       className={className}

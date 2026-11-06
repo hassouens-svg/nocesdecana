@@ -33,3 +33,13 @@ describe("invitation base", () => {
     expect(d.music_url).toBeUndefined();
   });
 });
+
+import { getInvitationTemplate, INVITATION_TEMPLATES } from "@/invitations/registry";
+describe("Royal Élégance", () => {
+  it("is the showcase template, listed first, with ivory/gold/brown and Pinyon + Cormorant", () => {
+    expect(INVITATION_TEMPLATES[0].id).toBe("royal-elegance");
+    expect(getInvitationTemplate("royal-elegance")!.defaultTheme).toEqual({
+      primary: "#3B2F2A", secondary: "#FAF6EE", accent: "#C9A45C", headingFont: "Pinyon Script", bodyFont: "Cormorant Garamond",
+    });
+  });
+});

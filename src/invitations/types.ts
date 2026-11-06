@@ -50,6 +50,8 @@ export interface TemplateProps {
   theme: InvitationTheme;
   /** True in the template picker thumbnail: no network writes, no fixed elements */
   preview?: boolean;
+  /** Full-size demo with sample data: animations play, RSVP is not sent */
+  demo?: boolean;
 }
 
 export interface InvitationTemplateDef {

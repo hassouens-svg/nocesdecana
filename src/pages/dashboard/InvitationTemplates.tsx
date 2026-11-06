@@ -72,6 +72,7 @@ export default function InvitationTemplates() {
                   <div className="font-medium">{t.name}</div>
                   <p className="text-xs text-muted-foreground">{t.description}</p>
                 </div>
+                <Button variant="outline" className="w-full" asChild><a href={`/invitation-apercu/${t.id}`} target="_blank" rel="noreferrer"><ExternalLink className="w-4 h-4" /> Voir en grand</a></Button>
                 <Button className="w-full" disabled={active || saving === t.id}
                   onClick={() => save({ invitation_template: t.id, invitation_theme: {} }, t.id, `Modèle « ${t.name} » activé`)}>
                   {saving === t.id ? <Loader2 className="w-4 h-4 animate-spin" /> : active ? <><Check className="w-4 h-4" /> Utilisé</> : "Utiliser"}

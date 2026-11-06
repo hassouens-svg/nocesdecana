@@ -43,6 +43,7 @@ import Gallery from "./pages/dashboard/Gallery";
 import TablePage from "./pages/TablePage";
 import Envelope from "./pages/dashboard/Envelope";
 import InvitationSetup from "./pages/dashboard/InvitationSetup";
+import InvitationTemplatePreview from "./pages/InvitationTemplatePreview";
 import InvitationTemplates from "./pages/dashboard/InvitationTemplates";
 import Moodboard from "./pages/dashboard/Moodboard";
 import Journal from "./pages/dashboard/Journal";
@@ -65,6 +66,13 @@ import AdminFeatures from "./pages/admin/AdminFeatures";
 import AdminStats from "./pages/admin/AdminStats";
 import AdminCallRequests from "./pages/admin/AdminCallRequests";
 import { HelpChat } from "./components/guides/HelpChat";
+
+/** Help chat + support everywhere, except on guest invitations (they would cover the music button). */
+function SiteHelpers() {
+  const { pathname } = useLocation();
+  if (pathname.startsWith("/invitation")) return null;
+  return <><HelpChat /><ContactSupport /></>;
+}
 import { ContactSupport } from "./components/guides/ContactSupport";
 import { FeatureGate } from "./components/dashboard/FeatureGate";
 
@@ -160,6 +168,7 @@ const App = () => (
           <Route path="/equipe/:token" element={<TeamMemberPage />} />
           <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route path="/checkin/:token" element={<CheckinPage />} />
+          <Route path="/invitation-apercu/:templateId" element={<InvitationTemplatePreview />} />
           <Route path="/invitation/:slug" element={<InvitationV2Page />} />
           <Route path="/:slug/equipe" element={<TeamPublicPage />} />
           <Route path="/:slug" element={<WeddingPage />} />
@@ -170,8 +179,7 @@ const App = () => (
           <Route path="*" element={<NotFound />} />
         </Routes>
         {/* Assistant IA + contact : disponibles sur tout le site */}
-        <HelpChat />
-        <ContactSupport />
+        <SiteHelpers />
         </TourProvider>
       </BrowserRouter>
     </TooltipProvider>

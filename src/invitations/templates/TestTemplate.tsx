@@ -7,7 +7,7 @@ import {
 } from "../sections";
 
 /** Simple reference template: shows the mandatory section order. Not a final design. */
-export default function TestTemplate({ data, preview }: TemplateProps) {
+export default function TestTemplate({ data, preview, demo }: TemplateProps) {
   const reduce = useReducedMotion();
   const [opened, setOpened] = useState(!!preview);
   const names = `${data.bride_name} & ${data.groom_name}`;
@@ -63,7 +63,7 @@ export default function TestTemplate({ data, preview }: TemplateProps) {
       {data.photos.gallery.length > 0 && <section className={section}><Reveal><SectionTitle kicker="Galerie" title="Nos moments" /><PhotoGallery data={data} /></Reveal></section>}
 
       {/* 8. RSVP */}
-      <section className={section}><Reveal><SectionTitle kicker="RSVP" title="Serez-vous des nôtres ?" /><RsvpForm data={data} preview={preview} /></Reveal></section>
+      <section className={section}><Reveal><SectionTitle kicker="RSVP" title="Serez-vous des nôtres ?" /><RsvpForm data={data} preview={preview || demo} /></Reveal></section>
 
       {/* 9. Footer */}
       <footer className="px-5 py-12 text-center space-y-4" style={{ background: "var(--inv-primary)", color: "var(--inv-on-primary)" }}>

@@ -111,7 +111,7 @@ export function PhotoGallery({ data }: { data: WeddingData }) {
   );
 }
 
-export function RsvpForm({ data, preview }: { data: WeddingData; preview?: boolean }) {
+export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; preview?: boolean; renderDone?: () => ReactNode }) {
   const [f, setF] = useState({ first: data.guest_name || "", last: "", presence: "", count: 1, diet: "", message: "" });
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [err, setErr] = useState("");
@@ -131,6 +131,7 @@ export function RsvpForm({ data, preview }: { data: WeddingData; preview?: boole
     if (error) { setState("error"); setErr("L'envoi a échoué, réessayez dans un instant."); return; }
     setState("done");
   };
+  if (state === "done" && renderDone) return <>{renderDone()}</>;
   if (state === "done") return (
     <div className="text-center py-6"><Check className="w-8 h-8 mx-auto mb-2" style={{ color: "var(--inv-accent)" }} />
       <p style={{ fontFamily: "var(--inv-heading)" }} className="text-xl">Merci, votre réponse est enregistrée !</p></div>

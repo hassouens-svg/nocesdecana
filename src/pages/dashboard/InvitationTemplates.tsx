@@ -30,6 +30,13 @@ export default function InvitationTemplates() {
   const [theme, setTheme] = useState<InvitationTheme | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
   const current = getInvitationTemplate(w?.invitation_template);
+  const [guests, setGuests] = useState<{ id: string; first_name: string; last_name: string | null; access_token: string }[]>([]);
+  const [guestToken, setGuestToken] = useState("");
+  useEffect(() => {
+    if (!w?.id) return;
+    supabase.from("guests").select("id, first_name, last_name, access_token").eq("wedding_id", w.id).order("first_name")
+      .then(({ data }) => setGuests((data as any) || []));
+  }, [w?.id]);
 
   useEffect(() => {
     if (current) setTheme(resolveTheme(current.defaultTheme, w?.invitation_theme));
@@ -48,7 +55,7 @@ export default function InvitationTemplates() {
   };
 
   const link = w ? `${window.location.origin}/invitation/${w.slug}` : "";
-  const shareLink = w ? `${OG_BASE}?slug=${encodeURIComponent(w.slug)}&type=invitation` : "";
+  const shareLink = w ? `${OG_BASE}?slug=${encodeURIComponent(w.slug)}&type=invitation${guestToken ? `&guest=${encodeURIComponent(guestToken)}` : ""}` : "";
 
   return (
     <DashboardLayout title="Choisir mon template">
@@ -101,10 +108,14 @@ export default function InvitationTemplates() {
 
             <div className="border-t border-border pt-4 space-y-2 text-sm">
               <div className="font-medium">Liens</div>
-              <p className="text-xs text-muted-foreground">Chaque invité a son lien personnel (« Cher Paul, … ») : utilisez « Copier le lien » dans la liste des invités, ou ajoutez <code>?guest=</code> suivi de son code. Pour WhatsApp, partagez le lien avec aperçu ci-dessous.</p>
+              <p className="text-xs text-muted-foreground">Choisissez un invité pour copier son lien personnel (« Cher Paul, … »). Ce lien affiche un bel aperçu dans WhatsApp.</p>
+              <select value={guestToken} onChange={(e) => setGuestToken(e.target.value)} className="w-full sm:w-80 h-10 rounded-md border border-input bg-background px-2">
+                <option value="">Lien général (sans prénom)</option>
+                {guests.map((g) => <option key={g.id} value={g.access_token}>{g.first_name} {g.last_name || ""}</option>)}
+              </select>
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={() => { navigator.clipboard.writeText(shareLink); toast.success("Lien avec aperçu copié"); }}><Copy className="w-4 h-4" /> Lien WhatsApp</Button>
-                <Button variant="outline" asChild><a href={link} target="_blank" rel="noreferrer"><ExternalLink className="w-4 h-4" /> Voir mon invitation</a></Button>
+                <Button variant="outline" onClick={() => { navigator.clipboard.writeText(shareLink); toast.success("Lien avec aperçu copié"); }}><Copy className="w-4 h-4" /> Copier le lien</Button>
+                <Button variant="outline" asChild><a href={guestToken ? `${link}?guest=${encodeURIComponent(guestToken)}` : link} target="_blank" rel="noreferrer"><ExternalLink className="w-4 h-4" /> Voir mon invitation</a></Button>
               </div>
             </div>
           </section>

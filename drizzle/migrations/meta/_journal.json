@@ -22,6 +22,13 @@
       "when": 1793964987293,
       "tag": "0002_invitation_templates_base",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793975903405,
+      "tag": "0003_invitation_content",
+      "breakpoints": true
     }
   ]
 }

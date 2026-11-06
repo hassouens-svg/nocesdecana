@@ -35,6 +35,8 @@ export interface WeddingData {
   guest_name?: string;
   /** Matched guest id (from the unique link), used to update their RSVP */
   guest_id?: string;
+  /** Per-template editable content (texts, photos, links, extra blocks) */
+  content?: Record<string, unknown>;
 }
 
 export interface InvitationTheme {

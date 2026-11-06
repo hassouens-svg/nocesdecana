@@ -10,8 +10,14 @@ const DIETARY_OPTIONS = ["Végétarien", "Vegan", "Sans gluten", "Sans lactose",
 const normName = (s?: string | null) =>
   (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 
-const RsvpPage = () => {
-  const { slug } = useParams();
+/**
+ * Standard Noces de Cana RSVP. `embedSlug` renders only the form inside an
+ * invitation template, coloured through its --inv-* variables.
+ */
+const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
+  const params = useParams();
+  const slug = embedSlug ?? params.slug;
+  const embedded = !!embedSlug;
   const nav = useNavigate();
   const [wedding, setWedding] = useState<any>(null);
   const [menus, setMenus] = useState<any[]>([]);
@@ -89,11 +95,13 @@ const RsvpPage = () => {
     image: ogImage,
   });
 
+  if (loading && embedded) return <div className="py-10 flex justify-center"><Loader2 className="animate-spin" /></div>;
+  if (!wedding && embedded) return <p className="text-center py-6">Formulaire indisponible.</p>;
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-gold-dark" /></div>;
   if (!wedding) return <div className="min-h-screen flex items-center justify-center">Mariage introuvable</div>;
 
 
-  const primary = wedding.primary_color || "#9CAF88";
+  const primary = embedded ? "var(--inv-accent)" : (wedding.primary_color || "#9CAF88");
   const dinerMenu = menus.find((m) => m.moment === "diner") || menus[0];
 
   const toggleDietary = (d: string) => {
@@ -268,15 +276,15 @@ const RsvpPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-ivory py-12 px-4">
-      <div className="container-narrow">
-        <Link to={`/${slug}`} className="text-xs uppercase tracking-widest text-foreground/60 hover:text-gold-dark">← Retour</Link>
-        <div className="text-center my-10">
+    <div className={embedded ? "text-left" : "min-h-screen bg-gradient-ivory py-12 px-4"}>
+      <div className={embedded ? "" : "container-narrow"}>
+        {!embedded && <Link to={`/${slug}`} className="text-xs uppercase tracking-widest text-foreground/60 hover:text-gold-dark">← Retour</Link>}
+        <div className={embedded ? "hidden" : "text-center my-10"}>
           <div className="text-xs uppercase tracking-[0.4em] mb-3" style={{ color: primary }}>Confirmez votre présence</div>
           <h1 className="display text-4xl md:text-5xl text-soft-black">{wedding.partner1_name} & {wedding.partner2_name}</h1>
         </div>
 
-        <form onSubmit={submit} className="bg-background p-8 md:p-10 shadow-soft space-y-6">
+        <form onSubmit={submit} className={embedded ? "bg-background/95 p-5 md:p-8 rounded-md shadow-sm space-y-6" : "bg-background p-8 md:p-10 shadow-soft space-y-6"}>
           <div>
             <div className="grid md:grid-cols-2 gap-4 relative">
               <NameSuggestField

@@ -270,25 +270,6 @@ export default function MyPage() {
                   📸 <strong>Les photos des modèles ne sont que des exemples.</strong> Dès que vous choisissez un template, ce sont <strong>vos propres photos</strong>, vos prénoms, votre date et vos couleurs qui s'affichent — vous pouvez les remplacer à tout moment dans l'onglet « Images ».
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  <div className={`border ${(wedding as any).invitation_template === "royal-elegance" ? "border-gold-dark ring-2 ring-gold-dark" : "border-border"} bg-card flex flex-col`}>
-                    <div className="relative aspect-[3/4] overflow-hidden flex items-center justify-center" style={{ background: "#FAF6EE" }}>
-                      <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold tracking-widest bg-gold text-primary-foreground">NOUVEAU</span>
-                      <div className="w-16 h-16 rounded-full flex items-center justify-center shadow-lg" style={{ background: "radial-gradient(circle at 35% 30%, #E6C886, #C9A45C 55%, #8E6C2E)" }}>
-                        <span style={{ fontFamily: "Pinyon Script", color: "#3B2F2A", fontSize: 26 }}>{wedding.partner1_name?.[0]}{wedding.partner2_name?.[0]}</span>
-                      </div>
-                      <div className="absolute bottom-4 inset-x-0 text-center">
-                        <div className="text-[9px] tracking-[0.3em]" style={{ color: "#C9A45C" }}>ENVELOPPE ANIMÉE</div>
-                        <div style={{ fontFamily: "Pinyon Script", color: "#3B2F2A", fontSize: 24 }}>Royal Élégance</div>
-                      </div>
-                    </div>
-                    <div className="p-2 flex flex-wrap gap-1 justify-between items-center">
-                      <button onClick={() => window.open(`/invitation-apercu/royal-elegance`, "_blank")} className="text-[11px] uppercase tracking-widest border border-gold-dark px-2 py-1">Aperçu</button>
-                      <button onClick={async () => {
-                        const { error } = await supabase.from("weddings").update({ invitation_template: "royal-elegance" } as any).eq("id", wedding.id);
-                        if (error) toast.error("Impossible d'enregistrer"); else { (wedding as any).invitation_template = "royal-elegance"; toast.success("Royal Élégance activé pour votre invitation"); }
-                      }} className="text-[11px] uppercase tracking-widest bg-foreground text-background px-2 py-1">Utiliser</button>
-                    </div>
-                  </div>
                   <div className={`border ${(wedding as any).invitation_template === "lovus" ? "border-gold-dark ring-2 ring-gold-dark" : "border-border"} bg-card flex flex-col`}>
                     <div className="relative aspect-[3/4] overflow-hidden">
                       <img src={lovusThumb} alt="Lovus" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
@@ -305,17 +286,9 @@ export default function MyPage() {
                         const { error } = await supabase.from("weddings").update({ invitation_template: "lovus" } as any).eq("id", wedding.id);
                         if (error) toast.error("Impossible d'enregistrer"); else { (wedding as any).invitation_template = "lovus"; toast.success("Lovus activé pour votre invitation"); }
                       }} className="text-[11px] uppercase tracking-widest bg-foreground text-background px-2 py-1">Utiliser</button>
+                      <button onClick={() => { window.history.pushState({}, "", "/dashboard/invitation/lovus"); window.dispatchEvent(new PopStateEvent("popstate")); }} className="w-full mt-1 text-[11px] uppercase tracking-widest bg-gold-dark text-primary-foreground px-2 py-1.5">Personnaliser chaque partie</button>
                     </div>
                   </div>
-                  {TEMPLATES.filter(t => t.tier === 'premium').map(t => (
-                    <TemplateCard
-                      key={t.id}
-                      template={t}
-                      selected={f.template_id === t.id}
-                      onSelect={() => setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary, font_pair: t.fontPair })}
-                      onPreview={() => window.open(`/${wedding.slug}?template=${t.id}&intro=0`, '_blank')}
-                    />
-                  ))}
                 </div>
                 <p className="text-xs text-foreground/50 mt-3">Designs haut de gamme inspirés des plus belles invitations de mariage : photo plein écran, typographie soignée, animations cinématographiques.</p>
               </Section>

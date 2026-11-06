@@ -35,11 +35,18 @@ describe("invitation base", () => {
 });
 
 import { getInvitationTemplate, INVITATION_TEMPLATES } from "@/invitations/registry";
-describe("Royal Élégance", () => {
-  it("is the showcase template, listed first, with ivory/gold/brown and Pinyon + Cormorant", () => {
-    expect(INVITATION_TEMPLATES[0].id).toBe("royal-elegance");
-    expect(getInvitationTemplate("royal-elegance")!.defaultTheme).toEqual({
-      primary: "#3B2F2A", secondary: "#FAF6EE", accent: "#C9A45C", headingFont: "Pinyon Script", bodyFont: "Cormorant Garamond",
-    });
+describe("Lovus", () => {
+  it("is the only animated invitation template", () => {
+    expect(INVITATION_TEMPLATES.map((t) => t.id)).toEqual(["lovus"]);
+  });
+});
+
+import { resolveLovusContent } from "@/invitations/lovusContent";
+describe("Lovus content", () => {
+  it("keeps defaults and drops payment-unsafe links", () => {
+    const c = resolveLovusContent({ hero: { button: "Entrer" }, blocks: [{ id: "a", after: "quote", title: "Dons", text: "", button: "Donner", url: "javascript:alert(1)" }] });
+    expect(c.hero.button).toBe("Entrer");
+    expect(c.quote.author).toBe("Maya Angelou");
+    expect(c.blocks[0].url).toBe("");
   });
 });

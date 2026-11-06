@@ -48,6 +48,7 @@ export function toWeddingData(w: any, guest?: { id: string; first_name: string }
     rsvp_deadline: w.rsvp_deadline || null,
     guest_name: guest?.first_name || undefined,
     guest_id: guest?.id || undefined,
+    content: w.invitation_content && typeof w.invitation_content === "object" ? w.invitation_content : undefined,
   };
 }
 

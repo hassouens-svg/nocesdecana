@@ -9,6 +9,8 @@ import bridePhoto from "@/assets/lovus/bride.jpg";
 import groomPhoto from "@/assets/lovus/groom.jpg";
 import ceremonyPhoto from "@/assets/lovus/ceremony.jpg";
 import receptionPhoto from "@/assets/lovus/reception.jpg";
+import { resolveLovusContent, type LovusSectionId } from "../lovusContent";
+import RsvpPage from "@/pages/RsvpPage";
 
 /**
  * "Lovus" — one-page wedding website: fixed header with script logo, full-screen
@@ -26,17 +28,22 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
   const [tab, setTab] = useState(0);
   const [lightbox, setLightbox] = useState<string | null>(null);
 
+  const c = resolveLovusContent(data.content);
+  const show = (id: LovusSectionId) => !c.hidden.includes(id);
   const g = data.photos.gallery;
-  const slides = [data.photos.main, ...g.slice(0, 2)].filter(Boolean) as string[];
+  const slides = c.hero.slides.length ? c.hero.slides : ([data.photos.main, ...g.slice(0, 2)].filter(Boolean) as string[]);
   const heroSlides = slides.length >= 2 ? slides : [...slides, hero1, hero2].slice(0, 3);
-  const bride = g[0] ?? bridePhoto;
-  const groom = g[1] ?? groomPhoto;
-  const cerPhoto = g[2] ?? ceremonyPhoto;
-  const recPhoto = g[3] ?? receptionPhoto;
-  const galleryAll = g.length ? g : [hero1, bridePhoto, ceremonyPhoto, hero2, groomPhoto, receptionPhoto];
-  const tabs = galleryAll.length > 3
-    ? [{ label: "Notre mariage", items: galleryAll }, { label: "Nos moments", items: [...galleryAll].reverse() }]
-    : [{ label: "Notre mariage", items: galleryAll }];
+  const bride = c.couple.bride_photo || g[0] || bridePhoto;
+  const groom = c.couple.groom_photo || g[1] || groomPhoto;
+  const cerPhoto = c.events.ceremony_photo || g[2] || ceremonyPhoto;
+  const recPhoto = c.events.reception_photo || g[3] || receptionPhoto;
+  const galleryAll = c.gallery.photos.length ? c.gallery.photos : g.length ? g : [hero1, bridePhoto, ceremonyPhoto, hero2, groomPhoto, receptionPhoto];
+  const tabs = galleryAll.length > 3 && c.gallery.tab2
+    ? [{ label: c.gallery.tab1, items: galleryAll }, { label: c.gallery.tab2, items: [...galleryAll].reverse() }]
+    : [{ label: c.gallery.tab1, items: galleryAll }];
+  const message = c.couple.message || data.invitation_message;
+  const quoteText = data.content && (data.content as any).quote?.text !== undefined ? c.quote.text : (data.quote || c.quote.text);
+  const quoteAuthor = data.quote && !(data.content as any)?.quote ? "" : c.quote.author;
   const date = formatWeddingDate(data);
   const program = data.program.length ? data.program : [{ time: "", title: "Programme à venir", description: "" }];
 
@@ -79,6 +86,18 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
       ? <a href={href} target="_blank" rel="noreferrer" className={cls} style={style}>{children}</a>
       : <button type="button" onClick={onClick} className={cls} style={style}>{children}</button>;
   };
+  const Blocks = ({ after }: { after: string }) => (
+    <>
+      {c.blocks.filter((b) => b.after === after).map((b) => (
+        <section key={b.id} className="py-16 px-5 md:px-20 max-w-[1000px] mx-auto text-center">
+          {b.image && <motion.img {...fade("zoom")} src={b.image} alt="" loading="lazy" className="w-full max-h-[460px] object-cover rounded-md mb-8" />}
+          {b.title && <h2 className="text-[30px] font-bold mb-4" style={{ color: grey }}>{b.title}</h2>}
+          {b.text && <motion.p {...fade()} className="max-w-[640px] mx-auto leading-[1.9] text-[15px] whitespace-pre-line">{b.text}</motion.p>}
+          {b.button && b.url && <Btn href={b.url}>{b.button}</Btn>}
+        </section>
+      ))}
+    </>
+  );
   const Event = ({ title, venue, photo, flip }: { title: string; venue: NonNullable<typeof data.ceremony>; photo: string; flip?: boolean }) => (
     <div className={`flex flex-col md:items-center gap-8 md:gap-16 ${flip ? "md:flex-row-reverse" : "md:flex-row"}`}>
       <motion.img {...fade(flip ? "right" : "left")} src={photo} alt={venue.name} loading="lazy" width={1200} height={800} className="w-full md:w-1/2 aspect-[3/2] object-cover rounded-md" />
@@ -87,8 +106,7 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
         <p className="leading-[1.9] text-[14px]" style={{ color: "#838897" }}>
           {date}<br />{venue.time}<br />{venue.name}{venue.address ? <><br />{venue.address}</> : null}
         </p>
-        {venue.maps_url && venue.maps_url !== "#" && <Btn href={venue.maps_url}>Voir sur la carte</Btn>}
-        {(!venue.maps_url || venue.maps_url === "#") && <Btn onClick={() => {}}>Voir sur la carte</Btn>}
+        {venue.maps_url && venue.maps_url !== "#" && <Btn href={venue.maps_url}>{c.events.map_button}</Btn>}
       </motion.div>
     </div>
   );
@@ -113,7 +131,7 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-[34px] leading-none" style={{ ...script, color: scrolled ? "#333" : "#fff" }}>
             {data.bride_name}<span className="mx-1" style={{ color: gold }}>&amp;</span>{data.groom_name}
           </button>
-          <button type="button" onClick={() => setRsvpOpen(true)} className="px-5 py-2 text-[11px] font-bold tracking-[0.2em] rounded-[30px]" style={{ background: gold, color: "var(--inv-on-accent)" }}>RSVP</button>
+          <button type="button" onClick={() => setRsvpOpen(true)} className="px-5 py-2 text-[11px] font-bold tracking-[0.2em] rounded-[30px]" style={{ background: gold, color: "var(--inv-on-accent)" }}>{c.header.rsvp_label}</button>
         </div>
       </header>
 
@@ -130,24 +148,26 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
         <button type="button" aria-label="Suivant" onClick={() => setSlide((s) => (s + 1) % heroSlides.length)} className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronRight className="w-8 h-8" strokeWidth={1} /></button>
         <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-6 text-white">
           <motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { delay: 1, duration: 1 } })}>
-            <Deco light>Nous vous invitons</Deco>
+            {c.hero.eyebrow && <Deco light>{c.hero.eyebrow}</Deco>}
             <h1 className="mt-4 text-[64px] md:text-[110px] leading-[1.05]" style={script}>
-              {data.guest_name ? data.guest_name : <>{data.bride_name} <span style={{ color: gold }}>&amp;</span> {data.groom_name}</>}
+              {data.guest_name ? data.guest_name : c.hero.title ? c.hero.title : <>{data.bride_name} <span style={{ color: gold }}>&amp;</span> {data.groom_name}</>}
             </h1>
             <p className="mt-3 text-[13px] uppercase tracking-[0.25em] text-white/85">{date}</p>
-            <Btn onClick={() => scrollTo("lovus-event")}>Ouvrir l'invitation</Btn>
+            <Btn onClick={() => scrollTo("lovus-event")}>{c.hero.button}</Btn>
           </motion.div>
         </div>
       </section>
 
+      <Blocks after="hero" />
       {/* Couple */}
-      <section className="relative z-10 -mt-16 px-5 md:px-20 pb-16">
+      {show("couple") && <section className="relative z-10 -mt-16 px-5 md:px-20 pb-16">
         <div className="relative grid md:grid-cols-2 gap-6 md:gap-10 max-w-[1000px] mx-auto">
-          {[{ name: data.bride_name, photo: bride, d: "left" as const }, { name: data.groom_name, photo: groom, d: "right" as const }].map((p) => (
+          {[{ name: data.bride_name, photo: bride, text: c.couple.bride_text, d: "left" as const }, { name: data.groom_name, photo: groom, text: c.couple.groom_text, d: "right" as const }].map((p) => (
             <div key={p.d} className="text-center">
               <motion.img {...fade(p.d, 0.2)} src={p.photo} alt={p.name} loading="lazy" width={800} height={1000} className="w-full aspect-[4/5] object-cover rounded-md" />
               <div className="p-8 md:p-10">
                 <h2 className="text-[30px] font-bold" style={{ color: grey }}>{p.name}</h2>
+                {p.text && <p className="mt-3 leading-[1.8] whitespace-pre-line">{p.text}</p>}
               </div>
             </div>
           ))}
@@ -156,42 +176,46 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
             <Heart className="w-7 h-7" style={{ color: "var(--inv-on-accent)", fill: "var(--inv-on-accent)" }} />
           </motion.span>
         </div>
-        {data.invitation_message && (
-          <motion.p {...fade()} className="max-w-[640px] mx-auto text-center leading-[1.9] text-[15px] italic">{data.invitation_message}</motion.p>
+        {message && (
+          <motion.p {...fade()} className="max-w-[640px] mx-auto text-center leading-[1.9] text-[15px] italic whitespace-pre-line">{message}</motion.p>
         )}
-      </section>
+      </section>}
+      <Blocks after="couple" />
 
       {/* Quote (parallax) */}
-      <section className="relative py-28 md:py-36 px-6 text-white bg-fixed bg-cover bg-center" style={{ backgroundImage: `url(${heroSlides[1] ?? heroSlides[0]})` }}>
+      {show("quote") && <section className="relative py-28 md:py-36 px-6 text-white bg-fixed bg-cover bg-center" style={{ backgroundImage: `url(${c.quote.background || heroSlides[1] || heroSlides[0]})` }}>
         <div className="absolute inset-0 bg-black/55" />
         <motion.blockquote {...fade()} className="relative max-w-[760px] mx-auto text-center text-[22px] md:text-[30px] leading-[1.6] font-light">
-          « {data.quote || "L'amour ne connaît pas d'obstacles. Il saute les haies, franchit les clôtures et traverse les murs pour arriver plein d'espoir à destination."} »
-          {!data.quote && <span className="block mt-5 text-[13px] uppercase tracking-[0.25em]" style={{ color: gold }}>Maya Angelou</span>}
+          « {quoteText} »
+          {quoteAuthor && <span className="block mt-5 text-[13px] uppercase tracking-[0.25em]" style={{ color: gold }}>{quoteAuthor}</span>}
         </motion.blockquote>
-      </section>
+      </section>}
+      <Blocks after="quote" />
 
       {/* Names + 3. countdown */}
-      <section className="pt-20 px-5">
+      {show("countdown") && <section className="pt-20 px-5">
         <div className="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-10" style={{ color: grey }}>
           <motion.h2 {...fade("left")} className="text-[60px] md:text-[90px] leading-none" style={script}>{data.bride_name}</motion.h2>
           <span className="text-[70px] md:text-[110px] leading-none" style={{ ...script, color: gold }}>&amp;</span>
           <motion.h2 {...fade("right")} className="text-[60px] md:text-[90px] leading-none" style={script}>{data.groom_name}</motion.h2>
         </div>
-        <div className="mt-10 max-w-[560px] mx-auto"><Deco>Jour J dans</Deco><div className="mt-6"><CountdownBlock data={data} /></div></div>
-      </section>
+        <div className="mt-10 max-w-[560px] mx-auto">{c.countdown.title && <Deco>{c.countdown.title}</Deco>}<div className="mt-6"><CountdownBlock data={data} /></div></div>
+      </section>}
+      <Blocks after="countdown" />
 
       {/* 6. Events */}
-      <section id="lovus-event" className="py-20 px-5 md:px-20 space-y-16 md:space-y-20 max-w-[1140px] mx-auto">
-        {data.ceremony && <Event title="Cérémonie" venue={data.ceremony} photo={cerPhoto} />}
-        {data.reception && <Event title="Réception" venue={data.reception} photo={recPhoto} flip />}
+      {show("events") && <section id="lovus-event" className="py-20 px-5 md:px-20 space-y-16 md:space-y-20 max-w-[1140px] mx-auto">
+        {data.ceremony && <Event title={c.events.ceremony_title} venue={data.ceremony} photo={cerPhoto} />}
+        {data.reception && <Event title={c.events.reception_title} venue={data.reception} photo={recPhoto} flip />}
         {data.dress_code && <p className="text-center">Tenue : <strong style={{ color: grey }}>{data.dress_code}</strong></p>}
-      </section>
+      </section>}
+      <Blocks after="events" />
 
       {/* 5. Programme — Lovus guest-book carousel */}
-      <section className="relative py-24 px-6 text-white bg-fixed bg-cover bg-center" style={{ backgroundImage: `url(${heroSlides[0]})` }}>
+      {show("program") && <section className="relative py-24 px-6 text-white bg-fixed bg-cover bg-center" style={{ backgroundImage: `url(${c.program.background || heroSlides[0]})` }}>
         <div className="absolute inset-0 bg-black/60" />
         <div className="relative max-w-[900px] mx-auto">
-          <h2 className="text-center text-[30px] font-bold mb-10">Le programme</h2>
+          <h2 className="text-center text-[30px] font-bold mb-10">{c.program.title}</h2>
           <div className="grid md:grid-cols-2 gap-6">
             {[program[testi % program.length], program[(testi + 1) % program.length]].slice(0, Math.min(2, program.length)).map((s, i) => (
               <motion.blockquote key={`${testi}-${i}`} initial={reduce ? false : { opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: i * 0.1 }}
@@ -211,11 +235,11 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
             </div>
           )}
         </div>
-      </section>
-
+      </section>}
+      <Blocks after="program" />
       {/* 7. Gallery */}
-      <section className="py-20 px-5 md:px-20 max-w-[1140px] mx-auto">
-        <h2 className="text-center text-[30px] font-bold mb-8" style={{ color: grey }}>Notre galerie</h2>
+      {show("gallery") && <section className="py-20 px-5 md:px-20 max-w-[1140px] mx-auto">
+        <h2 className="text-center text-[30px] font-bold mb-8" style={{ color: grey }}>{c.gallery.title}</h2>
         {tabs.length > 1 && (
           <div className="flex justify-center gap-3 mb-8">
             {tabs.map((t, i) => (
@@ -234,15 +258,36 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
             </motion.button>
           ))}
         </div>
-      </section>
-
+      </section>}
+      <Blocks after="gallery" />
+      {show("palette") && c.palette.colors.length > 0 && (
+        <section className="py-16 px-5 text-center">
+          <h2 className="text-[30px] font-bold mb-3" style={{ color: grey }}>{c.palette.title}</h2>
+          {c.palette.text && <p className="max-w-[560px] mx-auto mb-8 leading-[1.8]">{c.palette.text}</p>}
+          <div className="flex flex-wrap justify-center gap-4">
+            {c.palette.colors.map((col, i) => (
+              <motion.span key={col + i} {...fade("zoom", i * 0.08)} className="w-16 h-16 md:w-20 md:h-20 rounded-full shadow-md border-4" style={{ background: col, borderColor: "var(--inv-secondary)" }} title={col} />
+            ))}
+          </div>
+        </section>
+      )}
+      <Blocks after="palette" />
+      {show("rsvp") && (
+        <section className="py-16 px-5 text-center">
+          <Deco>{c.rsvp.title}</Deco>
+          {c.rsvp.intro && <p className="max-w-[560px] mx-auto mt-5 leading-[1.8] whitespace-pre-line">{c.rsvp.intro}</p>}
+          <Btn onClick={() => setRsvpOpen(true)}>{c.rsvp.button}</Btn>
+        </section>
+      )}
+      <Blocks after="rsvp" />
       {/* 9. Footer */}
       <footer className="text-center" style={{ background: grey, color: "var(--inv-on-primary)" }}>
         <div className="py-16 px-5">
           <motion.h2 {...fade()} className="text-[56px] leading-none" style={script}>{data.bride_name}<span className="mx-2" style={{ color: gold }}>&amp;</span>{data.groom_name}</motion.h2>
           <p className="mt-4 text-[13px] uppercase tracking-[0.2em] opacity-80">{date}</p>
+          {c.footer.text && <p className="mt-4 max-w-[560px] mx-auto whitespace-pre-line opacity-90">{c.footer.text}</p>}
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Btn onClick={() => setRsvpOpen(true)}>Je réponds</Btn>
+            <Btn onClick={() => setRsvpOpen(true)}>{c.footer.button}</Btn>
             <div className="mt-7"><CalendarButton data={data} /></div>
           </div>
         </div>
@@ -262,14 +307,14 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
           <motion.div key="rsvp" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] overflow-y-auto" style={{ background: "var(--inv-secondary)" }}>
             <button type="button" aria-label="Fermer" onClick={() => setRsvpOpen(false)} className="fixed top-5 right-5 z-10 p-2" style={{ color: grey }}><X className="w-7 h-7" strokeWidth={1.2} /></button>
             <div className="max-w-[760px] mx-auto px-5 py-20">
-              <Deco>Nous vous invitons</Deco>
+              <Deco>{c.rsvp.title}</Deco>
               <h2 className="mt-3 text-center text-[24px] md:text-[30px] font-bold" style={{ color: grey }}>{date}</h2>
               <div className="mt-10 grid md:grid-cols-2 gap-6 text-center">
                 {data.ceremony && <div className="md:text-right"><h3 className="text-[18px] font-bold mb-1" style={{ color: grey }}>Cérémonie</h3>{data.ceremony.time}<br />{data.ceremony.name}</div>}
                 {data.reception && <div className="md:text-left"><h3 className="text-[18px] font-bold mb-1" style={{ color: grey }}>Réception</h3>{data.reception.time}<br />{data.reception.name}</div>}
               </div>
               
-              <div className="mt-10"><RsvpForm data={data} preview={preview || demo} /></div>
+              <div className="mt-10">{preview || demo || !data.wedding_id ? <RsvpForm data={data} preview /> : <RsvpPage embedSlug={data.slug} />}</div>
             </div>
           </motion.div>
         )}

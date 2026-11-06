@@ -1,0 +1,1 @@
+ALTER TABLE public.weddings ADD COLUMN IF NOT EXISTS invitation_content jsonb NOT NULL DEFAULT '{}'::jsonb;

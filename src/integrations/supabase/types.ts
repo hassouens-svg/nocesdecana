@@ -1955,6 +1955,7 @@ export type Database = {
           font_pair: string | null
           hero_image_url: string | null
           id: string
+          invitation_content: Json
           invitation_gallery: string[]
           invitation_quote: string | null
           invitation_template: string | null
@@ -2085,6 +2086,7 @@ export type Database = {
           font_pair?: string | null
           hero_image_url?: string | null
           id?: string
+          invitation_content?: Json
           invitation_gallery?: string[]
           invitation_quote?: string | null
           invitation_template?: string | null
@@ -2215,6 +2217,7 @@ export type Database = {
           font_pair?: string | null
           hero_image_url?: string | null
           id?: string
+          invitation_content?: Json
           invitation_gallery?: string[]
           invitation_quote?: string | null
           invitation_template?: string | null
@@ -2612,6 +2615,7 @@ export type Database = {
           font_pair: string | null
           hero_image_url: string | null
           id: string
+          invitation_content: Json
           invitation_gallery: string[]
           invitation_quote: string | null
           invitation_template: string | null

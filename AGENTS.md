@@ -1,3 +1,4 @@
 # Architecture rules
 - Keep the table QR page and the photo-sharing page on the same PhotoUpload experience so payment settings and memory submission cannot diverge.
 - Keep licensed illustrative wedding photos separate from customer memories, with source attribution and clearly identified illustrative engagement, so examples never masquerade as client submissions.
+- Animated invitation templates live in src/invitations: every template receives the same WeddingData (built by toWeddingData) and reads colours/fonts only through --inv-* CSS variables, so couples can retheme without breaking layouts.

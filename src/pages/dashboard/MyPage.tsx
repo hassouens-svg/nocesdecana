@@ -281,7 +281,7 @@ export default function MyPage() {
                       </div>
                     </div>
                     <div className="p-2 flex flex-wrap gap-1 justify-between items-center">
-                      <button onClick={() => window.open(`/invitation-apercu/lovus`, "_blank")} className="text-[11px] uppercase tracking-widest border border-gold-dark px-2 py-1">Aperçu</button>
+                      <button onClick={() => window.open((wedding as any).invitation_template === "lovus" ? `/${wedding.slug}` : `/invitation-apercu/lovus`, "_blank")} className="text-[11px] uppercase tracking-widest border border-gold-dark px-2 py-1">Aperçu</button>
                       <button onClick={async () => {
                         const { error } = await supabase.from("weddings").update({ invitation_template: "lovus" } as any).eq("id", wedding.id);
                         if (error) toast.error("Impossible d'enregistrer"); else { (wedding as any).invitation_template = "lovus"; toast.success("Lovus activé pour votre invitation"); }

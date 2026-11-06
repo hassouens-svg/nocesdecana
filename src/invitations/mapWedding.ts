@@ -56,8 +56,8 @@ export function toWeddingData(w: any, guest?: { id: string; first_name: string }
 export const SAMPLE_WEDDING: WeddingData = {
   wedding_id: "sample", slug: "exemple", bride_name: "Fanny", groom_name: "Josy",
   wedding_date: "2027-06-12T15:00", timezone: "Europe/Paris",
-  ceremony: { name: "Église Saint-Pierre", address: "Paris", time: "15h00", maps_url: "#" },
-  reception: { name: "Domaine des Roses", address: "Versailles", time: "19h00", maps_url: "#" },
+  ceremony: { name: "Église Saint-Pierre", address: "Paris", time: "15h00", maps_url: "https://www.google.com/maps/search/?api=1&query=%C3%89glise%20Saint-Pierre%20Paris" },
+  reception: { name: "Domaine des Roses", address: "Versailles", time: "19h00", maps_url: "https://www.google.com/maps/search/?api=1&query=Domaine%20des%20Roses%20Versailles" },
   invitation_message: "Nous avons la joie de vous convier à notre mariage.",
   quote: "L'amour est patient, l'amour est bon.",
   program: [{ time: "15h00", title: "Cérémonie" }, { time: "17h00", title: "Vin d'honneur" }, { time: "19h30", title: "Dîner" }],

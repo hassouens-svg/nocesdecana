@@ -98,6 +98,7 @@ export default function LovusEditor() {
   const [open, setOpen] = useState<string>("order");
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
 
   useEffect(() => {
     if (!w?.id || c) return;
@@ -117,7 +118,6 @@ export default function LovusEditor() {
   const blocks = c.blocks;
   const setBlocks = (b: LovusContent["blocks"]) => { setC({ ...c, blocks: b, order: resolveLovusOrder(c.order.filter((k) => !k.startsWith("block:") || b.some((x) => `block:${x.id}` === k)), b) }); setDirty(true); };
   const move = (i: number, d: number) => { const n = [...c.order]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setC({ ...c, order: n }); setDirty(true); };
-  const [dragIdx, setDragIdx] = useState<number | null>(null);
   const labelOf = (k: string) => k.startsWith("block:") ? `➕ ${blocks.find((b) => `block:${b.id}` === k)?.title || "Section ajoutée"}` : LOVUS_SECTIONS.find((s) => s.id === k)?.label || k;
   const addSection = () => { const id = crypto.randomUUID(); const b = [...blocks, { id, after: "gallery" as const, title: "Nouvelle section", text: "", button: "", url: "" }]; setC({ ...c, blocks: b, order: [...c.order.filter((k) => k !== "rsvp"), `block:${id}`, ...(c.order.includes("rsvp") ? ["rsvp"] : [])] }); setOpen("blocks"); setDirty(true); };
 

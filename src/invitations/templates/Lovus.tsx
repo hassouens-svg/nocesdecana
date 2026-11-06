@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ChevronLeft, ChevronRight, ChevronUp, Gift, Heart, X } from "lucide-react";
 import type { TemplateProps } from "../types";
 import { CalendarButton, CountdownBlock, formatWeddingDate, MusicToggle, RsvpForm } from "../sections";
@@ -19,6 +19,20 @@ import RsvpPage from "@/pages/RsvpPage";
  * alternating ceremony/reception blocks, dark programme carousel, tabbed gallery,
  * grey footer and a full-screen RSVP popup. Example photos are replaced by the couple's.
  */
+/** Scroll-driven parallax + slow zoom that also works on phones (unlike background-attachment: fixed). */
+function ParallaxBg({ src }: { src: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], reduce ? ["0%", "0%"] : ["-18%", "18%"]);
+  const scale = useTransform(scrollYProgress, [0, 0.5, 1], reduce ? [1, 1, 1] : [1.25, 1.12, 1.25]);
+  return (
+    <div ref={ref} className="absolute inset-0">
+      <motion.div className="absolute inset-[-20%_0] bg-cover bg-center will-change-transform" style={{ backgroundImage: `url(${src})`, y, scale }} />
+    </div>
+  );
+}
+
 export default function Lovus({ data, preview, demo }: TemplateProps) {
   const reduce = useReducedMotion();
   const [loading, setLoading] = useState(!preview);
@@ -76,10 +90,10 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
   const gold = "var(--inv-accent)";
   const grey = "var(--inv-primary)";
   const script = { fontFamily: "var(--inv-heading)" } as const;
-  const fade = (dir: "up" | "left" | "right" | "zoom" = "up", delay = 0) => reduce || preview ? {} : {
+  const fade = (dir: "up" | "left" | "right" | "zoom" = "up", delay = 0) => reduce ? {} : {
     initial: { opacity: 0, x: dir === "left" ? -60 : dir === "right" ? 60 : 0, y: dir === "up" ? 40 : 0, scale: dir === "zoom" ? 0.3 : 1 },
     whileInView: { opacity: 1, x: 0, y: 0, scale: 1 },
-    viewport: { once: true, amount: 0.25 },
+    viewport: { once: true, amount: 0.15 },
     transition: { duration: 0.9, delay, ease: "easeOut" as const },
   };
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
@@ -119,7 +133,7 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
         <p className="leading-[1.9] text-[14px]" style={{ color: "#838897" }}>
           {date}<br />{venue.time}<br />{venue.name}{venue.address ? <><br />{venue.address}</> : null}
         </p>
-        {venue.maps_url && venue.maps_url !== "#" && <Btn href={venue.maps_url}>{c.events.map_button}</Btn>}
+        {(venue.maps_url && venue.maps_url !== "#" ? venue.maps_url : (venue.name || venue.address)) && <Btn href={venue.maps_url && venue.maps_url !== "#" ? venue.maps_url : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue.name} ${venue.address}`.trim())}`}>{c.events.map_button}</Btn>}
       </motion.div>
     </div>
   );
@@ -155,7 +169,8 @@ export default function Lovus({ data, preview, demo }: TemplateProps) {
     quote: <>
 
       {/* Quote (parallax) */}
-      {show("quote") && <section className="relative py-28 md:py-36 px-6 text-white md:bg-fixed bg-cover bg-center" style={{ backgroundImage: `url(${c.quote.background || heroSlides[1] || heroSlides[0]})` }}>
+      {show("quote") && <section className="relative overflow-hidden py-28 md:py-36 px-6 text-white">
+        <ParallaxBg src={c.quote.background || heroSlides[1] || heroSlides[0]} />
         <div className="absolute inset-0 bg-black/55" />
         <motion.blockquote {...fade()} className="relative max-w-[760px] mx-auto text-center text-[22px] md:text-[30px] leading-[1.6] font-light">
           « {quoteText} »

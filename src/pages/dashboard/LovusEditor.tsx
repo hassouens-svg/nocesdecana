@@ -3,13 +3,14 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Music, Eye, EyeOff, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Music, Eye, EyeOff, ImagePlus, Loader2, Plus, Trash2, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getInvitationTemplate, isLovus } from "@/invitations/registry";
 import { InvitationRenderer } from "@/invitations/InvitationRenderer";
 import { lovusThemeOverrides, toWeddingData } from "@/invitations/mapWedding";
 import { INVITATION_FONTS, resolveTheme } from "@/invitations/theme";
-import { LOVUS_LIMITS, LOVUS_SECTIONS, STORY_SHAPES, resolveLovusContent, resolveLovusOrder, type LovusContent, type LovusSectionId } from "@/invitations/lovusContent";
+import { PhotoFitDialog } from "@/components/dashboard/PhotoFitDialog";
+import { LOVUS_LIMITS, LOVUS_SECTIONS, STORY_SHAPES, photoFitOf, resolveLovusContent, resolveLovusOrder, type LovusContent, type LovusSectionId } from "@/invitations/lovusContent";
 import type { InvitationTheme } from "@/invitations/types";
 
 const lbl = "text-[11px] uppercase tracking-widest text-foreground/60 block mb-1";
@@ -35,7 +36,7 @@ function Txt({ label, value, onChange, area }: { label: string; value: string; o
   );
 }
 
-function Photo({ label, value, onChange, upload, hint }: { label: string; value: string; onChange: (v: string) => void; upload: (f: File) => Promise<string>; hint?: string }) {
+function Photo({ label, value, onChange, upload, hint, onAdjust, fitted }: { label: string; value: string; onChange: (v: string) => void; upload: (f: File) => Promise<string>; hint?: string; onAdjust?: (url: string) => void; fitted?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   return (
@@ -48,17 +49,18 @@ function Photo({ label, value, onChange, upload, hint }: { label: string; value:
         <Button type="button" size="sm" variant="outline" onClick={() => ref.current?.click()} disabled={busy}>
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />} Changer
         </Button>
+        {value && onAdjust && <Button type="button" size="sm" variant={fitted ? "default" : "outline"} onClick={() => onAdjust(value)}><Wand2 className="w-4 h-4" /> {fitted ? "Ajustée" : "Ajuster"}</Button>}
         {value && <Button type="button" size="sm" variant="ghost" onClick={() => onChange("")}><X className="w-4 h-4" /></Button>}
         <input ref={ref} type="file" accept="image/*" hidden onChange={async (e) => {
           const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
-          setBusy(true); const url = await upload(f); setBusy(false); if (url) onChange(url);
+          setBusy(true); const url = await upload(f); setBusy(false); if (url) { onChange(url); onAdjust?.(url); }
         }} />
       </div>
     </div>
   );
 }
 
-function PhotoList({ label, value, onChange, upload, max }: { label: string; value: string[]; onChange: (v: string[]) => void; upload: (f: File) => Promise<string>; max: number }) {
+function PhotoList({ label, value, onChange, upload, max, onAdjust, fitted }: { label: string; value: string[]; onChange: (v: string[]) => void; upload: (f: File) => Promise<string>; max: number; onAdjust?: (url: string) => void; fitted?: (url: string) => boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   return (
@@ -66,9 +68,16 @@ function PhotoList({ label, value, onChange, upload, max }: { label: string; val
       <span className={lbl}>{label} ({value.length}/{max})</span>
       <div className="flex flex-wrap gap-2">
         {value.map((u, i) => (
-          <div key={u + i} className="relative w-20 h-14 border border-border overflow-hidden">
-            <img src={u} alt="" className="w-full h-full object-cover" />
-            <button type="button" aria-label="Retirer" onClick={() => onChange(value.filter((_, j) => j !== i))} className="absolute top-0.5 right-0.5 bg-background/90 rounded-full p-0.5"><X className="w-3 h-3" /></button>
+          <div key={u + i} className="w-20">
+            <div className="relative w-20 h-14 border border-border overflow-hidden">
+              <img src={u} alt="" className="w-full h-full object-cover" />
+              <button type="button" aria-label="Retirer" onClick={() => onChange(value.filter((_, j) => j !== i))} className="absolute top-0.5 right-0.5 bg-background/90 rounded-full p-0.5"><X className="w-3 h-3" /></button>
+            </div>
+            {onAdjust && (
+              <button type="button" onClick={() => onAdjust(u)} className="mt-1 w-full flex items-center justify-center gap-1 border border-border text-[10px] py-0.5 hover:border-gold-dark">
+                <Wand2 className="w-3 h-3" /> {fitted?.(u) ? "Ajustée" : "Ajuster"}
+              </button>
+            )}
           </div>
         ))}
         {value.length < max && (
@@ -83,6 +92,7 @@ function PhotoList({ label, value, onChange, upload, max }: { label: string; val
         setBusy(true); const out: string[] = [];
         for (const f of files) { const u = await upload(f); if (u) out.push(u); }
         setBusy(false); onChange([...value, ...out]);
+        if (onAdjust && out[0]) onAdjust(out[0]);
       }} />
     </div>
   );
@@ -126,6 +136,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [fitUrl, setFitUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!w?.id || c) return;
@@ -282,8 +293,11 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
           {Panel({ id: "hero", label: LOVUS_SECTIONS[0].label, children: <>
             <Txt label="Bouton RSVP de l'entête" value={c.header.rsvp_label} onChange={(v) => set("header", { rsvp_label: v })} />
             <Check label="Activer le diaporama" value={c.hero.slideshow} onChange={(v) => set("hero", { slideshow: v })} />
-            {c.hero.slideshow ? <PhotoList label="Photos du diaporama" value={c.hero.slides} onChange={(v) => set("hero", { slides: v })} upload={upload} max={5} />
-              : <Photo label="Photo unique d'accueil" value={c.hero.photo || c.hero.slides[0] || data.photos.main || ""} onChange={(v) => set("hero", { photo: v })} upload={upload} />}
+            {c.hero.slideshow ? <PhotoList label="Photos du diaporama" value={c.hero.slides} onChange={(v) => set("hero", { slides: v })} upload={upload} max={5} onAdjust={setFitUrl} fitted={(u) => photoFitOf(c.hero, u).fit} />
+              : <Photo label="Photo unique d'accueil" value={c.hero.photo || c.hero.slides[0] || data.photos.main || ""} onChange={(v) => set("hero", { photo: v })} upload={upload} onAdjust={setFitUrl} fitted={photoFitOf(c.hero, c.hero.photo || c.hero.slides[0] || data.photos.main || "").fit} />}
+            <p className="text-[11px] text-foreground/50">« Ajuster » : la photo s'affiche en entier sur ordinateur (sans couper les têtes) sur un fond flouté réglable.</p>
+            <PhotoFitDialog src={fitUrl} value={fitUrl ? c.hero.fits[fitUrl] : undefined} onClose={() => setFitUrl(null)}
+              onApply={(v) => fitUrl && set("hero", { fits: { ...c.hero.fits, [fitUrl]: v } })} />
             {tplId === "lovus" && <Check label="Photos encadrées en haut, texte en dessous (décoché : texte sur la photo)" value={c.display.hero_split} onChange={(v) => set("display", { hero_split: v })} />}
             <Txt label="Grand titre (vide = vos prénoms)" value={c.hero.title} onChange={(v) => set("hero", { title: v })} />
             {splitHero ? <Txt label="Texte sous les prénoms" value={c.hero.subtitle} onChange={(v) => set("hero", { subtitle: v })} />

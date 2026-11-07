@@ -15,12 +15,25 @@ export function useImageRatio(src?: string | null): number | null {
 }
 
 /**
+ * When the whole photo should be shown instead of filling (and cropping) the frame.
+ * - auto: only when cover would crop more than ~30 % of the height;
+ * - fit: as soon as heads risk being cut (photo noticeably taller than the frame);
+ * - cover: always fill the frame.
+ */
+export function shouldContain(ratio: number | null, box: number | null, mode: "auto" | "fit" | "cover" = "auto") {
+  if (mode === "cover" || ratio == null || box == null) return false;
+  return ratio < box * (mode === "fit" ? 0.92 : 0.7);
+}
+
+/**
  * Full-bleed photo that adapts to the uploaded image format:
  * - faces-friendly framing (keeps the upper part of the photo, where heads usually are);
  * - when the photo is much taller than its frame (e.g. a portrait photo on a wide screen),
- *   the whole photo is shown over a soft blurred copy instead of cutting heads off.
+ *   the whole photo is shown over a blurred copy instead of cutting heads off.
  */
-export function FitPhoto({ src, imgClassName = "", focus = "50% 30%" }: { src: string; imgClassName?: string; focus?: string }) {
+export function FitPhoto({ src, imgClassName = "", focus = "50% 30%", mode = "auto", blur = 40, eager }: {
+  src: string; imgClassName?: string; focus?: string; mode?: "auto" | "fit" | "cover"; blur?: number; eager?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const ratio = useImageRatio(src);
   const [box, setBox] = useState<number | null>(null);
@@ -33,12 +46,11 @@ export function FitPhoto({ src, imgClassName = "", focus = "50% 30%" }: { src: s
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  // Image ratio well below the frame ratio => cover would crop more than ~30% of the height.
-  const contain = ratio != null && box != null && ratio < box * 0.7;
+  const contain = shouldContain(ratio, box, mode);
   return (
     <div ref={ref} className="absolute inset-0 overflow-hidden">
-      {contain && <img src={src} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-80" />}
-      <img src={src} alt="" className={`absolute inset-0 w-full h-full ${contain ? "object-contain" : "object-cover"} ${imgClassName}`} style={{ objectPosition: focus }} />
+      {contain && <img src={src} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover scale-110 opacity-85" style={{ filter: blur > 0 ? `blur(${blur}px)` : undefined }} />}
+      <img src={src} alt="" loading={eager ? "eager" : undefined} className={`absolute inset-0 w-full h-full ${contain ? "object-contain" : "object-cover"} ${imgClassName}`} style={{ objectPosition: focus }} />
     </div>
   );
 }

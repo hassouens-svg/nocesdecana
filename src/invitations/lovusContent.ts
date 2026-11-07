@@ -31,9 +31,27 @@ export interface LovusLayout {
 }
 export const LOVUS_LIMITS = { font: [60, 160], spacing: [0, 150], sectionFont: [50, 200], sectionSpace: [0, 200] } as const;
 
+/** Per-photo framing of a hero photo: fit = show the whole photo over a blurred copy when the screen would cut it. */
+export interface LovusPhotoFit { fit: boolean; blur: number }
+export const PHOTO_BLUR = { min: 0, max: 60, default: 24 } as const;
+export const DEFAULT_PHOTO_FIT: LovusPhotoFit = { fit: false, blur: PHOTO_BLUR.default };
+
+export function resolvePhotoFits(raw: unknown): Record<string, LovusPhotoFit> {
+  const out: Record<string, LovusPhotoFit> = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [url, v] of Object.entries(raw as Record<string, any>)) {
+    if (!/^https?:\/\//i.test(url) || !v || typeof v !== "object") continue;
+    const n = Number(v.blur);
+    out[url] = { fit: v.fit === true, blur: Number.isFinite(n) ? Math.max(PHOTO_BLUR.min, Math.min(PHOTO_BLUR.max, Math.round(n))) : PHOTO_BLUR.default };
+  }
+  return out;
+}
+
+export const photoFitOf = (hero: LovusContent["hero"], url: string): LovusPhotoFit => hero.fits[url] || DEFAULT_PHOTO_FIT;
+
 export interface LovusContent {
   header: { rsvp_label: string };
-  hero: { slides: string[]; slideshow: boolean; photo: string; eyebrow: string; subtitle: string; title: string; button: string };
+  hero: { slides: string[]; slideshow: boolean; photo: string; eyebrow: string; subtitle: string; title: string; button: string; fits: Record<string, LovusPhotoFit> };
   couple: { bride_photo: string; groom_photo: string; bride_text: string; groom_text: string; message: string };
   story: { title: string; text: string; photo: string; shape: string; side: string };
   quote: { text: string; author: string; background: string };
@@ -62,7 +80,7 @@ export interface LovusContent {
 
 export const LOVUS_DEFAULTS: LovusContent = {
   header: { rsvp_label: "RSVP" },
-  hero: { slides: [], slideshow: true, photo: "", eyebrow: "Nous vous invitons", subtitle: "vous invitent", title: "", button: "Ouvrir l'invitation" },
+  hero: { slides: [], slideshow: true, photo: "", eyebrow: "Nous vous invitons", subtitle: "vous invitent", title: "", button: "Ouvrir l'invitation", fits: {} },
   couple: { bride_photo: "", groom_photo: "", bride_text: "", groom_text: "", message: "" },
   story: { title: "Notre histoire", text: "", photo: "", shape: "circle", side: "left" },
   quote: {
@@ -173,7 +191,7 @@ export function resolveLovusContent(raw: unknown): LovusContent {
   const ids = LOVUS_SECTIONS.map((s) => s.id);
   const c: Omit<LovusContent, "order"> = {
     header: merge(D.header, r.header),
-    hero: merge(D.hero, r.hero),
+    hero: { ...merge(D.hero, r.hero), fits: resolvePhotoFits(r.hero?.fits) },
     couple: merge(D.couple, r.couple),
     story: (() => {
       const st = merge(D.story, r.story);

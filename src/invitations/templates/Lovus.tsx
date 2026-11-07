@@ -10,7 +10,8 @@ import bridePhoto from "@/assets/lovus/bride.jpg";
 import groomPhoto from "@/assets/lovus/groom.jpg";
 import ceremonyPhoto from "@/assets/lovus/ceremony.jpg";
 import receptionPhoto from "@/assets/lovus/reception.jpg";
-import { lovusPartScale, resolveLovusContent, resolveLovusHeroPhotos, type LovusSectionId } from "../lovusContent";
+import { lovusPartScale, photoFitOf, resolveLovusContent, resolveLovusHeroPhotos, type LovusSectionId } from "../lovusContent";
+import { FitPhoto } from "@/components/public/FitPhoto";
 import RsvpPage from "@/pages/RsvpPage";
 import { giftVisible, paymentLabel } from "@/lib/gifts";
 
@@ -485,12 +486,13 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
       {split && (
         <section className="relative px-4 sm:px-8 pt-24 md:pt-28 pb-[calc(3.5rem*var(--lv-sp,1))] text-center">
           <div className="relative mx-auto w-full max-w-[560px] md:max-w-[960px] aspect-square sm:aspect-[4/3] md:aspect-[16/9] max-h-[62svh] overflow-hidden rounded-[18px] shadow-xl">
-            {heroSlides.map((src, i) => (
-              <motion.img key={src + i} src={src} alt="" fetchPriority={i === 0 ? "high" : "auto"} loading={i === 0 ? "eager" : "lazy"}
-                className="absolute inset-0 w-full h-full object-cover"
+            {heroSlides.map((src, i) => { const pf = photoFitOf(c.hero, src); return (
+              <motion.div key={src + i} className="absolute inset-0"
                 animate={{ opacity: i === activeSlide ? 1 : 0, scale: reduce ? 1 : [1.02, 1.08, 1.02] }}
-                transition={{ opacity: { duration: 1.4 }, scale: { duration: 18, ease: "easeInOut", repeat: reduce ? 0 : Infinity } }} />
-            ))}
+                transition={{ opacity: { duration: 1.4 }, scale: { duration: 18, ease: "easeInOut", repeat: reduce ? 0 : Infinity } }}>
+                <FitPhoto src={src} mode={pf.fit ? "fit" : "cover"} blur={pf.blur} eager={i === 0} />
+              </motion.div>
+            ); })}
             {c.hero.slideshow && heroSlides.length > 1 && <>
               <button type="button" aria-label="Précédent" onClick={() => setSlide((s) => (s - 1 + heroSlides.length) % heroSlides.length)} className="absolute left-1 top-1/2 -translate-y-1/2 z-10 p-2 text-white/80 hover:text-white drop-shadow"><ChevronLeft className="w-7 h-7" strokeWidth={1.2} /></button>
               <button type="button" aria-label="Suivant" onClick={() => setSlide((s) => (s + 1) % heroSlides.length)} className="absolute right-1 top-1/2 -translate-y-1/2 z-10 p-2 text-white/80 hover:text-white drop-shadow"><ChevronRight className="w-7 h-7" strokeWidth={1.2} /></button>
@@ -513,12 +515,13 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
 
       {/* 2. Hero slider (Lovus 1 and 3) */}
       {variant !== 2 && !split && <section className="relative h-[100svh] min-h-[560px] overflow-hidden">
-        {heroSlides.map((src, i) => (
-          <motion.img key={src + i} src={src} alt="" fetchPriority={i === 0 ? "high" : "auto"} loading={i === 0 ? "eager" : "lazy"}
-            className="absolute inset-0 w-full h-full object-cover"
+        {heroSlides.map((src, i) => { const pf = photoFitOf(c.hero, src); return (
+          <motion.div key={src + i} className="absolute inset-0"
             animate={{ opacity: i === activeSlide ? 1 : 0, scale: reduce ? 1 : [1.02, 1.08, 1.02], x: reduce ? 0 : [0, 6, 0] }}
-            transition={{ opacity: { duration: 1.4 }, scale: { duration: 18, ease: "easeInOut", repeat: reduce ? 0 : Infinity }, x: { duration: 18, ease: "easeInOut", repeat: reduce ? 0 : Infinity } }} />
-        ))}
+            transition={{ opacity: { duration: 1.4 }, scale: { duration: 18, ease: "easeInOut", repeat: reduce ? 0 : Infinity }, x: { duration: 18, ease: "easeInOut", repeat: reduce ? 0 : Infinity } }}>
+            <FitPhoto src={src} mode={pf.fit ? "fit" : "cover"} blur={pf.blur} eager={i === 0} />
+          </motion.div>
+        ); })}
         <div className="absolute inset-0 bg-black/40" />
         {c.hero.slideshow && heroSlides.length > 1 && <>
           <button type="button" aria-label="Précédent" onClick={() => setSlide((s) => (s - 1 + heroSlides.length) % heroSlides.length)} className="absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronLeft className="w-8 h-8" strokeWidth={1} /></button>

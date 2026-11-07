@@ -9,7 +9,7 @@ import { getInvitationTemplate, isLovus } from "@/invitations/registry";
 import { InvitationRenderer } from "@/invitations/InvitationRenderer";
 import { lovusThemeOverrides, toWeddingData } from "@/invitations/mapWedding";
 import { INVITATION_FONTS, resolveTheme } from "@/invitations/theme";
-import { LOVUS_SECTIONS, STORY_SHAPES, resolveLovusContent, resolveLovusOrder, type LovusContent, type LovusSectionId } from "@/invitations/lovusContent";
+import { LOVUS_LIMITS, LOVUS_SECTIONS, STORY_SHAPES, resolveLovusContent, resolveLovusOrder, type LovusContent, type LovusSectionId } from "@/invitations/lovusContent";
 import type { InvitationTheme } from "@/invitations/types";
 
 const lbl = "text-[11px] uppercase tracking-widest text-foreground/60 block mb-1";
@@ -92,6 +92,24 @@ function Check({ label, value, onChange }: { label: string; value: boolean; onCh
   return <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} /> {label}</label>;
 }
 
+/** Percentage control: − / + buttons, a slider and optional quick presets. */
+function Pct({ label, value, onChange, min, max, step, presets, small }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step: number; presets?: [number, string][]; small?: boolean }) {
+  const clamp = (v: number) => Math.max(min, Math.min(max, v));
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-2">
+        <span className={small ? "text-[11px] text-foreground/60" : lbl}>{label} : {value} %</span>
+        <div className="flex gap-1">
+          <button type="button" aria-label={`${label} : moins`} onClick={() => onChange(clamp(value - step))} className="w-6 h-6 border border-border text-xs leading-none">−</button>
+          <button type="button" aria-label={`${label} : plus`} onClick={() => onChange(clamp(value + step))} className="w-6 h-6 border border-border text-xs leading-none">+</button>
+        </div>
+      </div>
+      <input aria-label={label} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full" />
+      {presets && <div className="flex flex-wrap gap-1 mt-1">{presets.map(([v, l]) => <Button key={v} type="button" size="sm" variant={value === v ? "default" : "outline"} onClick={() => onChange(v)}>{l}</Button>)}</div>}
+    </div>
+  );
+}
+
 function Plain({ children }: { children: React.ReactNode }) { return <>{children}</>; }
 
 export default function LovusEditor() { return <LovusEditorPanel />; }
@@ -128,6 +146,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
 
   const toggle = (id: LovusSectionId) => { setC({ ...c, hidden: c.hidden.includes(id) ? c.hidden.filter((h) => h !== id) : [...c.hidden, id] }); setDirty(true); };
   const blocks = c.blocks;
+  const setLayout = (patch: Partial<LovusContent["layout"]>) => { setC({ ...c, layout: { ...c.layout, ...patch } }); setDirty(true); };
   const splitHero = tplId === "lovus" && c.display.hero_split;
   const setBlocks = (b: LovusContent["blocks"]) => { setC({ ...c, blocks: b, order: resolveLovusOrder(c.order.filter((k) => !k.startsWith("block:") || b.some((x) => `block:${x.id}` === k)), b) }); setDirty(true); };
   const move = (i: number, d: number) => { const n = [...c.order]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setC({ ...c, order: n }); setDirty(true); };
@@ -223,6 +242,41 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
               </label>
             ))}
             <Button size="sm" variant="ghost" onClick={() => { setTheme(tpl.defaultTheme); setDirty(true); }}>Couleurs d'origine</Button>
+          </> })}
+
+          {Panel({ id: "sizes", label: "🔠 Taille du texte et espacements", children: <>
+            <p className="text-xs text-foreground/60">Agrandissez ou réduisez le texte sur tout le site, et rapprochez les sections pour supprimer les grands espaces vides. Chaque partie peut aussi avoir son propre réglage.</p>
+            <div className="border border-border p-3 space-y-3 bg-background">
+              <Pct label="Taille du texte — tout le site" value={c.layout.font} min={LOVUS_LIMITS.font[0]} max={LOVUS_LIMITS.font[1]} step={5}
+                onChange={(v) => setLayout({ font: v })} />
+              <Pct label="Espace entre les sections — tout le site" value={c.layout.spacing} min={LOVUS_LIMITS.spacing[0]} max={LOVUS_LIMITS.spacing[1]} step={5}
+                onChange={(v) => setLayout({ spacing: v })} presets={[[30, "Très serré"], [60, "Serré"], [100, "Normal"]]} />
+            </div>
+            <span className={lbl}>Partie par partie</span>
+            <div className="space-y-2">
+              {["hero", ...c.order, "footer"].map((k) => {
+                const s = c.layout.sections[k] || { font: 100, space: 100 };
+                const setPart = (patch: Partial<typeof s>) => {
+                  const next = { ...s, ...patch }; const sections = { ...c.layout.sections };
+                  if (next.font === 100 && next.space === 100) delete sections[k]; else sections[k] = next;
+                  setLayout({ sections });
+                };
+                const name = k === "hero" ? LOVUS_SECTIONS[0].label : k === "footer" ? "Pied de page" : labelOf(k);
+                return (
+                  <div key={k} className={`border border-border p-2 bg-background ${k !== "gifts" && c.hidden.includes(k as LovusSectionId) ? "opacity-50" : ""}`}>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="text-sm font-medium truncate">{name}</span>
+                      {(s.font !== 100 || s.space !== 100) && <button type="button" className="text-[11px] underline text-foreground/60" onClick={() => setPart({ font: 100, space: 100 })}>Réinitialiser</button>}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Pct small label="Texte" value={s.font} min={LOVUS_LIMITS.sectionFont[0]} max={LOVUS_LIMITS.sectionFont[1]} step={5} onChange={(v) => setPart({ font: v })} />
+                      <Pct small label="Espace" value={s.space} min={LOVUS_LIMITS.sectionSpace[0]} max={LOVUS_LIMITS.sectionSpace[1]} step={10} onChange={(v) => setPart({ space: v })} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <Button size="sm" variant="ghost" onClick={() => setLayout({ font: 100, spacing: 100, sections: {} })}>Tout remettre comme à l'origine</Button>
           </> })}
 
           {Panel({ id: "hero", label: LOVUS_SECTIONS[0].label, children: <>

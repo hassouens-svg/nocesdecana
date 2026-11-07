@@ -22,6 +22,15 @@ export const STORY_SHAPES = [
   { id: "circle", label: "Rond" }, { id: "arch", label: "Arche" }, { id: "rounded", label: "Coins arrondis" }, { id: "square", label: "Carré" },
 ] as const;
 
+/** Text size and spacing, in percent of the template's design (100 = original). */
+export interface LovusLayout {
+  font: number;
+  spacing: number;
+  /** Per-part overrides keyed by "hero", "footer", a section id or "block:<id>". */
+  sections: Record<string, { font: number; space: number }>;
+}
+export const LOVUS_LIMITS = { font: [60, 160], spacing: [0, 150], sectionFont: [50, 200], sectionSpace: [0, 200] } as const;
+
 export interface LovusContent {
   header: { rsvp_label: string };
   hero: { slides: string[]; slideshow: boolean; photo: string; eyebrow: string; subtitle: string; title: string; button: string };
@@ -44,6 +53,7 @@ export interface LovusContent {
   footer: { text: string; button: string };
   /** Hero placement from top (-50) through centre (0) to bottom (50). */
   display: LovusDisplay;
+  layout: LovusLayout;
   hidden: LovusSectionId[];
   blocks: LovusBlock[];
   /** Display order: section ids and "block:<id>" entries (hero first and footer last are fixed) */
@@ -69,6 +79,7 @@ export const LOVUS_DEFAULTS: LovusContent = {
   rsvp: { title: "Confirmez votre présence", intro: "", button: "Je réponds" },
   footer: { text: "", button: "Je réponds" },
   display: { header_names: true, hero_eyebrow: true, hero_names: true, hero_date: true, hero_button: true, middle_names: true, couple_names: true, footer_names: true, hero_offset: 0, hero_split: true },
+  layout: { font: 100, spacing: 100, sections: {} },
   hidden: [],
   blocks: [],
   order: [],
@@ -132,6 +143,30 @@ export function resolveLovusOrder(raw: unknown, blocks: LovusBlock[]): string[] 
   return out;
 }
 
+const clampPct = (v: unknown, [min, max]: readonly [number, number], d = 100) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : d;
+};
+
+export function resolveLovusLayout(raw: unknown): LovusLayout {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, any>) : {};
+  const sections: LovusLayout["sections"] = {};
+  if (r.sections && typeof r.sections === "object") {
+    for (const [k, v] of Object.entries(r.sections as Record<string, any>)) {
+      if (!/^(hero|footer|block:[\w-]+|[a-z]+)$/.test(k) || !v || typeof v !== "object") continue;
+      const font = clampPct(v.font, LOVUS_LIMITS.sectionFont), space = clampPct(v.space, LOVUS_LIMITS.sectionSpace);
+      if (font !== 100 || space !== 100) sections[k] = { font, space };
+    }
+  }
+  return { font: clampPct(r.font, LOVUS_LIMITS.font), spacing: clampPct(r.spacing, LOVUS_LIMITS.spacing), sections };
+}
+
+/** Effective text and spacing multipliers for one part of the page (global × part). */
+export function lovusPartScale(layout: LovusLayout, key: string) {
+  const s = layout.sections[key];
+  return { font: (layout.font / 100) * ((s?.font ?? 100) / 100), space: (layout.spacing / 100) * ((s?.space ?? 100) / 100) };
+}
+
 export function resolveLovusContent(raw: unknown): LovusContent {
   const r = raw && typeof raw === "object" ? (raw as Record<string, any>) : {};
   const D = LOVUS_DEFAULTS;
@@ -163,6 +198,7 @@ export function resolveLovusContent(raw: unknown): LovusContent {
       }
       return out;
     })(),
+    layout: resolveLovusLayout(r.layout),
     hidden: Array.isArray(r.hidden) ? r.hidden.filter((h: unknown) => ids.includes(h as never)) : D.hidden,
     blocks: Array.isArray(r.blocks)
       ? r.blocks.filter((b: any) => b && typeof b === "object").map((b: any, i: number) => ({

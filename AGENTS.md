@@ -8,3 +8,4 @@
 - Keep gift-page and post-RSVP gifts in the same renderer, with cagnotte as the visibility/payment source, to prevent divergent links or settings.
 - Merge refreshed wedding fields with locally edited page drafts, and save envelope text explicitly, so focus refreshes cannot erase typing.
 - Build the RSVP email programme with emailProgram() from the same mapping as the public site, so the email never diverges from the displayed programme.
+- In Lovus, write text sizes as calc(Npx*var(--lv-fs,1)) and section spacing as calc(Nrem*var(--lv-sp,1)) inside part() wrappers, so the couple's global and per-section size/spacing settings apply to every new section.

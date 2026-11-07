@@ -1,4 +1,5 @@
 import type { ProgramStep, Venue, WeddingData } from "./types";
+import { resolveLovusContent } from "./lovusContent";
 
 /** "14h30", "14:30", "14h" -> "14:30" ; otherwise null */
 export function parseTime(t?: string | null): string | null {
@@ -19,6 +20,20 @@ export function mapsUrl(gps?: string | null, address?: string | null, name?: str
 function venue(name?: string | null, address?: string | null, time?: string | null, gps?: string | null): Venue | null {
   if (!name && !address) return null;
   return { name: name || "", address: address || "", time: time || "", maps_url: mapsUrl(gps, address, name) };
+}
+
+/** Programme sent in the RSVP confirmation email: exactly the steps shown on the public site
+ * (same filtering, same order), with the photo chosen for each step in the Lovus editor. */
+export function emailProgram(w: any): { time: string; title: string; description?: string; location?: string; address?: string; image_url?: string }[] {
+  const lovus = /^lovus(-[23])?$/.test(w?.invitation_template || "");
+  const content = lovus ? resolveLovusContent(w.invitation_content) : null;
+  if (w?.sections_enabled?.program === false || content?.hidden.includes("program")) return [];
+  let items = w?.program_items;
+  if (typeof items === "string") { try { items = JSON.parse(items || "[]"); } catch { items = []; } }
+  return toWeddingData({ ...w, program_items: items }).program.map((s, i) => {
+    const image = content?.program.step_photos[i] || s.image;
+    return { time: s.time, title: s.title, description: s.description, location: s.location, address: s.address, ...(image ? { image_url: image } : {}) };
+  });
 }
 
 /** Converts a weddings row into the WeddingData shared by all templates. */

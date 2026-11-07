@@ -15,6 +15,8 @@ export interface LovusBlock {
 export interface LovusDisplay {
   header_names: boolean; hero_eyebrow: boolean; hero_names: boolean; hero_date: boolean; hero_button: boolean;
   middle_names: boolean; couple_names: boolean; footer_names: boolean; hero_offset: number;
+  /** Lovus 1: photos framed at the top, texts below on the site background (instead of on the photo). */
+  hero_split: boolean;
 }
 export const STORY_SHAPES = [
   { id: "circle", label: "Rond" }, { id: "arch", label: "Arche" }, { id: "rounded", label: "Coins arrondis" }, { id: "square", label: "Carré" },
@@ -22,7 +24,7 @@ export const STORY_SHAPES = [
 
 export interface LovusContent {
   header: { rsvp_label: string };
-  hero: { slides: string[]; slideshow: boolean; photo: string; eyebrow: string; title: string; button: string };
+  hero: { slides: string[]; slideshow: boolean; photo: string; eyebrow: string; subtitle: string; title: string; button: string };
   couple: { bride_photo: string; groom_photo: string; bride_text: string; groom_text: string; message: string };
   story: { title: string; text: string; photo: string; shape: string; side: string };
   quote: { text: string; author: string; background: string };
@@ -50,7 +52,7 @@ export interface LovusContent {
 
 export const LOVUS_DEFAULTS: LovusContent = {
   header: { rsvp_label: "RSVP" },
-  hero: { slides: [], slideshow: true, photo: "", eyebrow: "Nous vous invitons", title: "", button: "Ouvrir l'invitation" },
+  hero: { slides: [], slideshow: true, photo: "", eyebrow: "Nous vous invitons", subtitle: "vous invitent", title: "", button: "Ouvrir l'invitation" },
   couple: { bride_photo: "", groom_photo: "", bride_text: "", groom_text: "", message: "" },
   story: { title: "Notre histoire", text: "", photo: "", shape: "circle", side: "left" },
   quote: {
@@ -66,7 +68,7 @@ export const LOVUS_DEFAULTS: LovusContent = {
   gifts: { title: "Un cadeau pour les mariés", text: "Votre présence est notre plus beau cadeau. Si vous souhaitez nous gâter, c'est par ici." },
   rsvp: { title: "Confirmez votre présence", intro: "", button: "Je réponds" },
   footer: { text: "", button: "Je réponds" },
-  display: { header_names: true, hero_eyebrow: true, hero_names: true, hero_date: true, hero_button: true, middle_names: true, couple_names: true, footer_names: true, hero_offset: 0 },
+  display: { header_names: true, hero_eyebrow: true, hero_names: true, hero_date: true, hero_button: true, middle_names: true, couple_names: true, footer_names: true, hero_offset: 0, hero_split: true },
   hidden: [],
   blocks: [],
   order: [],

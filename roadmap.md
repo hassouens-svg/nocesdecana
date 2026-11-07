@@ -1,4 +1,6 @@
 # Tâches
+- [x] Lovus 1 : accueil en deux parties (photos encadrées en haut, « X & Y vous invitent » en dessous) ; vérifié mobile et ordinateur.
+- [x] Mail de confirmation RSVP : même programme que le site (photos d'étapes Lovus, étapes vides et programme masqué exclus).
 - [x] Permettre de placer les textes d’accueil du haut au bas avec mouvement doux de la photo.
 - [x] Afficher dons et wishlist sur l’invitation et après RSVP, sur une page commune ; permettre un don libre sans objectif.
 - [x] Empêcher l’effacement des modifications d’enveloppe.

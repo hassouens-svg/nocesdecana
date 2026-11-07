@@ -76,6 +76,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
   const c = resolveLovusContent(data.content);
   const d = c.display;
   const heroPosition = (d.hero_offset + 50) / 100;
+  const split = variant === 1 && d.hero_split;
   const SITE_KEY: Partial<Record<LovusSectionId, string>> = { program: "program", gallery: "gallery", gifts: "donation", stay: "accommodations" };
   const show = (id: LovusSectionId) => id === "gifts" ? !!gifts : !c.hidden.includes(id) && (!SITE_KEY[id] || data.sections_enabled?.[SITE_KEY[id] ?? ""] !== false);
   const sp = data.site_palette;
@@ -443,7 +444,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
       <header className={`${preview ? "absolute" : "fixed"} top-0 inset-x-0 z-50 transition-all duration-500 ${scrolled ? "py-3 shadow-sm" : "py-6"}`}
         style={{ background: scrolled ? "var(--inv-secondary)" : "transparent" }}>
         <div className="flex items-center justify-between px-5 md:px-14">
-          {d.header_names ? <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-[24px] sm:text-[34px] leading-none truncate max-w-[65vw] text-left" style={{ ...script, color: scrolled ? "#333" : "#fff" }}>
+          {d.header_names ? <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-[24px] sm:text-[34px] leading-none truncate max-w-[65vw] text-left" style={{ ...script, color: scrolled || split ? "#333" : "#fff" }}>
             {data.bride_name}<span className="mx-1" style={{ color: gold }}>&amp;</span>{data.groom_name}
           </button> : <span />}
           <button type="button" onClick={() => setRsvpOpen(true)} className="px-5 py-2 text-[11px] font-bold tracking-[0.2em] rounded-[30px]" style={{ background: gold, color: "var(--inv-on-accent)" }}>{c.header.rsvp_label}</button>
@@ -474,8 +475,38 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
         </section>
       )}
 
+      {/* 2. Hero — Lovus 1 split: photos framed at the top, texts below on the site background */}
+      {split && (
+        <section className="relative px-4 sm:px-8 pt-24 md:pt-28 pb-14 text-center">
+          <div className="relative mx-auto w-full max-w-[560px] md:max-w-[960px] aspect-square sm:aspect-[4/3] md:aspect-[16/9] max-h-[62svh] overflow-hidden rounded-[18px] shadow-xl">
+            {heroSlides.map((src, i) => (
+              <motion.img key={src + i} src={src} alt="" fetchPriority={i === 0 ? "high" : "auto"} loading={i === 0 ? "eager" : "lazy"}
+                className="absolute inset-0 w-full h-full object-cover"
+                animate={{ opacity: i === activeSlide ? 1 : 0, scale: reduce ? 1 : [1.02, 1.08, 1.02] }}
+                transition={{ opacity: { duration: 1.4 }, scale: { duration: 18, ease: "easeInOut", repeat: reduce ? 0 : Infinity } }} />
+            ))}
+            {c.hero.slideshow && heroSlides.length > 1 && <>
+              <button type="button" aria-label="Précédent" onClick={() => setSlide((s) => (s - 1 + heroSlides.length) % heroSlides.length)} className="absolute left-1 top-1/2 -translate-y-1/2 z-10 p-2 text-white/80 hover:text-white drop-shadow"><ChevronLeft className="w-7 h-7" strokeWidth={1.2} /></button>
+              <button type="button" aria-label="Suivant" onClick={() => setSlide((s) => (s + 1) % heroSlides.length)} className="absolute right-1 top-1/2 -translate-y-1/2 z-10 p-2 text-white/80 hover:text-white drop-shadow"><ChevronRight className="w-7 h-7" strokeWidth={1.2} /></button>
+              <div className="absolute bottom-3 inset-x-0 z-10 flex justify-center gap-2">
+                {heroSlides.map((_, i) => <button key={i} type="button" aria-label={`Photo ${i + 1}`} onClick={() => setSlide(i)} className={`h-2 rounded-full transition-all ${i === activeSlide ? "w-6 bg-white" : "w-2 bg-white/60"}`} />)}
+              </div>
+            </>}
+          </div>
+          <motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { delay: preview ? 0.2 : 1, duration: 1 } })} className="mt-8 md:mt-10">
+            {d.hero_names && <h1 className="text-[44px] sm:text-[60px] md:text-[84px] leading-[1.1] break-words" style={{ ...script, color: grey }}>
+              {c.hero.title ? c.hero.title : <>{data.bride_name} <span style={{ color: gold }}>&amp;</span> {data.groom_name}</>}
+            </h1>}
+            {d.hero_eyebrow && c.hero.subtitle && <p className="mt-3 text-[14px] sm:text-[15px] uppercase tracking-[0.3em] font-bold" style={{ color: gold }}>{c.hero.subtitle}</p>}
+            {data.guest_name && <p className="mt-4 text-[24px] sm:text-[30px] leading-tight" style={{ ...script, color: grey }}>{data.guest_name}</p>}
+            {d.hero_date && <p className="mt-4 text-[13px] uppercase tracking-[0.25em]">{date}</p>}
+            {d.hero_button && <Btn onClick={() => scrollTo("lovus-event")}>{c.hero.button}</Btn>}
+          </motion.div>
+        </section>
+      )}
+
       {/* 2. Hero slider (Lovus 1 and 3) */}
-      {variant !== 2 && <section className="relative h-[100svh] min-h-[560px] overflow-hidden">
+      {variant !== 2 && !split && <section className="relative h-[100svh] min-h-[560px] overflow-hidden">
         {heroSlides.map((src, i) => (
           <motion.img key={src + i} src={src} alt="" fetchPriority={i === 0 ? "high" : "auto"} loading={i === 0 ? "eager" : "lazy"}
             className="absolute inset-0 w-full h-full object-cover"

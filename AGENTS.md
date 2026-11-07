@@ -7,3 +7,4 @@
 - Edit the public intro envelope in Ma page using weddings.envelope_message and envelope_monogram, so personalization stays on the page and uses the public renderer's source.
 - Keep gift-page and post-RSVP gifts in the same renderer, with cagnotte as the visibility/payment source, to prevent divergent links or settings.
 - Merge refreshed wedding fields with locally edited page drafts, and save envelope text explicitly, so focus refreshes cannot erase typing.
+- Build the RSVP email programme with emailProgram() from the same mapping as the public site, so the email never diverges from the displayed programme.

@@ -128,6 +128,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
 
   const toggle = (id: LovusSectionId) => { setC({ ...c, hidden: c.hidden.includes(id) ? c.hidden.filter((h) => h !== id) : [...c.hidden, id] }); setDirty(true); };
   const blocks = c.blocks;
+  const splitHero = tplId === "lovus" && c.display.hero_split;
   const setBlocks = (b: LovusContent["blocks"]) => { setC({ ...c, blocks: b, order: resolveLovusOrder(c.order.filter((k) => !k.startsWith("block:") || b.some((x) => `block:${x.id}` === k)), b) }); setDirty(true); };
   const move = (i: number, d: number) => { const n = [...c.order]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setC({ ...c, order: n }); setDirty(true); };
   const labelOf = (k: string) => k.startsWith("block:") ? `➕ ${blocks.find((b) => `block:${b.id}` === k)?.title || "Section ajoutée"}` : LOVUS_SECTIONS.find((s) => s.id === k)?.label || k;
@@ -229,21 +230,23 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
             <Check label="Activer le diaporama" value={c.hero.slideshow} onChange={(v) => set("hero", { slideshow: v })} />
             {c.hero.slideshow ? <PhotoList label="Photos du diaporama" value={c.hero.slides} onChange={(v) => set("hero", { slides: v })} upload={upload} max={5} />
               : <Photo label="Photo unique d'accueil" value={c.hero.photo || c.hero.slides[0] || data.photos.main || ""} onChange={(v) => set("hero", { photo: v })} upload={upload} />}
-            <Txt label="Petit titre" value={c.hero.eyebrow} onChange={(v) => set("hero", { eyebrow: v })} />
+            {tplId === "lovus" && <Check label="Photos en haut, texte en dessous (sur la couleur du site)" value={c.display.hero_split} onChange={(v) => set("display", { hero_split: v })} />}
             <Txt label="Grand titre (vide = vos prénoms)" value={c.hero.title} onChange={(v) => set("hero", { title: v })} />
+            {splitHero ? <Txt label="Texte sous les prénoms" value={c.hero.subtitle} onChange={(v) => set("hero", { subtitle: v })} />
+              : <Txt label="Petit titre" value={c.hero.eyebrow} onChange={(v) => set("hero", { eyebrow: v })} />}
             <Txt label="Texte du bouton" value={c.hero.button} onChange={(v) => set("hero", { button: v })} />
             <div className="border border-border p-3 space-y-2 bg-background">
-              <span className={lbl}>Textes affichés sur la photo</span>
-              <Check label="Petit titre" value={c.display.hero_eyebrow} onChange={(v) => set("display", { hero_eyebrow: v })} />
+              <span className={lbl}>{splitHero ? "Textes affichés sous les photos" : "Textes affichés sur la photo"}</span>
+              <Check label={splitHero ? "Texte sous les prénoms" : "Petit titre"} value={c.display.hero_eyebrow} onChange={(v) => set("display", { hero_eyebrow: v })} />
               <Check label="Prénoms / grand titre" value={c.display.hero_names} onChange={(v) => set("display", { hero_names: v })} />
               <Check label="Date" value={c.display.hero_date} onChange={(v) => set("display", { hero_date: v })} />
               <Check label="Bouton" value={c.display.hero_button} onChange={(v) => set("display", { hero_button: v })} />
-              <div className="flex gap-2 pt-2">
+              {!splitHero && <><div className="flex gap-2 pt-2">
                 {[[-50, "En haut"], [0, "Au milieu"], [50, "En bas"]].map(([value, label]) => <Button key={value} type="button" size="sm" variant={c.display.hero_offset === value ? "default" : "outline"} onClick={() => set("display", { hero_offset: Number(value) })}>{label}</Button>)}
               </div>
               <label className="block pt-1"><span className={lbl}>Position des textes : {c.display.hero_offset + 50} %</span>
                 <input aria-label="Position des textes" type="range" min={-50} max={50} step={1} value={c.display.hero_offset} onChange={(e) => set("display", { hero_offset: Number(e.target.value) })} className="w-full" />
-              </label>
+              </label></>}
             </div>
             <div className="border border-border p-3 space-y-2 bg-background">
               <span className={lbl}>Prénoms ailleurs sur la page</span>

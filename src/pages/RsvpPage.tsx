@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { searchRsvpCandidates, type RsvpCandidate } from "@/lib/rsvpSearch";
+import { emailProgram } from "@/invitations/mapWedding";
 
 const DIETARY_OPTIONS = ["Végétarien", "Vegan", "Sans gluten", "Sans lactose", "Halal", "Kasher"];
 
@@ -179,13 +180,9 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
           }
         } catch {}
 
-        // Programme (stored as JSON on the wedding row)
+        // Programme: exactly the steps shown on the public site (Lovus step photos included)
         let programList: any[] = [];
-        try {
-          const raw = (wedding as any).program_items;
-          if (Array.isArray(raw)) programList = raw;
-          else if (typeof raw === "string") programList = JSON.parse(raw || "[]");
-        } catch {}
+        try { programList = emailProgram(wedding); } catch {}
 
 
         supabase.functions.invoke("send-transactional-email", {

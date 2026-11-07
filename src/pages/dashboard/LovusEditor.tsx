@@ -100,7 +100,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
   const { wedding, refresh } = useWedding();
   const w = wedding as any;
   const tplId = isLovus(w?.invitation_template) ? w.invitation_template : "lovus";
-  const tpl = getInvitationTemplate(tplId)!;
+  const tpl = getInvitationTemplate(tplId);
   const upload = useUpload(w?.id);
   const [c, setC] = useState<LovusContent | null>(null);
   const [theme, setTheme] = useState<InvitationTheme | null>(null);
@@ -112,7 +112,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
   useEffect(() => {
     if (!w?.id || c) return;
     setC(resolveLovusContent(w.invitation_content));
-    setTheme(resolveTheme(tpl.defaultTheme, w.invitation_theme));
+    if (tpl) setTheme(resolveTheme(tpl.defaultTheme, w.invitation_theme));
   }, [w?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Changes saved elsewhere (e.g. "Afficher sur le site" in Ma page) are picked up while nothing is being edited.
   useEffect(() => { if (w?.id && c && !dirty) setC(resolveLovusContent(w.invitation_content)); }, [w?.invitation_content]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -124,7 +124,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
   const data = useMemo(() => (w && c ? { ...toWeddingData(w, null), content: c as unknown as Record<string, unknown> } : null), [w, c]);
   const Wrap = embedded ? Plain : DashboardLayout;
 
-  if (!w || !c || !theme || !data) return <Wrap><div className="p-10 flex justify-center"><Loader2 className="animate-spin" /></div></Wrap>;
+  if (!w || !c || !theme || !data || !tpl) return <Wrap><div className="p-10 flex justify-center"><Loader2 className="animate-spin" /></div></Wrap>;
 
   const toggle = (id: LovusSectionId) => { setC({ ...c, hidden: c.hidden.includes(id) ? c.hidden.filter((h) => h !== id) : [...c.hidden, id] }); setDirty(true); };
   const blocks = c.blocks;
@@ -143,7 +143,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
   };
 
   const Panel = ({ id, label, children }: { id: string; label: string; children: React.ReactNode }) => {
-    const canHide = LOVUS_SECTIONS.some((s) => s.id === id && s.id !== "hero");
+    const canHide = id !== "gifts" && LOVUS_SECTIONS.some((s) => s.id === id && s.id !== "hero");
     const hidden = canHide && c.hidden.includes(id as LovusSectionId);
     return (
       <div className="border border-border bg-card">
@@ -189,10 +189,10 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
               {c.order.map((k, i) => (
                 <li key={k} draggable onDragStart={() => setDragIdx(i)} onDragOver={(e) => e.preventDefault()}
                   onDrop={() => { if (dragIdx === null || dragIdx === i) return; const n = [...c.order]; const [m] = n.splice(dragIdx, 1); n.splice(i, 0, m); setC({ ...c, order: n }); setDirty(true); setDragIdx(null); }}
-                  className={`flex items-center gap-2 border border-border bg-background px-2 py-1.5 text-sm ${c.hidden.includes(k as LovusSectionId) ? "opacity-50" : ""}`}>
+                  className={`flex items-center gap-2 border border-border bg-background px-2 py-1.5 text-sm ${k !== "gifts" && c.hidden.includes(k as LovusSectionId) ? "opacity-50" : ""}`}>
                   <GripVertical className="w-4 h-4 text-foreground/40 cursor-grab shrink-0" />
                   <span className="flex-1 truncate">{labelOf(k)}</span>
-                  {!k.startsWith("block:") && (
+                  {!k.startsWith("block:") && k !== "gifts" && (
                     <button type="button" onClick={() => toggle(k as LovusSectionId)} title={c.hidden.includes(k as LovusSectionId) ? "Afficher" : "Masquer"} className="p-1">
                       {c.hidden.includes(k as LovusSectionId) ? <EyeOff className="w-4 h-4 text-destructive" /> : <Eye className="w-4 h-4 text-foreground/50" />}
                     </button>
@@ -238,8 +238,11 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
               <Check label="Prénoms / grand titre" value={c.display.hero_names} onChange={(v) => set("display", { hero_names: v })} />
               <Check label="Date" value={c.display.hero_date} onChange={(v) => set("display", { hero_date: v })} />
               <Check label="Bouton" value={c.display.hero_button} onChange={(v) => set("display", { hero_button: v })} />
-              <label className="block pt-1"><span className={lbl}>Descendre les textes (pour dégager les visages) : {c.display.hero_offset} %</span>
-                <input type="range" min={0} max={40} step={2} value={c.display.hero_offset} onChange={(e) => set("display", { hero_offset: Number(e.target.value) })} className="w-full" />
+              <div className="flex gap-2 pt-2">
+                {[[-50, "En haut"], [0, "Au milieu"], [50, "En bas"]].map(([value, label]) => <Button key={value} type="button" size="sm" variant={c.display.hero_offset === value ? "default" : "outline"} onClick={() => set("display", { hero_offset: Number(value) })}>{label}</Button>)}
+              </div>
+              <label className="block pt-1"><span className={lbl}>Position des textes : {c.display.hero_offset + 50} %</span>
+                <input aria-label="Position des textes" type="range" min={-50} max={50} step={1} value={c.display.hero_offset} onChange={(e) => set("display", { hero_offset: Number(e.target.value) })} className="w-full" />
               </label>
             </div>
             <div className="border border-border p-3 space-y-2 bg-background">
@@ -334,7 +337,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
           </> })}
 
           {Panel({ id: "gifts", label: "Cadeaux et dons", children: <>
-            <p className="text-xs text-foreground/60">Le bouton et son lien se règlent dans l'onglet « Cadeaux & dons » (lien de cagnotte, liste de cadeaux). La section n'apparaît pour vos invités que si l'un des deux est rempli.</p>
+            <Button asChild variant="outline"><a href="/dashboard/cadeaux">Cadeaux & dons</a></Button>
             <Txt label="Titre" value={c.gifts.title} onChange={(v) => set("gifts", { title: v })} />
             <Txt label="Petite phrase" value={c.gifts.text} onChange={(v) => set("gifts", { text: v })} area />
           </> })}

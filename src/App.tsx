@@ -176,6 +176,7 @@ const App = () => (
           <Route path="/:slug" element={<WeddingPage />} />
           <Route path="/:slug/rsvp" element={<RsvpPage />} />
           <Route path="/:slug/rsvp/confirmation" element={<RsvpConfirmation />} />
+          <Route path="/:slug/cadeaux" element={<RsvpConfirmation giftsOnly />} />
           <Route path="/:slug/photos" element={<PhotoUpload />} />
           <Route path="/:slug/table" element={<TablePage />} />
           <Route path="*" element={<NotFound />} />

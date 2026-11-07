@@ -12,6 +12,7 @@ import ceremonyPhoto from "@/assets/lovus/ceremony.jpg";
 import receptionPhoto from "@/assets/lovus/reception.jpg";
 import { resolveLovusContent, resolveLovusHeroPhotos, type LovusSectionId } from "../lovusContent";
 import RsvpPage from "@/pages/RsvpPage";
+import { giftVisible, paymentLabel } from "@/lib/gifts";
 
 /**
  * "Lovus" — one-page wedding website: fixed header with script logo, full-screen
@@ -74,9 +75,9 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
 
   const c = resolveLovusContent(data.content);
   const d = c.display;
-  const heroShift = { transform: `translateY(${d.hero_offset}vh)` };
+  const heroPosition = (d.hero_offset + 50) / 100;
   const SITE_KEY: Partial<Record<LovusSectionId, string>> = { program: "program", gallery: "gallery", gifts: "donation", stay: "accommodations" };
-  const show = (id: LovusSectionId) => !c.hidden.includes(id) && (!SITE_KEY[id] || data.sections_enabled?.[SITE_KEY[id]!] !== false);
+  const show = (id: LovusSectionId) => id === "gifts" ? !!gifts : !c.hidden.includes(id) && (!SITE_KEY[id] || data.sections_enabled?.[SITE_KEY[id] ?? ""] !== false);
   const sp = data.site_palette;
   const palColors = sp?.colors.length ? sp.colors : c.palette.colors;
   const palPhotos = c.palette.photos.length ? c.palette.photos : sp?.image ? [sp.image] : [];
@@ -116,7 +117,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
         supabase.from("gift_items").select("id", { count: "exact", head: true }).eq("wedding_id", data.wedding_id),
       ]);
       const pay = (cg as any)?.payment_url && /^https?:\/\//i.test((cg as any).payment_url) ? (cg as any).payment_url : "";
-      if (pay || (count || 0) > 0) setGifts({ payUrl: pay, payLabel: "Participer à la cagnotte", hasList: (count || 0) > 0 });
+      setGifts(giftVisible(cg, "invitation") && (pay || (cg as any)?.iban || (count || 0) > 0) ? { payUrl: pay, payLabel: paymentLabel(cg), hasList: (count || 0) > 0 } : null);
     })();
   }, [data.wedding_id, demo]);
   useEffect(() => { if (loading) { const t = setTimeout(() => setLoading(false), 900); return () => clearTimeout(t); } }, [loading]);
@@ -155,7 +156,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
     const cls = "inline-block mt-7 px-7 py-3 text-[12px] font-bold uppercase tracking-[0.15em] rounded-[30px] transition-opacity hover:opacity-85";
     const style = { background: gold, color: "var(--inv-on-accent)" };
     return href
-      ? <a href={href} target="_blank" rel="noreferrer" className={cls} style={style}>{children}</a>
+      ? <a href={href} target={href.startsWith("/") ? undefined : "_blank"} rel="noreferrer" className={cls} style={style}>{children}</a>
       : <button type="button" onClick={onClick} className={cls} style={style}>{children}</button>;
   };
   const Block = ({ id }: { id: string }) => {
@@ -410,8 +411,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
           {c.gifts.title && <h3 className="text-[22px] font-bold mb-2" style={{ color: grey }}>{c.gifts.title}</h3>}
           {c.gifts.text && <p className="max-w-[520px] mx-auto leading-[1.8] whitespace-pre-line">{c.gifts.text}</p>}
           <div className="flex flex-wrap justify-center gap-x-3">
-            {(gifts?.payUrl || (preview && !gifts)) && <Btn href={gifts?.payUrl || "#"}>{gifts?.payLabel || "Participer à la cagnotte"}</Btn>}
-            {gifts?.hasList && <Btn href={`/${data.slug}/rsvp`}>Voir la liste de cadeaux</Btn>}
+            <Btn href={`/${data.slug}/cadeaux`}>Cadeaux & dons</Btn>
           </div>
         </section>
       )}
@@ -452,10 +452,11 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
 
       {/* 2. Hero — Lovus 2: round couple photo on a parallax background */}
       {variant === 2 && (
-        <section className="relative min-h-[100svh] overflow-hidden flex items-center justify-center text-white text-center px-5 pt-28 pb-16">
+        <section className="relative min-h-[100svh] overflow-hidden flex flex-col text-white text-center px-5 pt-24 pb-20">
           <ParallaxBg src={heroSlides[0]} />
           <div className="absolute inset-0 bg-black/45" />
-          <div className="relative" style={heroShift}>
+          <div aria-hidden="true" style={{ flexGrow: heroPosition }} />
+          <div className="relative shrink-0">
             <motion.img {...(reduce ? {} : { initial: { opacity: 0, scale: 0.6 }, animate: { opacity: 1, scale: 1 }, transition: { delay: preview ? 0 : 1, duration: 1.2, ease: "easeOut" } })}
               src={!c.hero.slideshow ? heroSlides[0] : data.photos.main || heroSlides[1] || hero1} alt="" fetchPriority="high"
               className="mx-auto w-[220px] h-[220px] sm:w-[300px] sm:h-[300px] md:w-[360px] md:h-[360px] rounded-full object-cover shadow-2xl" />
@@ -469,6 +470,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
             {d.hero_date && <p className="mt-6 text-[13px] uppercase tracking-[0.25em] text-white/85">{date}</p>}
             {d.hero_button && <Btn onClick={() => scrollTo("lovus-event")}>{c.hero.button}</Btn>}
           </div>
+          <div aria-hidden="true" style={{ flexGrow: 1 - heroPosition }} />
         </section>
       )}
 
@@ -477,16 +479,17 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
         {heroSlides.map((src, i) => (
           <motion.img key={src + i} src={src} alt="" fetchPriority={i === 0 ? "high" : "auto"} loading={i === 0 ? "eager" : "lazy"}
             className="absolute inset-0 w-full h-full object-cover"
-            animate={{ opacity: i === activeSlide ? 1 : 0, scale: reduce ? 1 : !c.hero.slideshow ? [1, 1.06, 1] : i === activeSlide ? 1.12 : 1 }}
-            transition={{ opacity: { duration: 1.4 }, scale: { duration: c.hero.slideshow ? 6 : 18, ease: "linear", repeat: !reduce && !c.hero.slideshow ? Infinity : 0 } }} />
+            animate={{ opacity: i === activeSlide ? 1 : 0, scale: reduce ? 1 : [1.02, 1.08, 1.02], x: reduce ? 0 : [0, 6, 0] }}
+            transition={{ opacity: { duration: 1.4 }, scale: { duration: 18, ease: "easeInOut", repeat: reduce ? 0 : Infinity }, x: { duration: 18, ease: "easeInOut", repeat: reduce ? 0 : Infinity } }} />
         ))}
         <div className="absolute inset-0 bg-black/40" />
         {c.hero.slideshow && heroSlides.length > 1 && <>
           <button type="button" aria-label="Précédent" onClick={() => setSlide((s) => (s - 1 + heroSlides.length) % heroSlides.length)} className="absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronLeft className="w-8 h-8" strokeWidth={1} /></button>
           <button type="button" aria-label="Suivant" onClick={() => setSlide((s) => (s + 1) % heroSlides.length)} className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronRight className="w-8 h-8" strokeWidth={1} /></button>
         </>}
-        <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-6 text-white">
-          <div style={heroShift}><motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { delay: 1, duration: 1 } })}>
+        <div className="relative z-10 h-full flex flex-col items-center text-center px-6 pt-24 pb-20 text-white">
+          <div aria-hidden="true" style={{ flexGrow: heroPosition }} />
+          <div className="w-full shrink-0"><motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { delay: 1, duration: 1 } })}>
             {variant === 3 ? (data.guest_name && <p className="text-[13px] uppercase tracking-[0.25em] text-white/85">Cher·e {data.guest_name}</p>) : d.hero_eyebrow && c.hero.eyebrow && <Deco light>{c.hero.eyebrow}</Deco>}
             {d.hero_names && <h1 className="mt-4 text-[44px] sm:text-[64px] md:text-[110px] leading-[1.1] break-words" style={script}>
               {variant !== 3 && data.guest_name ? data.guest_name : c.hero.title ? c.hero.title : <>{data.bride_name} <span style={{ color: gold }}>&amp;</span> {data.groom_name}</>}
@@ -494,6 +497,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
             {d.hero_date && <p className="mt-3 text-[13px] uppercase tracking-[0.25em] text-white/85">{date}</p>}
             {d.hero_button && <Btn onClick={() => scrollTo("lovus-event")}>{c.hero.button}</Btn>}
           </motion.div></div>
+          <div aria-hidden="true" style={{ flexGrow: 1 - heroPosition }} />
         </div>
       </section>}
 

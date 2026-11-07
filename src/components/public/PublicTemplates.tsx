@@ -1343,7 +1343,7 @@ function GiftsCTASection({ wedding, accent, primary, headingFont, dark }: { wedd
 
   const hasCagnotte = !!(cagnotte && (cagnotte.payment_url || cagnotte.iban));
   const hasGifts = giftCount > 0;
-  if (!hasCagnotte && !hasGifts) return null;
+  if (cagnotte?.show_on_invitation === false || (!hasCagnotte && !hasGifts)) return null;
 
   return (
     <section className="py-20 md:py-24 px-6" style={{ backgroundColor: dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)' }}>
@@ -1361,21 +1361,21 @@ function GiftsCTASection({ wedding, accent, primary, headingFont, dark }: { wedd
         <div className="flex flex-wrap gap-4 justify-center">
           {hasCagnotte && (
             cagnotte.payment_url ? (
-              <a href={cagnotte.payment_url} target="_blank" rel="noreferrer"
+              <a href={`/${wedding.slug}/cadeaux`}
                 className="inline-block px-8 py-4 text-sm tracking-widest uppercase text-white"
                 style={{ backgroundColor: primary }}>
-                Participer à la cagnotte
+                Cadeaux & dons
               </a>
             ) : (
-              <a href={`/${wedding.slug}/rsvp/confirmation`}
+              <a href={`/${wedding.slug}/cadeaux`}
                 className="inline-block px-8 py-4 text-sm tracking-widest uppercase text-white"
                 style={{ backgroundColor: primary }}>
-                Participer à la cagnotte
+                Cadeaux & dons
               </a>
             )
           )}
           {hasGifts && (
-            <a href={`/${wedding.slug}/rsvp`}
+            <a href={`/${wedding.slug}/cadeaux`}
               className="inline-block px-8 py-4 text-sm tracking-widest uppercase"
               style={{ border: `1px solid ${accent}`, color: dark ? '#fff' : '#1a1a1a' }}>
               Voir la liste de cadeaux

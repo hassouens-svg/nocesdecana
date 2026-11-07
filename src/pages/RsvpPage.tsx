@@ -4,11 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
+import { searchRsvpCandidates, type RsvpCandidate } from "@/lib/rsvpSearch";
 
 const DIETARY_OPTIONS = ["Végétarien", "Vegan", "Sans gluten", "Sans lactose", "Halal", "Kasher"];
 
-const normName = (s?: string | null) =>
-  (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 
 /**
  * Standard Noces de Cana RSVP. `embedSlug` renders only the form inside an
@@ -36,7 +35,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
     roster_id: null as string | null,
   });
 
-  const [roster, setRoster] = useState<{ id: string; first_name: string; last_name: string | null; already_registered?: boolean }[]>([]);
+  const [roster, setRoster] = useState<RsvpCandidate[]>([]);
 
   useEffect(() => {
     if (!slug) return;
@@ -46,7 +45,8 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
       if (w) {
         const { data: m } = await supabase.from("menus").select("*").eq("wedding_id", w.id);
         setMenus(m || []);
-        const { data: r } = await (supabase as any).rpc("rsvp_get_roster", { _slug: slug });
+        const { data: r, error } = await supabase.rpc("rsvp_get_candidates", { _slug: slug });
+        if (error) toast.error("La recherche des invités est indisponible. Vous pouvez saisir votre nom manuellement.");
         if (Array.isArray(r)) setRoster(r);
       }
       setLoading(false);
@@ -173,7 +173,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
             giftsIntro = (c as any).intro_message || "";
             giftsTitle = (c as any).title || "";
             cagnottePaymentUrl = (c as any).payment_url || "";
-            giftsUrl = `${window.location.origin}/${slug}/rsvp/confirmation?guest=${savedId}&name=${encodeURIComponent(form.first_name)}`;
+            giftsUrl = `${window.location.origin}/${slug}/cadeaux`;
             const { data: gi } = await supabase.from("gift_items").select("title,price,image_url,external_url").eq("wedding_id", wedding.id).is("reserved_by_name", null).order("created_at", { ascending: false }).limit(6);
             giftsList = gi || [];
           }
@@ -299,7 +299,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
                     if (!ok) return;
                   }
                   const s = smartSplitName(r.first_name, r.last_name);
-                  setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.id });
+                  setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.roster_id });
                 }}
                 roster={roster}
                 queryValue={`${form.first_name} ${form.last_name}`.trim()}
@@ -317,7 +317,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
                     if (!ok) return;
                   }
                   const s = smartSplitName(r.first_name, r.last_name);
-                  setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.id });
+                  setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.roster_id });
                 }}
                 roster={roster}
                 queryValue={`${form.first_name} ${form.last_name}`.trim()}
@@ -516,29 +516,13 @@ const NameSuggestField = ({
   label: string;
   value: string;
   onChange: (v: string) => void;
-  onPick: (r: { id: string; first_name: string; last_name: string | null; already_registered?: boolean }) => void;
-  roster: { id: string; first_name: string; last_name: string | null; already_registered?: boolean }[];
+  onPick: (r: RsvpCandidate) => void;
+  roster: RsvpCandidate[];
   queryValue: string;
   required?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
-  const q = normName(queryValue || value);
-  const suggestions = useMemo(() => {
-    if (!q || q.length < 2 || roster.length === 0) return [];
-    return roster
-      .map((r) => {
-        const full = normName(`${r.first_name} ${r.last_name || ""}`);
-        const swap = normName(`${r.last_name || ""} ${r.first_name}`);
-        const score = full.startsWith(q) || swap.startsWith(q) ? 2
-          : full.includes(q) || swap.includes(q) ? 1
-          : 0;
-        return { r, score };
-      })
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 6)
-      .map((x) => x.r);
-  }, [q, roster]);
+  const suggestions = useMemo(() => searchRsvpCandidates(roster, queryValue || value), [queryValue, value, roster]);
 
   return (
     <div className="relative">

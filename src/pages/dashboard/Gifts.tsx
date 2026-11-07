@@ -4,9 +4,11 @@ import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { giftSettingsSchema } from "@/lib/gifts";
 
 export default function Gifts() {
-  const { wedding } = useWedding();
+  const { wedding, refresh } = useWedding();
   const [tab, setTab] = useState<"list" | "cagnotte">("list");
   const [items, setItems] = useState<any[]>([]);
   const [cag, setCag] = useState<any>(null);
@@ -20,24 +22,34 @@ export default function Gifts() {
       supabase.from("cagnotte").select("*").eq("wedding_id", wedding.id).maybeSingle(),
     ]);
     setItems(g || []);
-    setCag(c || { wedding_id: wedding.id, title: "Notre voyage de noces", goal_amount: 3000, current_amount: 0 });
+    setCag(c || { wedding_id: wedding.id, title: "Un cadeau pour les mariés", goal_amount: null, current_amount: 0, show_on_invitation: true, show_after_rsvp: false, payment_button_label: "Faire un cadeau" });
   };
   useEffect(() => { load(); }, [wedding]);
 
   if (!wedding) return null;
 
   const saveCag = async () => {
-    const payload: any = { ...cag };
+    const parsed = giftSettingsSchema.safeParse({ ...cag, current_amount: Number(cag.current_amount || 0), goal_amount: cag.goal_amount ? Number(cag.goal_amount) : null, payment_button_label: cag.payment_button_label || "Faire un cadeau", show_on_invitation: cag.show_on_invitation !== false, show_after_rsvp: !!cag.show_after_rsvp });
+    if (!parsed.success) { toast.error("Vérifiez les textes, les montants et le lien de paiement (https://)."); return; }
+    const payload: any = { ...parsed.data, wedding_id: wedding.id };
     const res = cag.id ? await supabase.from("cagnotte").update(payload).eq("id", cag.id) : await supabase.from("cagnotte").insert(payload);
-    if (res.error) toast.error(res.error.message); else { toast.success("Cagnotte enregistrée"); load(); }
+    if (res.error) toast.error(res.error.message); else {
+      toast.success("Cadeaux et dons enregistrés");
+      await refresh(); load();
+    }
   };
 
   const del = async (id: string) => { if (!confirm("Supprimer ?")) return; await supabase.from("gift_items").delete().eq("id", id); load(); };
 
   return (
-    <DashboardLayout title="Cadeaux & Cagnotte">
+    <DashboardLayout title="Cadeaux & dons">
+      {cag && <div className="mb-6 border-y border-border py-4 space-y-3">
+        <label className="flex items-center gap-3"><input type="checkbox" checked={cag.show_on_invitation !== false} onChange={e => setCag({ ...cag, show_on_invitation: e.target.checked })} />Afficher sur la page d’invitation</label>
+        <label className="flex items-center gap-3"><input type="checkbox" checked={!!cag.show_after_rsvp} onChange={e => setCag({ ...cag, show_after_rsvp: e.target.checked })} />Afficher après la réponse au RSVP</label>
+        <Button onClick={saveCag}>Enregistrer la visibilité</Button>
+      </div>}
       <div className="flex gap-2 mb-6">
-        {[["list", "Liste de cadeaux"], ["cagnotte", "Cagnotte"]].map(([v, l]) => (
+        {[["list", "Liste de cadeaux"], ["cagnotte", "Dons / cagnotte"]].map(([v, l]) => (
           <button key={v} onClick={() => setTab(v as any)} className={`px-4 py-2 text-sm ${tab === v ? "bg-soft-black text-ivory" : "border border-border bg-card"}`}>{l}</button>
         ))}
       </div>
@@ -115,10 +127,11 @@ export default function Gifts() {
         <div className="max-w-xl bg-card border border-border p-6 space-y-3">
           <input value={cag.title || ""} onChange={e => setCag({ ...cag, title: e.target.value })} placeholder="Titre" className="w-full bg-secondary/40 border border-border py-2 px-3 display text-lg" />
           <textarea value={cag.description || ""} onChange={e => setCag({ ...cag, description: e.target.value })} placeholder="Description" rows={3} className="w-full bg-secondary/40 border border-border py-2 px-3" />
-          <div className="grid grid-cols-2 gap-3">
+          <label className="flex items-center gap-3"><input type="checkbox" checked={Number(cag.goal_amount) > 0} onChange={e => setCag({ ...cag, goal_amount: e.target.checked ? 3000 : null })} />Cagnotte avec un objectif</label>
+          {Number(cag.goal_amount) > 0 && <div className="grid grid-cols-2 gap-3">
             <div><label className="text-xs uppercase tracking-widest text-foreground/60">Objectif (€)</label><input type="number" value={cag.goal_amount || 0} onChange={e => setCag({ ...cag, goal_amount: +e.target.value })} className="w-full bg-secondary/40 border border-border py-2 px-3" /></div>
             <div><label className="text-xs uppercase tracking-widest text-foreground/60">Reçu (€)</label><input type="number" value={cag.current_amount || 0} onChange={e => setCag({ ...cag, current_amount: +e.target.value })} className="w-full bg-secondary/40 border border-border py-2 px-3" /></div>
-          </div>
+          </div>}
 
           <div className="border-t border-border pt-4 mt-2 space-y-3">
             <label className="flex items-start gap-3 cursor-pointer">
@@ -139,7 +152,8 @@ export default function Gifts() {
             <p className="text-[11px] text-foreground/50 mt-1">Astuce Revolut : ouvre l'app → Paiements → "Mon @username" → copie le lien <code>revolut.me/…</code>. Tes invités cliqueront sur un bouton « Donner » qui les emmène directement sur la page de paiement.</p>
           </div>
           <input value={cag.iban || ""} onChange={e => setCag({ ...cag, iban: e.target.value })} placeholder="IBAN (optionnel — alternative au lien)" className="w-full bg-secondary/40 border border-border py-2 px-3" />
-          <div className="h-2 bg-secondary"><div className="h-full bg-gradient-gold" style={{ width: `${Math.min(100, (cag.current_amount / cag.goal_amount) * 100 || 0)}%` }} /></div>
+          <label className="block text-sm">Texte du bouton de don<input aria-label="Texte du bouton de don" maxLength={100} value={cag.payment_button_label || ""} onChange={e => setCag({ ...cag, payment_button_label: e.target.value })} className="mt-2 w-full bg-secondary/40 border border-border py-2 px-3" /></label>
+          {Number(cag.goal_amount) > 0 && <div className="h-2 bg-secondary"><div className="h-full bg-gradient-gold" style={{ width: `${Math.min(100, (cag.current_amount / cag.goal_amount) * 100 || 0)}%` }} /></div>}
           <button onClick={saveCag} className="px-6 py-2 bg-soft-black text-ivory text-sm uppercase tracking-widest">Enregistrer</button>
         </div>
       )}

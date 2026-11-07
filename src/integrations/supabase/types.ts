@@ -115,8 +115,10 @@ export type Database = {
           iban: string | null
           id: string
           intro_message: string | null
+          payment_button_label: string
           payment_url: string | null
           show_after_rsvp: boolean
+          show_on_invitation: boolean
           title: string
           wedding_id: string
         }
@@ -128,8 +130,10 @@ export type Database = {
           iban?: string | null
           id?: string
           intro_message?: string | null
+          payment_button_label?: string
           payment_url?: string | null
           show_after_rsvp?: boolean
+          show_on_invitation?: boolean
           title?: string
           wedding_id: string
         }
@@ -141,8 +145,10 @@ export type Database = {
           iban?: string | null
           id?: string
           intro_message?: string | null
+          payment_button_label?: string
           payment_url?: string | null
           show_after_rsvp?: boolean
+          show_on_invitation?: boolean
           title?: string
           wedding_id?: string
         }
@@ -2751,6 +2757,16 @@ export type Database = {
       rsvp_add_plus_ones: {
         Args: { _inviter_id: string; _people: Json; _wedding_id: string }
         Returns: undefined
+      }
+      rsvp_get_candidates: {
+        Args: { _slug: string }
+        Returns: {
+          already_registered: boolean
+          first_name: string
+          id: string
+          last_name: string
+          roster_id: string
+        }[]
       }
       rsvp_get_guest_summary: {
         Args: { _guest_id: string; _slug: string }

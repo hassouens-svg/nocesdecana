@@ -40,7 +40,7 @@ export interface LovusContent {
   stay: { title: string; text: string; button: string };
   rsvp: { title: string; intro: string; button: string };
   footer: { text: string; button: string };
-  /** Which name/date texts are shown, and how far the hero text is pushed down (0–40 %) */
+  /** Hero placement from top (-50) through centre (0) to bottom (50). */
   display: LovusDisplay;
   hidden: LovusSectionId[];
   blocks: LovusBlock[];
@@ -156,7 +156,7 @@ export function resolveLovusContent(raw: unknown): LovusContent {
       const raw = r.display && typeof r.display === "object" ? r.display : {};
       const out = { ...D.display };
       for (const k of Object.keys(out) as (keyof LovusDisplay)[]) {
-        if (k === "hero_offset") { const n = Number(raw[k]); out.hero_offset = Number.isFinite(n) ? Math.max(0, Math.min(40, Math.round(n))) : 0; }
+        if (k === "hero_offset") { const n = Number(raw[k]); out.hero_offset = Number.isFinite(n) ? Math.max(-50, Math.min(50, Math.round(n))) : 0; }
         else if (typeof raw[k] === "boolean") (out as any)[k] = raw[k];
       }
       return out;

@@ -4,6 +4,7 @@ import lovusThumb3 from "@/assets/lovus/hero-1.jpg";
 import { INVITATION_TEMPLATES, isLovus } from "@/invitations/registry";
 import { LovusEditorPanel } from "@/pages/dashboard/LovusEditor";
 import { useState, useEffect, useRef, useMemo } from "react";
+import { mergePageDraft } from "@/lib/pageDraft";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { useWedding } from "@/hooks/useWedding";
@@ -44,6 +45,7 @@ export default function MyPage() {
   const [tab, setTab] = useState("design");
   const [previewMode, setPreviewMode] = useState<"site" | "envelope">("site");
   const [editingEnvelope, setEditingEnvelope] = useState(false);
+  const serverDraft = useRef<Record<string, any> | null>(null);
   const [previewKey, setPreviewKey] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const [recording, setRecording] = useState(false);
@@ -101,7 +103,13 @@ export default function MyPage() {
     if (rec && rec.state !== "inactive") rec.stop();
   };
 
-  useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [], palette_colors: wedding.palette_colors || [] }); }, [wedding]);
+  useEffect(() => {
+    if (!wedding) return;
+    const incoming = { ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [], palette_colors: wedding.palette_colors || [] };
+    const previous = serverDraft.current;
+    setF((current: any) => mergePageDraft(current, previous, incoming));
+    serverDraft.current = incoming;
+  }, [wedding]);
 
   // Auto-refresh preview iframe when key visual fields change (debounced + auto-saved draft)
   const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.envelope_message}|${f.envelope_monogram}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}|${f.photo_shape}|${f.program_style}|${JSON.stringify(f.section_images || {})}|${f.music_enabled}|${f.music_url}|${f.music_autoplay}|${f.music_loop}|${f.effects_hearts}|${f.effects_petals}|${f.effects_confetti}|${f.floating_photos_enabled}|${(f.floating_photos||[]).join(',')}` : "", [f]);
@@ -120,8 +128,6 @@ export default function MyPage() {
         reception_image_url: f.reception_image_url || null,
         closing_image_url: f.closing_image_url || null,
         envelope_intro_enabled: !!f.envelope_intro_enabled,
-        envelope_message: f.envelope_message ?? null,
-        envelope_monogram: f.envelope_monogram || null,
         photo_shape: f.photo_shape || 'square',
         program_style: f.program_style || 'timeline',
         section_images: f.section_images || {},
@@ -643,9 +649,10 @@ export default function MyPage() {
             <Section title="Contenu principal">
               <Field label="Message d'accueil (court)"><input value={f.welcome_message || ""} onChange={e => setF({ ...f, welcome_message: e.target.value })} className="input" /></Field>
               <Field label="Notre histoire"><textarea value={f.story_text || ""} onChange={e => setF({ ...f, story_text: e.target.value })} rows={5} className="input" /></Field>
-              <Field label="Don / cagnotte — texte"><input value={f.donation_text || ""} onChange={e => setF({ ...f, donation_text: e.target.value })} className="input" /></Field>
+              {isLovus(f.invitation_template) ? <Button asChild variant="outline"><a href="/dashboard/cadeaux">Cadeaux & dons</a></Button> : <><Field label="Don / cagnotte — texte"><input value={f.donation_text || ""} onChange={e => setF({ ...f, donation_text: e.target.value })} className="input" /></Field>
               <Field label="Don — label bouton"><input value={f.donation_button_label || ""} onChange={e => setF({ ...f, donation_button_label: e.target.value })} className="input" /></Field>
               <Field label="Don — URL externe"><input value={f.donation_url || ""} onChange={e => setF({ ...f, donation_url: e.target.value })} className="input" placeholder="https://…" /></Field>
+              </>}
             </Section>
           )}
 

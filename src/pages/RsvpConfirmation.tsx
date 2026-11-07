@@ -4,6 +4,8 @@ import { Download, Loader2, Sparkles, Gift, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { generateInvitationPdf } from "@/lib/invitationPdf";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { giftVisible, paymentLabel, giftProgress } from "@/lib/gifts";
 
 const formatDate = (iso?: string | null) => {
   if (!iso) return null;
@@ -12,7 +14,7 @@ const formatDate = (iso?: string | null) => {
   } catch { return iso; }
 };
 
-const RsvpConfirmation = () => {
+const RsvpConfirmation = ({ giftsOnly = false }: { giftsOnly?: boolean }) => {
   const { slug } = useParams();
   const [params] = useSearchParams();
   const name = params.get("name") || "";
@@ -41,13 +43,13 @@ const RsvpConfirmation = () => {
       if (w) {
         const { data: c } = await supabase.from("cagnotte").select("*").eq("wedding_id", w.id).maybeSingle();
         setCagnotte(c);
-        if ((c as any)?.show_after_rsvp) {
+        if (giftsOnly || giftVisible(c, "after")) {
           const { data: gi } = await supabase.from("gift_items").select("*").eq("wedding_id", w.id).order("created_at", { ascending: false });
           setGifts(gi || []);
         }
       }
     })();
-  }, [slug, guestId]);
+  }, [slug, guestId, giftsOnly]);
 
   const handleDownload = async () => {
     if (!wedding || !guest) return;
@@ -90,6 +92,7 @@ const RsvpConfirmation = () => {
     const who = window.prompt("Votre prénom et nom (pour réserver ce cadeau)", name || "");
     if (!who) return;
     const note = window.prompt("Un petit mot pour les mariés (optionnel)") || null;
+    if (who.trim().length > 100 || (note?.length || 0) > 1000) return toast.error("Votre nom ou votre message est trop long.");
     const { error } = await supabase
       .from("gift_items")
       .update({ reserved_by_name: who, reservation_note: note, reserved_at: new Date().toISOString() })
@@ -100,12 +103,12 @@ const RsvpConfirmation = () => {
   };
 
   const showInvitation = guest && guest.rsvp_status === "yes";
-  const showGifts = (cagnotte as any)?.show_after_rsvp;
+  const showGifts = giftsOnly || giftVisible(cagnotte, "after");
   const primary = wedding?.primary_color || "#9CAF88";
 
   return (
     <div className="min-h-screen bg-gradient-ivory px-6 py-12">
-      <div className="max-w-xl w-full mx-auto text-center animate-fade-up">
+      {!giftsOnly && <div className="max-w-xl w-full mx-auto text-center animate-fade-up">
         <Sparkles className="w-12 h-12 text-gold-dark mx-auto mb-8" strokeWidth={1.2} />
         <div className="eyebrow mb-4">Réponse enregistrée</div>
         <h1 className="display text-4xl md:text-6xl text-soft-black mb-6 text-balance">
@@ -138,15 +141,16 @@ const RsvpConfirmation = () => {
         <Link to={`/${slug}`} className="inline-block text-xs uppercase tracking-widest text-foreground/60 hover:text-gold-dark mt-4">
           ← Retour à la page
         </Link>
-      </div>
+      </div>}
+      {giftsOnly && <div className="max-w-5xl mx-auto"><Link to={`/${slug}`} className="text-sm text-foreground/70">← Retour à l’invitation</Link></div>}
 
       {showGifts && (
-        <div className="max-w-5xl mx-auto mt-16 animate-fade-up">
+        <div className={`max-w-5xl mx-auto ${giftsOnly ? "mt-8" : "mt-16"} animate-fade-up`}>
           <div className="text-center mb-10">
             <Gift className="w-10 h-10 mx-auto mb-4" style={{ color: primary }} strokeWidth={1.2} />
-            <div className="eyebrow mb-3">Liste de cadeaux & cagnotte</div>
+            <div className="eyebrow mb-3">Cadeaux & dons</div>
             <h2 className="display text-3xl md:text-4xl text-soft-black mb-4 text-balance">
-              {(cagnotte as any)?.title || "Notre cagnotte"}
+              {(cagnotte as any)?.title || "Un cadeau pour les mariés"}
             </h2>
             <p className="text-foreground/70 max-w-2xl mx-auto leading-relaxed whitespace-pre-line">
               {(cagnotte as any)?.intro_message ||
@@ -155,21 +159,22 @@ const RsvpConfirmation = () => {
             <div className="gold-divider" />
           </div>
 
-          {(cagnotte as any)?.payment_url && (
-            <div className="bg-background border border-border p-6 mb-8 text-center shadow-soft">
+          {(cagnotte?.payment_url || cagnotte?.iban) && (
+            <div className="py-6 mb-8 text-center border-y border-border">
               {(cagnotte as any)?.description && <p className="text-sm text-foreground/70 mb-4">{(cagnotte as any).description}</p>}
-              <a
+              {giftProgress(cagnotte) !== null && <div className="max-w-md mx-auto mb-5"><div className="h-2 bg-secondary"><div className="h-full bg-primary" style={{ width: `${giftProgress(cagnotte)}%` }} /></div><p className="mt-2 text-sm">{Number(cagnotte.current_amount || 0).toLocaleString("fr-FR")} € / {Number(cagnotte.goal_amount).toLocaleString("fr-FR")} €</p></div>}
+              {cagnotte?.iban && <p className="mb-4 break-all text-sm">IBAN : {cagnotte.iban}</p>}
+              {cagnotte?.payment_url?.startsWith("https://") && <Button asChild><a
                 href={(cagnotte as any).payment_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block px-8 py-3 text-ivory text-sm uppercase tracking-widest hover:opacity-90"
-                style={{ backgroundColor: primary }}
               >
-                Participer à la cagnotte
-              </a>
+                {paymentLabel(cagnotte)}
+              </a></Button>}
             </div>
           )}
 
+          {gifts.length > 0 && <h2 className="display text-3xl text-center mb-6">Notre liste de cadeaux</h2>}
           {gifts.length > 0 && (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
               {gifts.map((g) => (
@@ -181,9 +186,9 @@ const RsvpConfirmation = () => {
                   {g.description && <p className="text-sm text-foreground/70 mt-1 line-clamp-3">{g.description}</p>}
                   <div className="mt-3 flex items-center justify-between text-sm">
                     <span className="font-medium">{Number(g.price || 0).toLocaleString("fr-FR")} €</span>
-                    {g.external_url && (
+                    {g.external_url?.startsWith("https://") && (
                       <a href={g.external_url} target="_blank" rel="noopener noreferrer" className="text-xs inline-flex items-center gap-1 text-foreground/60 hover:text-foreground">
-                        Voir <ExternalLink className="w-3 h-3" />
+                        Acheter sur le site <ExternalLink className="w-3 h-3" />
                       </a>
                     )}
                   </div>

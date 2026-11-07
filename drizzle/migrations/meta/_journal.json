@@ -29,6 +29,20 @@
       "when": 1793975903405,
       "tag": "0003_invitation_content",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794031486789,
+      "tag": "0004_invitation_gift_visibility_and_complete_roster",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794031610426,
+      "tag": "0005_rsvp_candidate_source_identity",
+      "breakpoints": true
     }
   ]
 }

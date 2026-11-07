@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { resolveLovusContent } from "@/invitations/lovusContent";
 import { emailProgram } from "@/invitations/mapWedding";
 
-describe("Lovus split welcome screen", () => {
-  it("separates photos and texts by default, with 'vous invitent' under the names", () => {
+describe("Lovus welcome screen", () => {
+  it("keeps the texts on the slideshow photo by default", () => {
     const c = resolveLovusContent({});
-    expect(c.display.hero_split).toBe(true);
+    expect(c.display.hero_split).toBe(false);
     expect(c.hero.subtitle).toBe("vous invitent");
   });
-  it("keeps the text-on-photo layout when the couple unticks it", () => {
-    expect(resolveLovusContent({ display: { hero_split: false } }).display.hero_split).toBe(false);
+  it("switches to framed photos with texts below when the couple ticks it", () => {
+    expect(resolveLovusContent({ display: { hero_split: true } }).display.hero_split).toBe(true);
   });
 });
 

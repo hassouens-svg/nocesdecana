@@ -284,7 +284,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
             <Check label="Activer le diaporama" value={c.hero.slideshow} onChange={(v) => set("hero", { slideshow: v })} />
             {c.hero.slideshow ? <PhotoList label="Photos du diaporama" value={c.hero.slides} onChange={(v) => set("hero", { slides: v })} upload={upload} max={5} />
               : <Photo label="Photo unique d'accueil" value={c.hero.photo || c.hero.slides[0] || data.photos.main || ""} onChange={(v) => set("hero", { photo: v })} upload={upload} />}
-            {tplId === "lovus" && <Check label="Photos en haut, texte en dessous (sur la couleur du site)" value={c.display.hero_split} onChange={(v) => set("display", { hero_split: v })} />}
+            {tplId === "lovus" && <Check label="Photos encadrées en haut, texte en dessous (décoché : texte sur la photo)" value={c.display.hero_split} onChange={(v) => set("display", { hero_split: v })} />}
             <Txt label="Grand titre (vide = vos prénoms)" value={c.hero.title} onChange={(v) => set("hero", { title: v })} />
             {splitHero ? <Txt label="Texte sous les prénoms" value={c.hero.subtitle} onChange={(v) => set("hero", { subtitle: v })} />
               : <Txt label="Petit titre" value={c.hero.eyebrow} onChange={(v) => set("hero", { eyebrow: v })} />}

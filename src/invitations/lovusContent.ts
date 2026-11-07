@@ -78,7 +78,7 @@ export const LOVUS_DEFAULTS: LovusContent = {
   gifts: { title: "Un cadeau pour les mariés", text: "Votre présence est notre plus beau cadeau. Si vous souhaitez nous gâter, c'est par ici." },
   rsvp: { title: "Confirmez votre présence", intro: "", button: "Je réponds" },
   footer: { text: "", button: "Je réponds" },
-  display: { header_names: true, hero_eyebrow: true, hero_names: true, hero_date: true, hero_button: true, middle_names: true, couple_names: true, footer_names: true, hero_offset: 0, hero_split: true },
+  display: { header_names: true, hero_eyebrow: true, hero_names: true, hero_date: true, hero_button: true, middle_names: true, couple_names: true, footer_names: true, hero_offset: 0, hero_split: false },
   layout: { font: 100, spacing: 100, sections: {} },
   hidden: [],
   blocks: [],

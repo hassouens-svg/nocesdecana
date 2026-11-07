@@ -22,7 +22,7 @@ export const STORY_SHAPES = [
 
 export interface LovusContent {
   header: { rsvp_label: string };
-  hero: { slides: string[]; eyebrow: string; title: string; button: string };
+  hero: { slides: string[]; slideshow: boolean; photo: string; eyebrow: string; title: string; button: string };
   couple: { bride_photo: string; groom_photo: string; bride_text: string; groom_text: string; message: string };
   story: { title: string; text: string; photo: string; shape: string; side: string };
   quote: { text: string; author: string; background: string };
@@ -50,7 +50,7 @@ export interface LovusContent {
 
 export const LOVUS_DEFAULTS: LovusContent = {
   header: { rsvp_label: "RSVP" },
-  hero: { slides: [], eyebrow: "Nous vous invitons", title: "", button: "Ouvrir l'invitation" },
+  hero: { slides: [], slideshow: true, photo: "", eyebrow: "Nous vous invitons", title: "", button: "Ouvrir l'invitation" },
   couple: { bride_photo: "", groom_photo: "", bride_text: "", groom_text: "", message: "" },
   story: { title: "Notre histoire", text: "", photo: "", shape: "circle", side: "left" },
   quote: {
@@ -99,10 +99,17 @@ function merge<T extends Record<string, unknown>>(def: T, raw: unknown): T {
     if (k === "step_photos") out[k] = Array.isArray(r[k]) ? (r[k] as unknown[]).map(safeUrl) : [];
     else if (k === "photos" && "colors" in def) out[k] = urls(r[k]).slice(0, 2);
     else if (Array.isArray(d)) out[k] = k === "colors" ? (Array.isArray(r[k]) ? (r[k] as unknown[]).filter((c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)) : d) : urls(r[k]);
+    else if (typeof d === "boolean") out[k] = typeof r[k] === "boolean" ? r[k] : d;
     else if (/photo|background/.test(k)) out[k] = safeUrl(r[k]);
     else out[k] = str(r[k], d as string);
   }
   return out as T;
+}
+
+export function resolveLovusHeroPhotos(hero: LovusContent["hero"], weddingPhotos: string[], examples: string[]): string[] {
+  const photos = hero.slides.length ? hero.slides : weddingPhotos.filter(Boolean);
+  if (!hero.slideshow) return [hero.photo || photos[0] || examples[0]].filter(Boolean);
+  return photos.length ? photos : examples;
 }
 
 /** Builds a complete, valid display order (missing sections/blocks are appended). */

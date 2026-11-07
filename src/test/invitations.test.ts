@@ -41,8 +41,23 @@ describe("Lovus", () => {
   });
 });
 
-import { resolveLovusContent } from "@/invitations/lovusContent";
+import { resolveLovusContent, resolveLovusHeroPhotos } from "@/invitations/lovusContent";
 describe("Lovus content", () => {
+  it("shows exactly the chosen photo when the slideshow is disabled, without discarding slides", () => {
+    const c = resolveLovusContent({ hero: { slideshow: false, photo: "https://a.fr/unique.jpg", slides: ["https://a.fr/1.jpg", "https://a.fr/2.jpg"] } });
+    expect(c.hero.slideshow).toBe(false);
+    expect(resolveLovusHeroPhotos(c.hero, ["https://a.fr/main.jpg"], ["https://a.fr/example.jpg"])).toEqual(["https://a.fr/unique.jpg"]);
+    expect(c.hero.slides).toHaveLength(2);
+  });
+  it("uses the existing first photo when no dedicated single photo is chosen", () => {
+    const c = resolveLovusContent({ hero: { slideshow: false, slides: ["https://a.fr/1.jpg", "https://a.fr/2.jpg"] } });
+    expect(resolveLovusHeroPhotos(c.hero, [], ["https://a.fr/example.jpg"])).toEqual(["https://a.fr/1.jpg"]);
+  });
+  it("preserves existing slideshows and never adds sample photos to a couple's single photo", () => {
+    const c = resolveLovusContent({});
+    expect(c.hero.slideshow).toBe(true);
+    expect(resolveLovusHeroPhotos(c.hero, ["https://a.fr/main.jpg"], ["https://a.fr/example.jpg"])).toEqual(["https://a.fr/main.jpg"]);
+  });
   it("keeps defaults and drops payment-unsafe links", () => {
     const c = resolveLovusContent({ hero: { button: "Entrer" }, blocks: [{ id: "a", after: "quote", title: "Dons", text: "", button: "Donner", url: "javascript:alert(1)" }] });
     expect(c.hero.button).toBe("Entrer");

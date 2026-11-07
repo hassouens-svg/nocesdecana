@@ -5,6 +5,7 @@ import { INVITATION_TEMPLATES, isLovus } from "@/invitations/registry";
 import { LovusEditorPanel } from "@/pages/dashboard/LovusEditor";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
+import { Button } from "@/components/ui/button";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { TEMPLATES, FONT_PAIRS, PALETTES_BY_TEMPLATE } from "@/lib/templates";
@@ -42,6 +43,7 @@ export default function MyPage() {
   const [f, setF] = useState<any>(null);
   const [tab, setTab] = useState("design");
   const [previewMode, setPreviewMode] = useState<"site" | "envelope">("site");
+  const [editingEnvelope, setEditingEnvelope] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const [recording, setRecording] = useState(false);
@@ -102,7 +104,7 @@ export default function MyPage() {
   useEffect(() => { if (wedding) setF({ ...wedding, accommodations: wedding.accommodations || [], program_items: wedding.program_items || [], rsvp_questions: wedding.rsvp_questions || [], palette_colors: wedding.palette_colors || [] }); }, [wedding]);
 
   // Auto-refresh preview iframe when key visual fields change (debounced + auto-saved draft)
-  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}|${f.photo_shape}|${f.program_style}|${JSON.stringify(f.section_images || {})}|${f.music_enabled}|${f.music_url}|${f.music_autoplay}|${f.music_loop}|${f.effects_hearts}|${f.effects_petals}|${f.effects_confetti}|${f.floating_photos_enabled}|${(f.floating_photos||[]).join(',')}` : "", [f]);
+  const visualKey = useMemo(() => f ? `${f.template_id}|${f.primary_color}|${f.secondary_color}|${f.font_pair}|${f.hero_image_url}|${f.envelope_intro_enabled}|${f.envelope_message}|${f.envelope_monogram}|${f.story_image_url}|${f.ceremony_image_url}|${f.reception_image_url}|${f.closing_image_url}|${f.photo_shape}|${f.program_style}|${JSON.stringify(f.section_images || {})}|${f.music_enabled}|${f.music_url}|${f.music_autoplay}|${f.music_loop}|${f.effects_hearts}|${f.effects_petals}|${f.effects_confetti}|${f.floating_photos_enabled}|${(f.floating_photos||[]).join(',')}` : "", [f]);
   useEffect(() => {
     if (!f || !wedding) return;
     const handle = setTimeout(async () => {
@@ -118,6 +120,8 @@ export default function MyPage() {
         reception_image_url: f.reception_image_url || null,
         closing_image_url: f.closing_image_url || null,
         envelope_intro_enabled: !!f.envelope_intro_enabled,
+        envelope_message: f.envelope_message ?? null,
+        envelope_monogram: f.envelope_monogram || null,
         photo_shape: f.photo_shape || 'square',
         program_style: f.program_style || 'timeline',
         section_images: f.section_images || {},
@@ -162,6 +166,8 @@ export default function MyPage() {
       palette_colors: f.palette_colors || [],
       palette_image_url: f.palette_image_url || null,
       envelope_intro_enabled: !!f.envelope_intro_enabled,
+      envelope_message: f.envelope_message ?? null,
+      envelope_monogram: f.envelope_monogram || null,
       photo_shape: f.photo_shape || 'square',
       program_style: f.program_style || 'timeline',
       section_images: f.section_images || {},
@@ -180,6 +186,12 @@ export default function MyPage() {
   };
 
   const toggleSection = (key: string) => setF({ ...f, sections_enabled: { ...(f.sections_enabled || {}), [key]: !(f.sections_enabled?.[key] !== false) } });
+  const saveEnvelope = async () => {
+    const { error } = await supabase.from("weddings").update({ envelope_message: f.envelope_message ?? "", envelope_monogram: f.envelope_monogram || null }).eq("id", wedding.id);
+    if (error) { toast.error("Enregistrement de l'enveloppe impossible"); return; }
+    toast.success("Enveloppe enregistrée");
+    setPreviewKey(k => k + 1);
+  };
   const copyLink = (path: string) => { navigator.clipboard.writeText(window.location.origin + path); toast.success("Lien copié"); };
   const shareUrl = () => `${window.location.origin}/${wedding.slug}`;
   const copyShareLink = () => { navigator.clipboard.writeText(shareUrl()); toast.success("Lien copié"); };
@@ -433,11 +445,11 @@ export default function MyPage() {
                   <input type="checkbox" className="mt-1" checked={!!f.envelope_intro_enabled} onChange={e => setF({ ...f, envelope_intro_enabled: e.target.checked })} />
                   <div>
                     <div className="text-sm font-medium">Activer l'enveloppe d'intro</div>
-                    <div className="text-xs text-foreground/60">Les invités voient d'abord une enveloppe à ouvrir, puis votre site. Personnalisez le style et le message dans l'onglet « Enveloppe » du menu.</div>
+                    <div className="text-xs text-foreground/60">Les invités voient d'abord une enveloppe à ouvrir, puis votre site.</div>
                   </div>
                 </label>
                 <div className="flex gap-2 flex-wrap">
-                  <a href="/dashboard/enveloppe" className="px-4 py-2 border border-border text-xs uppercase tracking-widest flex items-center gap-2"><Mail className="w-3 h-3" /> Personnaliser</a>
+                  <Button type="button" variant="outline" onClick={() => { setEditingEnvelope(v => !v); setPreviewMode("envelope"); }}><Mail className="w-3 h-3" /> Personnaliser l'enveloppe</Button>
                   {f.envelope_intro_enabled && wedding.slug && (
                     <button onClick={() => setPreviewMode(previewMode === "envelope" ? "site" : "envelope")} className="px-4 py-2 bg-soft-black text-ivory text-xs uppercase tracking-widest">
                       {previewMode === "envelope" ? "Voir le site" : "Voir l'enveloppe"}
@@ -447,6 +459,15 @@ export default function MyPage() {
                     <Share2 className="w-3 h-3" /> Partager
                   </button>
                 </div>
+                {editingEnvelope && <div className="mt-4 space-y-3 border-t border-border pt-4">
+                  <label className="block text-sm">Message sur l'enveloppe
+                    <textarea aria-label="Message sur l'enveloppe" rows={4} value={f.envelope_message ?? ""} onChange={e => setF({ ...f, envelope_message: e.target.value })} className="mt-2 w-full bg-card border border-border py-2 px-3" />
+                  </label>
+                  <label className="block text-sm">Texte du sceau (vide = vos initiales)
+                    <input aria-label="Texte du sceau" value={f.envelope_monogram || ""} onChange={e => setF({ ...f, envelope_monogram: e.target.value })} className="mt-2 w-full bg-card border border-border py-2 px-3" />
+                  </label>
+                  <Button type="button" onClick={saveEnvelope}><Save className="w-4 h-4" /> Enregistrer l'enveloppe</Button>
+                </div>}
               </Section>
             </div>
           )}

@@ -10,7 +10,7 @@ import bridePhoto from "@/assets/lovus/bride.jpg";
 import groomPhoto from "@/assets/lovus/groom.jpg";
 import ceremonyPhoto from "@/assets/lovus/ceremony.jpg";
 import receptionPhoto from "@/assets/lovus/reception.jpg";
-import { resolveLovusContent, type LovusSectionId } from "../lovusContent";
+import { resolveLovusContent, resolveLovusHeroPhotos, type LovusSectionId } from "../lovusContent";
 import RsvpPage from "@/pages/RsvpPage";
 
 /**
@@ -83,8 +83,8 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
   const palText = sp?.text || c.palette.text;
   const stays = data.accommodations || [];
   const g = data.photos.gallery;
-  const slides = c.hero.slides.length ? c.hero.slides : ([data.photos.main, ...g.slice(0, 2)].filter(Boolean) as string[]);
-  const heroSlides = slides.length >= 2 ? slides : [...slides, hero1, hero2].slice(0, 3);
+  const heroSlides = resolveLovusHeroPhotos(c.hero, [data.photos.main || "", ...g.slice(0, 2)], [hero1, hero2]);
+  const activeSlide = Math.min(slide, heroSlides.length - 1);
   const bride = c.couple.bride_photo || g[0] || bridePhoto;
   const groom = c.couple.groom_photo || g[1] || groomPhoto;
   const cerPhoto = c.events.ceremony_photo || g[2] || ceremonyPhoto;
@@ -121,10 +121,10 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
   }, [data.wedding_id, demo]);
   useEffect(() => { if (loading) { const t = setTimeout(() => setLoading(false), 900); return () => clearTimeout(t); } }, [loading]);
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || !c.hero.slideshow || heroSlides.length < 2) return;
     const t = setInterval(() => setSlide((s) => (s + 1) % heroSlides.length), 5000);
     return () => clearInterval(t);
-  }, [heroSlides.length, reduce]);
+  }, [heroSlides.length, reduce, c.hero.slideshow]);
   useEffect(() => {
     if (preview) return;
     const on = () => setScrolled(window.scrollY > 60);
@@ -457,7 +457,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
           <div className="absolute inset-0 bg-black/45" />
           <div className="relative" style={heroShift}>
             <motion.img {...(reduce ? {} : { initial: { opacity: 0, scale: 0.6 }, animate: { opacity: 1, scale: 1 }, transition: { delay: preview ? 0 : 1, duration: 1.2, ease: "easeOut" } })}
-              src={data.photos.main || heroSlides[1] || hero1} alt="" fetchPriority="high"
+              src={!c.hero.slideshow ? heroSlides[0] : data.photos.main || heroSlides[1] || hero1} alt="" fetchPriority="high"
               className="mx-auto w-[220px] h-[220px] sm:w-[300px] sm:h-[300px] md:w-[360px] md:h-[360px] rounded-full object-cover shadow-2xl" />
             {data.guest_name && <p className="mt-8 text-[13px] uppercase tracking-[0.25em] text-white/85">Cher·e {data.guest_name}</p>}
             <motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { delay: preview ? 0.2 : 1.6, duration: 1 } })}
@@ -477,12 +477,14 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
         {heroSlides.map((src, i) => (
           <motion.img key={src + i} src={src} alt="" fetchPriority={i === 0 ? "high" : "auto"} loading={i === 0 ? "eager" : "lazy"}
             className="absolute inset-0 w-full h-full object-cover"
-            animate={{ opacity: i === slide ? 1 : 0, scale: i === slide && !reduce ? 1.12 : 1 }}
-            transition={{ opacity: { duration: 1.4 }, scale: { duration: 6, ease: "linear" } }} />
+            animate={{ opacity: i === activeSlide ? 1 : 0, scale: reduce ? 1 : !c.hero.slideshow ? [1, 1.06, 1] : i === activeSlide ? 1.12 : 1 }}
+            transition={{ opacity: { duration: 1.4 }, scale: { duration: c.hero.slideshow ? 6 : 18, ease: "linear", repeat: !reduce && !c.hero.slideshow ? Infinity : 0 } }} />
         ))}
         <div className="absolute inset-0 bg-black/40" />
-        <button type="button" aria-label="Précédent" onClick={() => setSlide((s) => (s - 1 + heroSlides.length) % heroSlides.length)} className="absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronLeft className="w-8 h-8" strokeWidth={1} /></button>
-        <button type="button" aria-label="Suivant" onClick={() => setSlide((s) => (s + 1) % heroSlides.length)} className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronRight className="w-8 h-8" strokeWidth={1} /></button>
+        {c.hero.slideshow && heroSlides.length > 1 && <>
+          <button type="button" aria-label="Précédent" onClick={() => setSlide((s) => (s - 1 + heroSlides.length) % heroSlides.length)} className="absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronLeft className="w-8 h-8" strokeWidth={1} /></button>
+          <button type="button" aria-label="Suivant" onClick={() => setSlide((s) => (s + 1) % heroSlides.length)} className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2 text-white/70 hover:text-white"><ChevronRight className="w-8 h-8" strokeWidth={1} /></button>
+        </>}
         <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-6 text-white">
           <div style={heroShift}><motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { delay: 1, duration: 1 } })}>
             {variant === 3 ? (data.guest_name && <p className="text-[13px] uppercase tracking-[0.25em] text-white/85">Cher·e {data.guest_name}</p>) : d.hero_eyebrow && c.hero.eyebrow && <Deco light>{c.hero.eyebrow}</Deco>}

@@ -226,7 +226,9 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
 
           {Panel({ id: "hero", label: LOVUS_SECTIONS[0].label, children: <>
             <Txt label="Bouton RSVP de l'entête" value={c.header.rsvp_label} onChange={(v) => set("header", { rsvp_label: v })} />
-            <PhotoList label="Photos du diaporama" value={c.hero.slides} onChange={(v) => set("hero", { slides: v })} upload={upload} max={5} />
+            <Check label="Activer le diaporama" value={c.hero.slideshow} onChange={(v) => set("hero", { slideshow: v })} />
+            {c.hero.slideshow ? <PhotoList label="Photos du diaporama" value={c.hero.slides} onChange={(v) => set("hero", { slides: v })} upload={upload} max={5} />
+              : <Photo label="Photo unique d'accueil" value={c.hero.photo || c.hero.slides[0] || data.photos.main || ""} onChange={(v) => set("hero", { photo: v })} upload={upload} />}
             <Txt label="Petit titre" value={c.hero.eyebrow} onChange={(v) => set("hero", { eyebrow: v })} />
             <Txt label="Grand titre (vide = vos prénoms)" value={c.hero.title} onChange={(v) => set("hero", { title: v })} />
             <Txt label="Texte du bouton" value={c.hero.button} onChange={(v) => set("hero", { button: v })} />

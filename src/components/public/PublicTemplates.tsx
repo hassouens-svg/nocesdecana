@@ -10,6 +10,7 @@ import { PremiumStandalone } from "./PremiumStandalone";
 import { useImageBrightness } from "@/hooks/useImageBrightness";
 import { nameFromHex } from "@/lib/colorNames";
 import { AfricanSections } from "./AfricanSections";
+import { FitPhoto, useImageRatio } from "./FitPhoto";
 
 /**
  * One props shape, ten very different visual implementations.
@@ -588,7 +589,7 @@ function HeroFullPhoto({ wedding, accent, headingFont, primary, countdown }: any
     <section className="relative min-h-screen flex items-end overflow-hidden bg-black">
       <CurtainReveal color={primary} />
       {wedding.hero_image_url
-        ? <img src={wedding.hero_image_url} alt="" className="absolute inset-0 w-full h-full object-cover animate-[kenburns_25s_ease-in-out_infinite_alternate]" />
+        ? <FitPhoto src={wedding.hero_image_url} imgClassName="animate-[kenburns_25s_ease-in-out_infinite_alternate]" />
         : <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${primary}, #000)` }} />}
       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
       <div className="relative z-10 text-white p-10 md:p-20 max-w-4xl animate-[fadeUp_1.2s_ease-out]">
@@ -1063,7 +1064,7 @@ function HeroCinema({ wedding, accent, headingFont, primary, countdown, bodyFont
     <section className="relative min-h-screen flex items-end justify-center overflow-hidden" style={{ backgroundColor: '#1F1A14' }}>
       <CurtainReveal color={primary} />
       {bg
-        ? <img src={bg} alt="" className="absolute inset-0 w-full h-full object-cover animate-[kenburns_28s_ease-in-out_infinite_alternate]" />
+        ? <FitPhoto src={bg} imgClassName="animate-[kenburns_28s_ease-in-out_infinite_alternate]" />
         : <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at center, ${primary}, #0A0805)` }} />}
       {/* Vignettage chaud + voile dégradé */}
       <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.7) 100%)' }} />
@@ -1269,12 +1270,25 @@ export function PublicTemplate(props: TplProps) {
         </section>
       )}
 
-      {wedding.closing_image_url && (() => {
-        const sl = slotStyle(wedding, 'closing');
-        const cls = animationClass(sl.animation) || 'animate-[kenburns_18s_ease-in-out_infinite_alternate]';
-        return (
-        <section className="relative h-[60vh] overflow-hidden">
-          <img src={wedding.closing_image_url} alt="" className={`absolute inset-0 w-full h-full object-cover ${cls}`} />
+      {wedding.closing_image_url && (
+        <ClosingBanner wedding={wedding} headingFont={headingFont} />
+      )}
+
+      <FloatingRsvp wedding={wedding} primary={primary} />
+      <Footer wedding={wedding} accent={accentReal} headingFont={headingFont} />
+    </Wrap>
+  );
+}
+
+/** Bannière de fin : la hauteur suit le format de la photo pour ne pas couper les visages. */
+function ClosingBanner({ wedding, headingFont }: any) {
+  const sl = slotStyle(wedding, 'closing');
+  const cls = animationClass(sl.animation) || 'animate-[kenburns_18s_ease-in-out_infinite_alternate]';
+  const ratio = useImageRatio(wedding.closing_image_url);
+  const height = ratio ? `min(92vh, max(60vh, calc(100vw / ${ratio.toFixed(3)})))` : '60vh';
+  return (
+        <section className="relative overflow-hidden" style={{ height }}>
+          <FitPhoto src={wedding.closing_image_url} imgClassName={cls} />
           <div className="absolute inset-0 bg-black/35" />
           <div className="relative z-10 h-full flex flex-col items-center justify-center text-white px-6 text-center">
             <div className="text-[10px] uppercase tracking-[0.6em] mb-4" style={{ color: '#fff', opacity: 0.85 }}>À très bientôt</div>
@@ -1283,12 +1297,6 @@ export function PublicTemplate(props: TplProps) {
             <div className="text-sm uppercase tracking-[0.4em] opacity-80 capitalize">{dateFr(wedding.wedding_date)}</div>
           </div>
         </section>
-        );
-      })()}
-
-      <FloatingRsvp wedding={wedding} primary={primary} />
-      <Footer wedding={wedding} accent={accentReal} headingFont={headingFont} />
-    </Wrap>
   );
 }
 

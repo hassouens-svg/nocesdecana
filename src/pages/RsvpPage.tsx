@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { searchRsvpCandidates, type RsvpCandidate } from "@/lib/rsvpSearch";
 import { emailProgram } from "@/invitations/mapWedding";
+import { rsvpRules, rsvpGuestCount } from "@/lib/rsvpRules";
 
 const DIETARY_OPTIONS = ["Végétarien", "Vegan", "Sans gluten", "Sans lactose", "Halal", "Kasher"];
 
@@ -103,6 +104,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
 
 
   const primary = embedded ? "var(--inv-accent)" : (wedding.primary_color || "#9CAF88");
+  const rules = rsvpRules(wedding);
   const dinerMenu = menus.find((m) => m.moment === "diner") || menus[0];
 
   const toggleDietary = (d: string) => {
@@ -138,7 +140,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
         _email: form.email || null,
         _phone: form.phone || null,
         _rsvp_status: rpcStatus,
-        _guest_count: form.count,
+        _guest_count: rsvpGuestCount(rules, form.count),
         _starter_choice: form.starter || null,
         _main_choice: form.main || null,
         _dessert_choice: form.dessert || null,
@@ -219,7 +221,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
 
       // Register the guest's companions as separate guest rows so the couple
       // sees them in the guest list and can seat them.
-      if (savedId && status === "yes" && form.companions.length > 0) {
+      if (savedId && status === "yes" && !rules.personalOnly && form.companions.length > 0) {
         const people = form.companions
           .map((c) => ({ first_name: c.first_name.trim(), last_name: c.last_name.trim(), relation: (c.relation || "").trim() }))
           .filter((c) => c.first_name || c.last_name);
@@ -366,18 +368,15 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
 
           {form.presence === "yes" && (
             <>
-              <div>
-                <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Nombre de personnes (vous inclus)</label>
-                <input type="number" min={1} max={10} value={form.count} onChange={(e) => setForm({ ...form, count: parseInt(e.target.value) || 1 })}
-                  className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none" />
-                {(wedding as any).rsvp_children_message_visible && (wedding as any).rsvp_children_message && (
-                  <p className="mt-2 text-xs text-foreground/70 italic whitespace-pre-line">
-                    {(wedding as any).rsvp_children_message}
-                  </p>
-                )}
-              </div>
+              {!rules.personalOnly && (
+                <div>
+                  <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Nombre de personnes (vous inclus)</label>
+                  <input type="number" min={1} max={10} value={form.count} onChange={(e) => setForm({ ...form, count: parseInt(e.target.value) || 1 })}
+                    className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none" />
+                </div>
+              )}
 
-              {form.companions.length > 0 && (
+              {!rules.personalOnly && form.companions.length > 0 && (
                 <div className="space-y-3 p-6 bg-secondary/30">
                   <div className="eyebrow text-center">Vos accompagnant·e·s</div>
                   <p className="text-xs text-foreground/60 text-center italic">Merci d'indiquer le nom et prénom de chaque personne qui vous accompagne — ils apparaîtront dans la liste des invités.</p>
@@ -486,6 +485,13 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
             <textarea value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} rows={4}
               className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none" />
           </div>
+
+          {(rules.personalMessage || rules.childrenMessage) && (
+            <div className="border-l-2 bg-secondary/30 px-4 py-3 space-y-2 text-sm text-foreground/80 italic whitespace-pre-line" style={{ borderColor: primary }}>
+              {rules.personalMessage && <p>{rules.personalMessage}</p>}
+              {rules.childrenMessage && <p>{rules.childrenMessage}</p>}
+            </div>
+          )}
 
           <button type="submit" disabled={submitting}
             className="w-full py-4 text-sm tracking-widest uppercase text-ivory transition-all hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"

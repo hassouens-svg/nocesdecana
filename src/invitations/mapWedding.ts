@@ -1,5 +1,6 @@
 import type { ProgramStep, Venue, WeddingData } from "./types";
 import { resolveLovusContent } from "./lovusContent";
+import { rsvpRules } from "@/lib/rsvpRules";
 
 /** "14h30", "14:30", "14h" -> "14:30" ; otherwise null */
 export function parseTime(t?: string | null): string | null {
@@ -62,6 +63,7 @@ export function toWeddingData(w: any, guest?: { id: string; first_name: string }
     music_url: w.music_enabled && w.music_url ? w.music_url : undefined,
     music_autoplay: w.music_autoplay !== false,
     rsvp_deadline: w.rsvp_deadline || null,
+    rsvp_rules: rsvpRules(w),
     site_palette: {
       colors: (Array.isArray(w.palette_colors) ? w.palette_colors : []).filter((c: unknown) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c as string)),
       image: w.palette_image_url || null,

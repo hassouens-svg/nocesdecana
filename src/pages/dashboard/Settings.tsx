@@ -7,6 +7,7 @@ import { NotificationSettings } from "@/components/settings/NotificationSettings
 import { Upload, Loader2, ExternalLink, Copy, Camera, GraduationCap, Lightbulb, MessageCircleQuestion } from "lucide-react";
 import { Link } from "react-router-dom";
 import { resetAllHints } from "@/components/guides/PageHint";
+import { DEFAULT_CHILDREN_MESSAGE, DEFAULT_PERSONAL_MESSAGE } from "@/lib/rsvpRules";
 
 export default function Settings() {
   const { wedding, refresh } = useWedding();
@@ -25,6 +26,8 @@ export default function Settings() {
       rsvp_children_message_visible: !!f.rsvp_children_message_visible,
       rsvp_companions_message: f.rsvp_companions_message || null,
       rsvp_companions_message_visible: !!f.rsvp_companions_message_visible,
+      rsvp_personal_only: !!f.rsvp_personal_only,
+      rsvp_personal_message: f.rsvp_personal_message?.trim() || null,
       souvenirs_public: !!f.souvenirs_public,
       souvenirs_cover_path: f.souvenirs_cover_path || null,
       souvenirs_tagline: f.souvenirs_tagline || null,
@@ -66,25 +69,54 @@ export default function Settings() {
           <div className="text-xs uppercase tracking-widest text-foreground/60">Messages du formulaire RSVP</div>
 
           <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex items-start gap-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!f.rsvp_personal_only}
+                onChange={(e) => setF({ ...f, rsvp_personal_only: e.target.checked })}
+                className="w-4 h-4 accent-gold mt-0.5"
+              />
+              <span>
+                <span className="font-medium">Invitations strictement personnelles</span>
+                <span className="block text-xs text-foreground/60 mt-0.5">La question « Combien serez-vous ? » disparaît : chaque invité répond pour lui seul. Un petit texte l'explique en bas du formulaire.</span>
+              </span>
+            </label>
+            {f.rsvp_personal_only && (
+              <textarea
+                rows={2}
+                value={f.rsvp_personal_message || ""}
+                onChange={(e) => setF({ ...f, rsvp_personal_message: e.target.value })}
+                placeholder={DEFAULT_PERSONAL_MESSAGE}
+                className="input"
+              />
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <label className="flex items-start gap-2 text-sm cursor-pointer">
               <input
                 type="checkbox"
                 checked={!!f.rsvp_children_message_visible}
                 onChange={(e) => setF({ ...f, rsvp_children_message_visible: e.target.checked })}
-                className="w-4 h-4 accent-gold"
+                className="w-4 h-4 accent-gold mt-0.5"
               />
-              Afficher un message concernant les enfants
+              <span>
+                <span className="font-medium">Les enfants ne sont pas conviés</span>
+                <span className="block text-xs text-foreground/60 mt-0.5">Un message bienveillant s'affiche en bas du formulaire, juste avant d'envoyer la réponse. Laissez vide pour utiliser le texte proposé.</span>
+              </span>
             </label>
-            <textarea
-              rows={2}
-              value={f.rsvp_children_message || ""}
-              onChange={(e) => setF({ ...f, rsvp_children_message: e.target.value })}
-              placeholder="Ex : Pour des raisons d'organisation, les enfants ne sont malheureusement pas conviés à la cérémonie. Merci pour votre compréhension."
-              className="input"
-            />
+            {f.rsvp_children_message_visible && (
+              <textarea
+                rows={3}
+                value={f.rsvp_children_message || ""}
+                onChange={(e) => setF({ ...f, rsvp_children_message: e.target.value })}
+                placeholder={DEFAULT_CHILDREN_MESSAGE}
+                className="input"
+              />
+            )}
           </div>
 
-          <div className="space-y-2">
+          {!f.rsvp_personal_only && <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -101,7 +133,7 @@ export default function Settings() {
               placeholder="Ex : Merci d'indiquer uniquement votre conjoint·e, fiancé·e ou enfant. Les autres accompagnants ne pourront pas être accueillis."
               className="input"
             />
-          </div>
+          </div>}
         </div>
 
         {/* Souvenirs publics */}

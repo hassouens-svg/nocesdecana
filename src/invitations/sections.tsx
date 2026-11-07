@@ -116,6 +116,7 @@ export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; pre
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [err, setErr] = useState("");
   const input = "w-full min-h-11 rounded-lg border px-3 text-base bg-transparent";
+  const rules = data.rsvp_rules;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (preview) return;
@@ -124,7 +125,7 @@ export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; pre
     const { error } = await (supabase as any).rpc("rsvp_upsert_guest", {
       _wedding_id: data.wedding_id, _existing_id: data.guest_id || null,
       _first_name: f.first.trim(), _last_name: f.last.trim(), _email: null, _phone: null,
-      _rsvp_status: f.presence, _guest_count: f.presence === "yes" ? f.count : 0,
+      _rsvp_status: f.presence, _guest_count: f.presence === "yes" ? (rules?.personalOnly ? 1 : f.count) : 0,
       _starter_choice: null, _main_choice: null, _dessert_choice: null,
       _dietary: f.diet.trim() ? [f.diet.trim()] : [], _message: f.message.trim() || null, _rsvp_answers: {},
     });
@@ -152,13 +153,21 @@ export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; pre
       </div>
       {f.presence === "yes" && (
         <>
-          <label className="flex items-center justify-between gap-3 text-sm">Nombre de personnes
-            <input type="number" min={1} max={20} className={`${input} w-24`} value={f.count} onChange={(e) => setF({ ...f, count: Math.max(1, Math.min(20, +e.target.value || 1)) })} />
-          </label>
+          {!rules?.personalOnly && (
+            <label className="flex items-center justify-between gap-3 text-sm">Nombre de personnes
+              <input type="number" min={1} max={20} className={`${input} w-24`} value={f.count} onChange={(e) => setF({ ...f, count: Math.max(1, Math.min(20, +e.target.value || 1)) })} />
+            </label>
+          )}
           <input className={input} placeholder="Régime alimentaire (végétarien, allergie…)" value={f.diet} onChange={(e) => setF({ ...f, diet: e.target.value })} maxLength={120} />
         </>
       )}
       <textarea className={`${input} py-2 min-h-24`} placeholder="Un petit mot pour les mariés" value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} maxLength={2000} />
+      {(rules?.personalMessage || rules?.childrenMessage) && (
+        <div className="rounded-lg border-l-2 px-4 py-3 space-y-2 text-sm italic opacity-85" style={{ borderColor: "var(--inv-accent)" }}>
+          {rules?.personalMessage && <p>{rules.personalMessage}</p>}
+          {rules?.childrenMessage && <p>{rules.childrenMessage}</p>}
+        </div>
+      )}
       {err && <p className="text-sm text-center" role="alert">{err}</p>}
       <button type="submit" disabled={state === "sending"} className="w-full min-h-12 rounded-full text-sm uppercase tracking-widest inline-flex items-center justify-center gap-2"
         style={{ background: "var(--inv-accent)", color: "var(--inv-on-accent)" }}>

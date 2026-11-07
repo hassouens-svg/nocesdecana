@@ -39,6 +39,8 @@ export interface WeddingData {
   /** Start the music on the guest's first tap/scroll (browsers block sound before any interaction) */
   music_autoplay?: boolean;
   rsvp_deadline: string | null;
+  /** RSVP rules from Paramètres (personal invitation, children not invited) */
+  rsvp_rules?: import("@/lib/rsvpRules").RsvpRules;
   /** Site-wide palette from "Ma page" (pastilles, inspiration photo, text) */
   site_palette?: { colors: string[]; image: string | null; text: string };
   accommodations?: Accommodation[];

@@ -2013,6 +2013,8 @@ export type Database = {
           rsvp_companions_message: string | null
           rsvp_companions_message_visible: boolean
           rsvp_deadline: string | null
+          rsvp_personal_message: string | null
+          rsvp_personal_only: boolean
           rsvp_questions: Json | null
           secondary_color: string | null
           section_images: Json
@@ -2144,6 +2146,8 @@ export type Database = {
           rsvp_companions_message?: string | null
           rsvp_companions_message_visible?: boolean
           rsvp_deadline?: string | null
+          rsvp_personal_message?: string | null
+          rsvp_personal_only?: boolean
           rsvp_questions?: Json | null
           secondary_color?: string | null
           section_images?: Json
@@ -2275,6 +2279,8 @@ export type Database = {
           rsvp_companions_message?: string | null
           rsvp_companions_message_visible?: boolean
           rsvp_deadline?: string | null
+          rsvp_personal_message?: string | null
+          rsvp_personal_only?: boolean
           rsvp_questions?: Json | null
           secondary_color?: string | null
           section_images?: Json
@@ -2673,6 +2679,8 @@ export type Database = {
           rsvp_companions_message: string | null
           rsvp_companions_message_visible: boolean
           rsvp_deadline: string | null
+          rsvp_personal_message: string | null
+          rsvp_personal_only: boolean
           rsvp_questions: Json | null
           secondary_color: string | null
           section_images: Json

@@ -15,3 +15,11 @@ describe("LuxuryEnvelope colours", () => {
     expect(envelopeInitials("A", "B", " J&P ")).toBe("J&P");
   });
 });
+
+import { envelopeVerseColor } from "@/components/public/LuxuryEnvelope";
+describe("verse written on the envelope", () => {
+  it("is light gold on a green envelope and deep gold on an ivory one", () => {
+    expect(envelopeVerseColor("#046100")).toBe("#F1DB9C");
+    expect(envelopeVerseColor("#C9A96E")).toBe("#7A5A1E");
+  });
+});

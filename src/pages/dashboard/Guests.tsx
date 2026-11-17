@@ -27,6 +27,7 @@ export default function Guests() {
   const [side, setSide] = useState<string>("p1");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [inviteFilter, setInviteFilter] = useState<"all" | "sent" | "not_sent">("all");
   const [bulkOpen, setBulkOpen] = useState(false);
   const [viewListOpen, setViewListOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
@@ -76,8 +77,19 @@ export default function Guests() {
     if (sideKey(g.side) !== side) return false;
     if (search && !`${g.first_name} ${g.last_name} ${g.email}`.toLowerCase().includes(search.toLowerCase())) return false;
     if (!matchesRsvpFilter(g.rsvp_status, filter)) return false;
+    if (inviteFilter === "sent" && !g.invitation_sent) return false;
+    if (inviteFilter === "not_sent" && g.invitation_sent) return false;
     return true;
   });
+  const sideGuests = guests.filter(g => sideKey(g.side) === side);
+  const sentCount = sideGuests.filter(g => g.invitation_sent).length;
+  const toggleInvitationSent = async (g: any) => {
+    const sent = !g.invitation_sent;
+    const at = sent ? new Date().toISOString() : null;
+    setGuests(prev => prev.map(x => x.id === g.id ? { ...x, invitation_sent: sent, invitation_sent_at: at } : x));
+    const { error } = await supabase.from("guests").update({ invitation_sent: sent, invitation_sent_at: at }).eq("id", g.id);
+    if (error) { toast.error(error.message); load(); }
+  };
 
   const sideCounts = {
     p1: guests.filter(g => sideKey(g.side) === "p1").length,
@@ -261,6 +273,11 @@ export default function Guests() {
           <option value="no">Refusés</option>
           <option value="no_response">Sans réponse</option>
         </select>
+        <select value={inviteFilter} onChange={e => setInviteFilter(e.target.value as any)} aria-label="Filtrer par invitation envoyée" className="px-3 py-2 bg-card border border-border">
+          <option value="all">Toutes les invitations</option>
+          <option value="sent">Invitation envoyée</option>
+          <option value="not_sent">Pas encore envoyée</option>
+        </select>
         <label className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 cursor-pointer hover:bg-secondary">
           <Upload className="w-4 h-4" /> Import CSV
           <input type="file" accept=".csv" hidden onChange={importCSV} />
@@ -272,6 +289,19 @@ export default function Guests() {
         <button onClick={() => setViewListOpen(true)} className="px-4 py-2 border border-border bg-card text-sm flex items-center gap-2 hover:bg-secondary"><ListChecks className="w-4 h-4" /> Voir liste</button>
         <button onClick={() => setEditing({ side })} className="px-4 py-2 bg-soft-black text-ivory text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Ajouter 1</button>
       </div>
+
+      {sideGuests.length > 0 && (
+        <div className="mb-4 bg-card border border-border px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          <span className="flex items-center gap-2 font-medium"><MailCheck className="w-4 h-4 text-gold-dark" /> Invitations envoyées : {sentCount} / {sideGuests.length}</span>
+          <div className="flex-1 min-w-[140px] h-2 bg-secondary overflow-hidden">
+            <div className="h-full bg-gradient-gold transition-all" style={{ width: `${Math.round((sentCount / sideGuests.length) * 100)}%` }} />
+          </div>
+          <button onClick={() => setInviteFilter(inviteFilter === "not_sent" ? "all" : "not_sent")} className="text-xs uppercase tracking-widest text-gold-dark hover:underline">
+            {inviteFilter === "not_sent" ? "Voir tout le monde" : `Voir les ${sideGuests.length - sentCount} restant(s)`}
+          </button>
+          <span className="text-xs text-foreground/50 w-full">Cochez la case « Invitation » dans le tableau dès que vous avez envoyé l'invitation à quelqu'un.</span>
+        </div>
+      )}
 
       {selected.size > 0 && (
         <div className="mb-3 flex items-center gap-3 px-4 py-3 bg-gold-dark/10 border border-gold-dark text-sm flex-wrap">
@@ -330,10 +360,12 @@ export default function Guests() {
                 <td className="p-3 text-foreground/70">{g.email}</td>
                 <td className="p-3 text-foreground/70">{g.phone}</td>
                 <td className="p-3">{g.group_type}</td>
-                <td className="p-3">
-                  {g.invitation_sent
-                    ? <span className="text-[10px] uppercase tracking-widest px-2 py-1 bg-gold-dark/15 text-gold-dark">✓ Envoyée</span>
-                    : <span className="text-[10px] uppercase tracking-widest text-foreground/40">—</span>}
+                <td className="p-3" onClick={e => e.stopPropagation()}>
+                  <label className="inline-flex items-center gap-2 cursor-pointer select-none" title={g.invitation_sent ? "Décocher si l'invitation n'a pas été envoyée" : "Cocher quand l'invitation est envoyée"}>
+                    <input type="checkbox" className="w-4 h-4 accent-[hsl(var(--gold-dark))] cursor-pointer" checked={!!g.invitation_sent} onChange={() => toggleInvitationSent(g)}
+                      aria-label={`Invitation envoyée à ${g.first_name}`} />
+                    <span className={`text-[10px] uppercase tracking-widest whitespace-nowrap ${g.invitation_sent ? "text-gold-dark" : "text-foreground/40"}`}>{g.invitation_sent ? "Envoyée" : "À envoyer"}</span>
+                  </label>
                 </td>
                 <td className="p-3" onClick={e => e.stopPropagation()}><InlineRsvp guest={g} onChanged={load} /></td>
                 <td className="p-3 text-xs">{(g.dietary || []).join(", ")}</td>

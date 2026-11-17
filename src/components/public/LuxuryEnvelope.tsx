@@ -140,6 +140,11 @@ export interface LuxuryEnvelopeProps {
   onOpenStart?: () => void;
 }
 
+/** Readable ink for text written on the envelope: light gold on deep colours, deep gold on light paper. */
+export function envelopeVerseColor(hex: string) {
+  return isDarkColor(hex) ? "#F1DB9C" : "#7A5A1E";
+}
+
 export function LuxuryEnvelope({ color, paper = "#FFFDF8", initials, names, date, message, eyebrow = "Une invitation pour vous", onOpened, fadeOut, after, onOpenStart }: LuxuryEnvelopeProps) {
   const [phase, setPhase] = useState<"idle" | "opening" | "open" | "leaving">("idle");
   const [flapOpen, setFlapOpen] = useState(false);
@@ -181,6 +186,7 @@ export function LuxuryEnvelope({ color, paper = "#FFFDF8", initials, names, date
   const bodyLight = shade(base, dark ? 0.12 : 0.45);
   const bodyDark = shade(base, dark ? -0.3 : -0.07);
   const lining = shade(base, dark ? -0.45 : -0.12);
+  const verseColor = envelopeVerseColor(color);
 
   return (
     <div className="fixed inset-0 z-[60] overflow-hidden notranslate transition-opacity duration-[900ms]" translate="no"
@@ -251,6 +257,26 @@ export function LuxuryEnvelope({ color, paper = "#FFFDF8", initials, names, date
                 {!dark && <path d="M0.6 4 L0.6 98.6 Q0.6 99.4 1.4 99.4 L4 99.4" stroke="url(#pocketGold)" strokeWidth=".9" fill="none" />}
               </svg>
               <div className="absolute inset-0 z-20 pointer-events-none rounded-[6px] mix-blend-multiply opacity-[.18]" style={{ backgroundImage: NOISE }} />
+
+              {/* Verse / message written on the lower part of the envelope */}
+              {message && (
+                <div className="absolute z-[25] pointer-events-none left-1/2 -translate-x-1/2 bottom-[6%] text-center"
+                  style={{ width: dark ? "62%" : "52%", transition: `opacity ${T.seal}ms ease`, opacity: flapOpen ? 0 : 1 }}>
+                  <p className="italic whitespace-pre-line break-words"
+                    style={{
+                      fontFamily: "'Cormorant Garamond', serif",
+                      fontWeight: 600,
+                      fontSize: "2.5cqw",
+                      lineHeight: 1.3,
+                      letterSpacing: ".01em",
+                      color: verseColor,
+                      textShadow: dark ? "0 1px 2px rgba(0,0,0,.55)" : "0 1px 0 rgba(255,255,255,.7)",
+                      display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden",
+                    }}>
+                    {message}
+                  </p>
+                </div>
+              )}
 
               {/* Ivory reference: gold branch in the bottom-right corner */}
               {!dark && (
@@ -325,8 +351,9 @@ export function LuxuryEnvelope({ color, paper = "#FFFDF8", initials, names, date
 
               {/* Gold satin ribbon (deep-colour reference) */}
               {dark && (
-                <div className="absolute z-[35] left-1/2 -translate-x-1/2 top-[60%] bottom-[12%] w-[5.6%] pointer-events-none"
+                <div className="absolute z-[35] left-1/2 -translate-x-1/2 top-[60%] w-[5.6%] pointer-events-none"
                   style={{
+                    bottom: message ? "20%" : "12%",
                     background: "linear-gradient(90deg,#8d6624 0%,#e9cf86 22%,#fff0bf 34%,#c99a45 55%,#9a722c 78%,#dcbc70 100%)",
                     boxShadow: "0 4px 8px rgba(0,0,0,.35), inset 0 -6px 10px rgba(0,0,0,.18)",
                     clipPath: "polygon(0 0,100% 0,100% 100%,50% 94%,0 100%)",
@@ -354,7 +381,6 @@ export function LuxuryEnvelope({ color, paper = "#FFFDF8", initials, names, date
           <div className="mt-8 md:mt-10 text-center max-w-xl transition-opacity duration-700" style={{ opacity: cardUp ? 0 : 1 }}>
             <div style={{ fontFamily: "'Pinyon Script', cursive", color: "#7a5c22" }} className="text-3xl md:text-5xl leading-tight"><Monogram text={names} spaced /></div>
             {date && <div className="mt-2 text-[10px] md:text-xs uppercase tracking-[0.35em] capitalize" style={{ color: ink }}>{date}</div>}
-            {message && <p className="mt-3 text-sm md:text-base italic leading-relaxed whitespace-pre-line break-words" style={{ color: ink, fontFamily: "'Cormorant Garamond', serif" }}>« {message} »</p>}
             <p className="mt-5 text-[10px] md:text-xs uppercase tracking-[0.3em] animate-pulse" style={{ color: ink, opacity: 0.8 }}>
               Touchez le sceau pour ouvrir l'enveloppe
             </p>

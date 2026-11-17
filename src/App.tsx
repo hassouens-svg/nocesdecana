@@ -67,11 +67,12 @@ import AdminFeatures from "./pages/admin/AdminFeatures";
 import AdminStats from "./pages/admin/AdminStats";
 import AdminCallRequests from "./pages/admin/AdminCallRequests";
 import { HelpChat } from "./components/guides/HelpChat";
+import { showSiteHelpers } from "./lib/siteHelpers";
 
-/** Help chat + support everywhere, except on guest invitations (they would cover the music button). */
+/** Help chat + support on platform pages only — never on what wedding guests see. */
 function SiteHelpers() {
   const { pathname } = useLocation();
-  if (pathname.startsWith("/invitation")) return null;
+  if (!showSiteHelpers(pathname)) return null;
   return <><HelpChat /><ContactSupport /></>;
 }
 import { ContactSupport } from "./components/guides/ContactSupport";

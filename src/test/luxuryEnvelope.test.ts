@@ -40,3 +40,20 @@ describe("text the couple writes on the envelope", () => {
     expect(envelopeReveal("bogus")).toBe("morph");
   });
 });
+
+import { siteNames, withSiteNames } from "@/lib/envelope";
+import { toWeddingData } from "@/invitations/mapWedding";
+
+describe("noms du site", () => {
+  it("le site reprend les noms écrits pour l'enveloppe", () => {
+    expect(siteNames("Emmanuella", "Hass", "Emmanuella & Hass Audrey")).toEqual(["Emmanuella", "Hass Audrey"]);
+    const w = withSiteNames({ partner1_name: "emmanuella", partner2_name: "Hass", envelope_names: "Emmanuella & Hass Audrey" });
+    expect([w.partner1_name, w.partner2_name]).toEqual(["Emmanuella", "Hass Audrey"]);
+    const d = toWeddingData({ id: "1", slug: "x", partner1_name: "emmanuella", partner2_name: "Hass", envelope_names: "Emmanuella & Hass Audrey" });
+    expect([d.bride_name, d.groom_name]).toEqual(["Emmanuella", "Hass Audrey"]);
+  });
+  it("sans noms écrits, ou sans « & », le site garde les prénoms", () => {
+    expect(siteNames("Fanny", "Josy", null)).toEqual(["Fanny", "Josy"]);
+    expect(siteNames("Fanny", "Josy", "Les Prince")).toEqual(["Fanny", "Josy"]);
+  });
+});

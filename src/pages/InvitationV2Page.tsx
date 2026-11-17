@@ -9,6 +9,7 @@ import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Loader2, Music, Play, Pause, MapPin, Mail, Heart, Calendar } from "lucide-react";
 import logoNDC from "@/assets/logo-noces-de-cana.png";
+import { withSiteNames } from "@/lib/envelope";
 
 type Chapter = { id: string; title: string; date?: string; text: string; photo_url?: string };
 
@@ -32,7 +33,7 @@ export default function InvitationV2Page() {
         const row = Array.isArray(g) ? g[0] : g;
         if (row) setGuest(row);
       }
-      setWedding(data);
+      setWedding(withSiteNames(data));
       setLoading(false);
     })();
   }, [slug, guestToken]);

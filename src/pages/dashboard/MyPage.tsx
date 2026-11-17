@@ -504,7 +504,7 @@ export default function MyPage() {
                         placeholder={envelopeNames(f.partner1_name, f.partner2_name)} className="mt-2 w-full bg-card border border-border py-2 px-3" />
                     </label>
                   </div>
-                  <p className="text-xs text-foreground/60">Écrivez-les exactement comme vous voulez les voir, espaces compris (par exemple « E & H » ou « Emmanuella & Hass »). Laissez vide pour l'écriture automatique.</p>
+                  <p className="text-xs text-foreground/60">Écrivez-les exactement comme vous voulez les voir, espaces compris (par exemple « E & H » ou « Emmanuella & Hass »). Les noms écrits avec un « & » s'affichent aussi en grand sur tout votre site. Laissez vide pour l'écriture automatique.</p>
 
                   <div className="text-sm">Carte qui sort de l'enveloppe
                     <p className="text-xs text-foreground/60 mt-1 mb-2">Mettez une photo ou une carte déjà dessinée : elle prend toute seule le format de la carte. Sans photo, la carte « Save the Date » avec vos noms s'affiche.</p>

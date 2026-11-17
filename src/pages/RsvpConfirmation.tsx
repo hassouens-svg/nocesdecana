@@ -6,6 +6,7 @@ import { generateInvitationPdf } from "@/lib/invitationPdf";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { giftVisible, paymentLabel, giftProgress, giftSectionLabel } from "@/lib/gifts";
+import { withSiteNames } from "@/lib/envelope";
 
 const formatDate = (iso?: string | null) => {
   if (!iso) return null;
@@ -30,7 +31,7 @@ const RsvpConfirmation = ({ giftsOnly = false }: { giftsOnly?: boolean }) => {
     if (!slug) return;
     (async () => {
       const { data: w } = await (supabase as any).rpc("get_public_wedding", { _slug: slug }) as { data: any };
-      setWedding(w);
+      setWedding(withSiteNames(w));
       if (guestId) {
         // Public, security-definer RPC — returns only a limited summary of the RSVP row
         const { data: g } = await (supabase as any).rpc("rsvp_get_guest_summary", {

@@ -1,6 +1,7 @@
 import type { ProgramStep, Venue, WeddingData } from "./types";
 import { resolveLovusContent } from "./lovusContent";
 import { rsvpRules } from "@/lib/rsvpRules";
+import { siteNames } from "@/lib/envelope";
 
 /** "14h30", "14:30", "14h" -> "14:30" ; otherwise null */
 export function parseTime(t?: string | null): string | null {
@@ -39,6 +40,7 @@ export function emailProgram(w: any): { time: string; title: string; description
 
 /** Converts a weddings row into the WeddingData shared by all templates. */
 export function toWeddingData(w: any, guest?: { id: string; first_name: string } | null): WeddingData {
+  const [bride, groom] = siteNames(w.partner1_name, w.partner2_name, w.envelope_names);
   const time = parseTime(w.ceremony_time);
   const program: ProgramStep[] = (Array.isArray(w.program_items) ? w.program_items : [])
     .filter((p: any) => p && (p.title || p.time))
@@ -49,8 +51,8 @@ export function toWeddingData(w: any, guest?: { id: string; first_name: string }
   return {
     wedding_id: w.id,
     slug: w.slug,
-    bride_name: w.partner1_name || "",
-    groom_name: w.partner2_name || "",
+    bride_name: bride,
+    groom_name: groom,
     wedding_date: w.wedding_date ? (time ? `${w.wedding_date}T${time}` : w.wedding_date) : null,
     timezone: w.timezone || "Europe/Paris",
     ceremony: venue(w.ceremony_location, w.ceremony_address, w.ceremony_time, w.ceremony_gps),

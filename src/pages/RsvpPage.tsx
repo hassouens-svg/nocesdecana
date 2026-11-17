@@ -7,6 +7,7 @@ import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { searchRsvpCandidates, type RsvpCandidate } from "@/lib/rsvpSearch";
 import { emailProgram } from "@/invitations/mapWedding";
 import { rsvpRules, rsvpGuestCount } from "@/lib/rsvpRules";
+import { withSiteNames } from "@/lib/envelope";
 
 const DIETARY_OPTIONS = ["Végétarien", "Vegan", "Sans gluten", "Sans lactose", "Halal", "Kasher"];
 
@@ -43,7 +44,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
     if (!slug) return;
     (async () => {
       const { data: w } = await (supabase as any).rpc("get_public_wedding", { _slug: slug }) as { data: any };
-      setWedding(w);
+      setWedding(withSiteNames(w));
       if (w) {
         const { data: m } = await supabase.rpc("get_public_menus", { _wedding_id: w.id });
         setMenus(m || []);

@@ -34,3 +34,20 @@ export function splitAmpersand(text: string): [string, string] | null {
   if (i < 0) return null;
   return [text.slice(0, i), text.slice(i + 1)];
 }
+
+/** The two names the public site shows: the couple's own "A & B" text when they wrote one, otherwise their first names. */
+export function siteNames(p1?: string | null, p2?: string | null, custom?: string | null): [string, string] {
+  const parts = custom && custom.trim() ? splitAmpersand(custom.trim()) : null;
+  if (parts) {
+    const [a, b] = parts.map((s) => s.trim());
+    if (a && b) return [a, b];
+  }
+  return [p1 || "", p2 || ""];
+}
+
+/** Same wedding row with partner names replaced by the names the couple wrote for the envelope (shown on the whole site). */
+export function withSiteNames<T extends { partner1_name?: string | null; partner2_name?: string | null; envelope_names?: string | null } | null | undefined>(w: T): T {
+  if (!w) return w;
+  const [partner1_name, partner2_name] = siteNames(w.partner1_name, w.partner2_name, w.envelope_names);
+  return { ...w, partner1_name, partner2_name };
+}

@@ -14,6 +14,7 @@ import { getInvitationTemplate, isLovus } from "@/invitations/registry";
 import { InvitationRenderer } from "@/invitations/InvitationRenderer";
 import { lovusThemeOverrides, toWeddingData } from "@/invitations/mapWedding";
 import logoNDC from "@/assets/logo-noces-de-cana.png";
+import { withSiteNames } from "@/lib/envelope";
 
 const ENVELOPE_STYLES: Record<string, any> = {
   "kraft":        { bg: "#C8A87A", flap: "#B59565", accent: "#5C4732" },
@@ -53,7 +54,7 @@ export default function WeddingPage() {
         w.secondary_color = tpl.palette.secondary;
         w.font_pair = tpl.fontPair;
       }
-      setWedding(w);
+      setWedding(withSiteNames(w));
       if (w) {
         // page_password is no longer returned to anon SELECT. Ask the server if a password is required.
         const { data: requiresPwd } = await (supabase as any).rpc("wedding_requires_password", { _slug: slug });

@@ -5,6 +5,7 @@ import { Camera, Loader2, Upload, CheckCircle2, X, ImagePlus, Video, Mic, Square
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { tablePaymentUrl } from "@/lib/tablePage";
+import { withSiteNames } from "@/lib/envelope";
 
 /**
  * Public share page — invités envoient un souvenir :
@@ -46,7 +47,7 @@ export default function PhotoUpload() {
   useEffect(() => {
     if (!slug) return;
     (supabase as any).rpc("get_public_wedding", { _slug: slug })
-      .then(({ data }: { data: any }) => { setWedding(data ?? null); setLoading(false); });
+      .then(({ data }: { data: any }) => { setWedding(withSiteNames(data) ?? null); setLoading(false); });
   }, [slug]);
 
   // Reset selection when switching mode

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { WaxSeal } from "@/components/public/WaxSeal";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Lock, Volume2, VolumeX } from "lucide-react";
@@ -210,7 +211,7 @@ export default function WeddingPage() {
             type="button"
             onClick={() => setShowEnvelope(false)}
             aria-label="Ouvrir l'invitation et découvrir le site"
-            className="relative w-full min-h-[340px] sm:min-h-[380px] mx-auto select-none block cursor-pointer animate-[fadeUp_1s_ease-out] hover:scale-[1.02] transition-transform duration-500"
+            className="relative w-full min-h-[440px] sm:min-h-[520px] mx-auto select-none block cursor-pointer animate-[fadeUp_1s_ease-out] hover:scale-[1.02] transition-transform duration-500"
             style={{ perspective: "1600px" }}>
             <div className="absolute inset-0" style={{ transformStyle: "preserve-3d", transform: "rotateX(8deg)" }}>
               {/* Ground shadow */}
@@ -237,7 +238,7 @@ export default function WeddingPage() {
               <div className="absolute bottom-2 right-3 text-[16px]" style={{ color: s.paper, opacity: 0.6 }}>❦</div>
 
               {/* Couple names on the front */}
-              <div className="relative z-10 flex flex-col items-center justify-center gap-2 px-6 pt-36 pb-6 min-h-[340px] sm:min-h-[380px] pointer-events-none">
+              <div className="relative z-10 flex flex-col items-center justify-center gap-2 px-6 pt-[300px] sm:pt-[350px] pb-8 min-h-[440px] sm:min-h-[520px] pointer-events-none">
                 <div className="text-[9px] md:text-[11px] uppercase tracking-[0.4em]" style={{ color: s.paper, opacity: 0.75 }}>Save the Date</div>
                 <div className="italiana text-2xl md:text-4xl leading-tight" style={{ color: s.paper, textShadow: `0 2px 14px #000000cc` }}>{coupleFull}</div>
                 <div className="w-16 h-px" style={{ background: s.paper, opacity: 0.7 }} />
@@ -254,22 +255,17 @@ export default function WeddingPage() {
               </div>
 
               {/* Flap (top triangle) */}
-              <div className="absolute inset-x-0 top-0 pointer-events-none"
-                style={{ height: "55%",
+              <div className="absolute inset-x-0 top-0 pointer-events-none h-[210px] sm:h-[240px]"
+                style={{
                   background: `linear-gradient(180deg, ${s.flap} 0%, ${s.bg} 100%)`,
                   clipPath: "polygon(0 0, 100% 0, 50% 100%)",
                   boxShadow: `0 8px 30px ${s.accent}55, inset 0 -20px 40px #00000055` }}>
                 <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, transparent 40%, ${s.paper}18 50%, transparent 60%)`, clipPath: "polygon(0 0, 100% 0, 50% 100%)" }} />
               </div>
 
-              {/* Small wax seal — decorative, non-blocking */}
-              <div className="absolute z-10 left-1/2 top-20 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-                style={{ filter: `drop-shadow(0 4px 10px #000000aa)` }}>
-                <div className="relative w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center"
-                  style={{ background: `radial-gradient(circle at 30% 25%, ${s.paper}dd 0%, ${s.accent} 45%, #6a1420 100%)`,
-                    boxShadow: `inset -3px -4px 8px rgba(0,0,0,0.55), inset 3px 3px 6px rgba(255,255,255,0.25), 0 4px 12px #000000aa` }}>
-                  <div className="text-sm md:text-base text-center break-words px-1" style={{ color: s.paper, textShadow: "1px 2px 3px rgba(0,0,0,0.6)" }}>{wedding.envelope_monogram || `${(wedding.partner1_name || "?")[0]}&${(wedding.partner2_name || "?")[0]}`}</div>
-                </div>
+              {/* Large gold wax seal on the flap tip */}
+              <div className="absolute z-10 left-1/2 top-[210px] sm:top-[240px] -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+                <WaxSeal className="w-[150px] sm:w-[180px] h-auto animate-[fadeUp_1.2s_ease-out]" />
               </div>
             </div>
           </button>

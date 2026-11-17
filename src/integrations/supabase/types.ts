@@ -117,6 +117,7 @@ export type Database = {
           intro_message: string | null
           payment_button_label: string
           payment_url: string | null
+          section_label: string
           show_after_rsvp: boolean
           show_on_invitation: boolean
           title: string
@@ -132,6 +133,7 @@ export type Database = {
           intro_message?: string | null
           payment_button_label?: string
           payment_url?: string | null
+          section_label?: string
           show_after_rsvp?: boolean
           show_on_invitation?: boolean
           title?: string
@@ -147,6 +149,7 @@ export type Database = {
           intro_message?: string | null
           payment_button_label?: string
           payment_url?: string | null
+          section_label?: string
           show_after_rsvp?: boolean
           show_on_invitation?: boolean
           title?: string

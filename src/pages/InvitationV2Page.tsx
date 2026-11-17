@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { WaxSeal } from "@/components/public/WaxSeal";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { getInvitationTemplate } from "@/invitations/registry";
 import { InvitationRenderer } from "@/invitations/InvitationRenderer";
@@ -113,12 +114,11 @@ export default function InvitationV2Page() {
               )}
             </div>
           </div>
-          <button onClick={openEnvelope}
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full flex items-center justify-center hover:scale-110 transition-transform animate-pulse"
-            style={{ background: `radial-gradient(circle at 35% 35%, ${seal}ee, ${seal})`, boxShadow: `inset -3px -3px 6px rgba(0,0,0,0.4), 0 4px 20px rgba(0,0,0,0.3)` }}>
-            <span className="italiana text-xl" style={{ color: "#F5E6C8", textShadow: "1px 1px 2px rgba(0,0,0,0.5)" }}>{monogram}</span>
+          <button onClick={openEnvelope} aria-label="Ouvrir l'invitation"
+            className="absolute left-1/2 bottom-0 -translate-x-1/2 translate-y-1/2 hover:scale-105 transition-transform">
+            <WaxSeal className="w-32 sm:w-40 h-auto" />
           </button>
-          <div className="absolute -bottom-12 left-0 right-0 text-center text-xs uppercase tracking-[0.4em] text-white/70">
+          <div className="absolute -bottom-28 sm:-bottom-32 left-0 right-0 text-center text-xs uppercase tracking-[0.4em] text-white/70">
             Cliquez le sceau pour ouvrir
           </div>
         </div>

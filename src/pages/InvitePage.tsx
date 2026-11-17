@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { WaxSeal } from "@/components/public/WaxSeal";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
@@ -160,27 +161,8 @@ export default function InvitePage() {
           {!open && (
             <div
               className="absolute left-1/2 top-[50%] -translate-x-1/2 -translate-y-1/2 z-10 transition-all duration-500 hover:scale-110"
-              style={{ filter: `drop-shadow(0 4px 8px ${s.seal}88)` }}
-            >
-              <div
-                className="relative w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center"
-                style={{
-                  background: `radial-gradient(circle at 35% 35%, ${s.seal}ee, ${s.seal})`,
-                  boxShadow: `inset -3px -3px 8px rgba(0,0,0,0.4), inset 3px 3px 8px rgba(255,255,255,0.15)`,
-                }}
-              >
-                {/* irregular wax edge */}
-                <div className="absolute inset-0 rounded-full opacity-70" style={{
-                  background: `radial-gradient(circle at 70% 70%, transparent 60%, ${s.seal}cc 70%)`,
-                  clipPath: "polygon(50% 0%, 65% 5%, 80% 12%, 92% 25%, 100% 42%, 98% 58%, 92% 75%, 80% 88%, 62% 96%, 45% 100%, 28% 96%, 14% 88%, 5% 72%, 0% 55%, 3% 38%, 12% 22%, 25% 10%, 38% 3%)",
-                }} />
-                <div
-                  className="relative italiana text-xl md:text-2xl tracking-tight"
-                  style={{ color: "#F5E6C8", textShadow: "1px 1px 2px rgba(0,0,0,0.5)" }}
-                >
-                  {i1}<span style={{ opacity: 0.7, margin: "0 1px" }}>&</span>{i2}
-                </div>
-              </div>
+                          >
+              <WaxSeal className="w-28 sm:w-36 md:w-44 h-auto" />
             </div>
           )}
         </div>

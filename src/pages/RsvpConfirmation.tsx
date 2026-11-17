@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { generateInvitationPdf } from "@/lib/invitationPdf";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { giftVisible, paymentLabel, giftProgress } from "@/lib/gifts";
+import { giftVisible, paymentLabel, giftProgress, giftSectionLabel } from "@/lib/gifts";
 
 const formatDate = (iso?: string | null) => {
   if (!iso) return null;
@@ -148,7 +148,7 @@ const RsvpConfirmation = ({ giftsOnly = false }: { giftsOnly?: boolean }) => {
         <div className={`max-w-5xl mx-auto ${giftsOnly ? "mt-8" : "mt-16"} animate-fade-up`}>
           <div className="text-center mb-10">
             <Gift className="w-10 h-10 mx-auto mb-4" style={{ color: primary }} strokeWidth={1.2} />
-            <div className="eyebrow mb-3">Cadeaux & dons</div>
+            <div className="eyebrow mb-3">{giftSectionLabel(cagnotte)}</div>
             <h2 className="display text-3xl md:text-4xl text-soft-black mb-4 text-balance">
               {(cagnotte as any)?.title || "Un cadeau pour les mariés"}
             </h2>

@@ -1,3 +1,4 @@
+import { giftSectionLabel } from "@/lib/gifts";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
@@ -1372,13 +1373,13 @@ function GiftsCTASection({ wedding, accent, primary, headingFont, dark }: { wedd
               <a href={`/${wedding.slug}/cadeaux`}
                 className="inline-block px-8 py-4 text-sm tracking-widest uppercase text-white"
                 style={{ backgroundColor: primary }}>
-                Cadeaux & dons
+                {giftSectionLabel(cagnotte)}
               </a>
             ) : (
               <a href={`/${wedding.slug}/cadeaux`}
                 className="inline-block px-8 py-4 text-sm tracking-widest uppercase text-white"
                 style={{ backgroundColor: primary }}>
-                Cadeaux & dons
+                {giftSectionLabel(cagnotte)}
               </a>
             )
           )}

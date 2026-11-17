@@ -469,9 +469,7 @@ export default function MyPage() {
                   <label className="block text-sm">Message sur l'enveloppe
                     <textarea aria-label="Message sur l'enveloppe" rows={4} value={f.envelope_message ?? ""} onChange={e => setF({ ...f, envelope_message: e.target.value })} className="mt-2 w-full bg-card border border-border py-2 px-3" />
                   </label>
-                  <label className="block text-sm">Texte du sceau (vide = vos initiales)
-                    <input aria-label="Texte du sceau" value={f.envelope_monogram || ""} onChange={e => setF({ ...f, envelope_monogram: e.target.value })} className="mt-2 w-full bg-card border border-border py-2 px-3" />
-                  </label>
+                  <p className="text-xs text-foreground/60">Le sceau de l'enveloppe est un grand sceau de cire doré aux alliances, identique pour toutes les enveloppes.</p>
                   <Button type="button" onClick={saveEnvelope}><Save className="w-4 h-4" /> Enregistrer l'enveloppe</Button>
                 </div>}
               </Section>

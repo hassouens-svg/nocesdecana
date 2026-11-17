@@ -13,7 +13,7 @@ import receptionPhoto from "@/assets/lovus/reception.jpg";
 import { lovusPartScale, photoFitOf, resolveLovusContent, resolveLovusHeroPhotos, type LovusSectionId } from "../lovusContent";
 import { FitPhoto } from "@/components/public/FitPhoto";
 import RsvpPage from "@/pages/RsvpPage";
-import { giftVisible, paymentLabel } from "@/lib/gifts";
+import { giftVisible, paymentLabel, giftSectionLabel } from "@/lib/gifts";
 
 /**
  * "Lovus" — one-page wedding website: fixed header with script logo, full-screen
@@ -110,7 +110,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
   const program = data.program.length ? data.program : [{ time: "", title: "Programme à venir", description: "" }];
 
   const stepFallback = [ceremonyPhoto, receptionPhoto, hero1, hero2];
-  const [gifts, setGifts] = useState<{ payUrl: string; payLabel: string; hasList: boolean } | null>(null);
+  const [gifts, setGifts] = useState<{ payUrl: string; payLabel: string; hasList: boolean; label: string } | null>(null);
   useEffect(() => {
     if (!data.wedding_id || demo) return;
     (async () => {
@@ -119,7 +119,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
         supabase.from("gift_items").select("id", { count: "exact", head: true }).eq("wedding_id", data.wedding_id),
       ]);
       const pay = (cg as any)?.payment_url && /^https?:\/\//i.test((cg as any).payment_url) ? (cg as any).payment_url : "";
-      setGifts(giftVisible(cg, "invitation") && (pay || (cg as any)?.iban || (count || 0) > 0) ? { payUrl: pay, payLabel: paymentLabel(cg), hasList: (count || 0) > 0 } : null);
+      setGifts(giftVisible(cg, "invitation") && (pay || (cg as any)?.iban || (count || 0) > 0) ? { payUrl: pay, payLabel: paymentLabel(cg), hasList: (count || 0) > 0, label: giftSectionLabel(cg) } : null);
     })();
   }, [data.wedding_id, demo]);
   useEffect(() => { if (loading) { const t = setTimeout(() => setLoading(false), 900); return () => clearTimeout(t); } }, [loading]);
@@ -418,7 +418,7 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
           {c.gifts.title && <h3 className="text-[length:calc(22px*var(--lv-fs,1))] font-bold mb-2" style={{ color: grey }}>{c.gifts.title}</h3>}
           {c.gifts.text && <p className="max-w-[520px] mx-auto leading-[1.8] whitespace-pre-line">{c.gifts.text}</p>}
           <div className="flex flex-wrap justify-center gap-x-3">
-            <Btn href={`/${data.slug}/cadeaux`}>Cadeaux & dons</Btn>
+            <Btn href={`/${data.slug}/cadeaux`}>{gifts?.label || "Cadeaux & dons"}</Btn>
           </div>
         </section>
       )}

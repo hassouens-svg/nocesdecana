@@ -1,0 +1,1 @@
+ALTER TABLE public.cagnotte ADD COLUMN IF NOT EXISTS section_label text NOT NULL DEFAULT 'Cadeaux & dons';

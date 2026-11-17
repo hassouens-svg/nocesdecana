@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { giftSettingsSchema } from "@/lib/gifts";
+import { giftSettingsSchema, giftSectionLabel } from "@/lib/gifts";
 
 export default function Gifts() {
   const { wedding, refresh } = useWedding();
@@ -22,14 +22,14 @@ export default function Gifts() {
       supabase.from("cagnotte").select("*").eq("wedding_id", wedding.id).maybeSingle(),
     ]);
     setItems(g || []);
-    setCag(c || { wedding_id: wedding.id, title: "Un cadeau pour les mariés", goal_amount: null, current_amount: 0, show_on_invitation: true, show_after_rsvp: false, payment_button_label: "Faire un cadeau" });
+    setCag(c || { wedding_id: wedding.id, title: "Un cadeau pour les mariés", goal_amount: null, current_amount: 0, show_on_invitation: true, show_after_rsvp: false, payment_button_label: "Faire un cadeau", section_label: "Cadeaux & dons" });
   };
   useEffect(() => { load(); }, [wedding]);
 
   if (!wedding) return null;
 
   const saveCag = async () => {
-    const parsed = giftSettingsSchema.safeParse({ ...cag, current_amount: Number(cag.current_amount || 0), goal_amount: cag.goal_amount ? Number(cag.goal_amount) : null, payment_button_label: cag.payment_button_label || "Faire un cadeau", show_on_invitation: cag.show_on_invitation !== false, show_after_rsvp: !!cag.show_after_rsvp });
+    const parsed = giftSettingsSchema.safeParse({ ...cag, current_amount: Number(cag.current_amount || 0), goal_amount: cag.goal_amount ? Number(cag.goal_amount) : null, payment_button_label: cag.payment_button_label || "Faire un cadeau", section_label: giftSectionLabel(cag), show_on_invitation: cag.show_on_invitation !== false, show_after_rsvp: !!cag.show_after_rsvp });
     if (!parsed.success) { toast.error("Vérifiez les textes, les montants et le lien de paiement (https://)."); return; }
     const payload: any = { ...parsed.data, wedding_id: wedding.id };
     const res = cag.id ? await supabase.from("cagnotte").update(payload).eq("id", cag.id) : await supabase.from("cagnotte").insert(payload);
@@ -44,9 +44,13 @@ export default function Gifts() {
   return (
     <DashboardLayout title="Cadeaux & dons">
       {cag && <div className="mb-6 border-y border-border py-4 space-y-3">
+        <label className="block text-sm max-w-md">Nom de la rubrique sur votre invitation
+          <input aria-label="Nom de la rubrique cadeaux" maxLength={60} value={cag.section_label ?? ""} placeholder="Cadeaux & dons" onChange={e => setCag({ ...cag, section_label: e.target.value })} className="mt-2 w-full bg-card border border-border py-2 px-3" />
+          <span className="block text-xs text-foreground/60 mt-1">Ex. : « Liste de mariage », « Notre cagnotte », « Participer à notre voyage ». Affiché sur le bouton de l'invitation et en haut de la page cadeaux.</span>
+        </label>
         <label className="flex items-center gap-3"><input type="checkbox" checked={cag.show_on_invitation !== false} onChange={e => setCag({ ...cag, show_on_invitation: e.target.checked })} />Afficher sur la page d’invitation</label>
         <label className="flex items-center gap-3"><input type="checkbox" checked={!!cag.show_after_rsvp} onChange={e => setCag({ ...cag, show_after_rsvp: e.target.checked })} />Afficher après la réponse au RSVP</label>
-        <Button onClick={saveCag}>Enregistrer la visibilité</Button>
+        <Button onClick={saveCag}>Enregistrer</Button>
       </div>}
       <div className="flex gap-2 mb-6">
         {[["list", "Liste de cadeaux"], ["cagnotte", "Dons / cagnotte"]].map(([v, l]) => (

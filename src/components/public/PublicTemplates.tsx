@@ -1305,10 +1305,7 @@ function MoodboardSection({ weddingId, accent, headingFont, dark }: { weddingId:
   const [items, setItems] = useState<any[]>([]);
   useEffect(() => {
     supabase
-      .from("moodboard_items")
-      .select("id,image_url,category")
-      .eq("wedding_id", weddingId)
-      .order("created_at", { ascending: false })
+      .rpc("get_public_moodboard", { _wedding_id: weddingId })
       .then(({ data }) => setItems(data || []));
   }, [weddingId]);
   if (!items.length) return null;
@@ -1346,7 +1343,7 @@ function GiftsCTASection({ wedding, accent, primary, headingFont, dark }: { wedd
   const [giftCount, setGiftCount] = useState<number>(0);
   useEffect(() => {
     if (!wedding?.id) return;
-    supabase.from("cagnotte").select("*").eq("wedding_id", wedding.id).maybeSingle().then(({ data }) => setCagnotte(data));
+    supabase.rpc("get_public_cagnotte", { _wedding_id: wedding.id }).then(({ data }) => setCagnotte(Array.isArray(data) ? data[0] ?? null : data));
     supabase.from("gift_items").select("id", { count: "exact", head: true }).eq("wedding_id", wedding.id).then(({ count }) => setGiftCount(count || 0));
   }, [wedding?.id]);
 

@@ -45,10 +45,8 @@ export default function PhotoUpload() {
 
   useEffect(() => {
     if (!slug) return;
-    supabase.from("weddings")
-      .select("id, partner1_name, partner2_name, primary_color, secondary_color, couple_photo_url, hero_image_url, table_page_enabled, table_page_photo_url, table_page_message, table_page_button_label, table_page_button_url, table_page_footer_text, is_suspended")
-      .eq("slug", slug).maybeSingle()
-      .then(({ data }) => { setWedding(data); setLoading(false); });
+    (supabase as any).rpc("get_public_wedding", { _slug: slug })
+      .then(({ data }: { data: any }) => { setWedding(data ?? null); setLoading(false); });
   }, [slug]);
 
   // Reset selection when switching mode

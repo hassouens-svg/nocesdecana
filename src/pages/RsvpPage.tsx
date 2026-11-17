@@ -42,10 +42,10 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
   useEffect(() => {
     if (!slug) return;
     (async () => {
-      const { data: w } = await supabase.from("weddings").select("*").eq("slug", slug).maybeSingle();
+      const { data: w } = await (supabase as any).rpc("get_public_wedding", { _slug: slug }) as { data: any };
       setWedding(w);
       if (w) {
-        const { data: m } = await supabase.from("menus").select("*").eq("wedding_id", w.id);
+        const { data: m } = await supabase.rpc("get_public_menus", { _wedding_id: w.id });
         setMenus(m || []);
         const { data: r, error } = await supabase.rpc("rsvp_get_candidates", { _slug: slug });
         if (error) toast.error("La recherche des invités est indisponible. Vous pouvez saisir votre nom manuellement.");
@@ -171,7 +171,8 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
         let giftsList: any[] = [];
         let cagnottePaymentUrl = "";
         try {
-          const { data: c } = await supabase.from("cagnotte").select("*").eq("wedding_id", wedding.id).maybeSingle();
+          const { data: cRows } = await supabase.rpc("get_public_cagnotte", { _wedding_id: wedding.id });
+          const c = Array.isArray(cRows) ? cRows[0] ?? null : cRows;
           if ((c as any)?.show_after_rsvp) {
             giftsIntro = (c as any).intro_message || "";
             giftsTitle = (c as any).title || "";

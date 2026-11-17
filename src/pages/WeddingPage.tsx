@@ -44,7 +44,7 @@ export default function WeddingPage() {
   useEffect(() => {
     if (!slug) return;
     (async () => {
-      const { data: w } = await supabase.from("weddings").select("*").eq("slug", slug).maybeSingle();
+      const { data: w } = await (supabase as any).rpc("get_public_wedding", { _slug: slug }) as { data: any };
       // Apply template override (preview mode) — does not persist
       if (w && templateOverride) {
         const tpl = getTemplate(templateOverride);
@@ -61,7 +61,8 @@ export default function WeddingPage() {
         // L'enveloppe élégante s'affiche par défaut pour les invités, sauf si explicitement désactivée (?intro=0)
         const wantsEnvelope = introOverride !== "0" && (introOverride === "1" || w.envelope_intro_enabled !== false);
         if (wantsEnvelope) {
-          const { data: e } = await supabase.from("envelope_invites").select("*").eq("wedding_id", w.id).maybeSingle();
+          const { data: envRows } = await supabase.rpc("get_public_envelope", { _wedding_id: w.id });
+          const e = Array.isArray(envRows) ? envRows[0] : envRows;
           // Show even with a placeholder if not yet configured (so preview always works)
           setEnvelope(e || { style: "ivory-gold", message: "" });
           setShowEnvelope(true);

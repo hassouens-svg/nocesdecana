@@ -10,3 +10,4 @@
 - Build the RSVP email programme with emailProgram() from the same mapping as the public site, so the email never diverges from the displayed programme.
 - In Lovus, write text sizes as calc(Npx*var(--lv-fs,1)) and section spacing as calc(Nrem*var(--lv-sp,1)) inside part() wrappers, so the couple's global and per-section size/spacing settings apply to every new section.
 - Render full-bleed public invitation photos through FitPhoto (and size banners from the image ratio), with per-photo Lovus hero framing kept in invitation_content.hero.fits keyed by URL, so uploaded photos of any format keep faces visible on wide screens.
+- Public (guest-facing) pages read weddings, menus, moodboard, cagnotte and envelopes only through the security-definer get_public_* / get_envelope_invite_by_token RPCs, never direct table SELECTs, so private fields (password, check-in token, emails) and bulk listing stay locked.

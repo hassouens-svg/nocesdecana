@@ -26,7 +26,7 @@ export default function InvitationV2Page() {
   useEffect(() => {
     if (!slug) return;
     (async () => {
-      const { data } = await supabase.from("weddings").select("*").eq("slug", slug).maybeSingle();
+      const { data } = await (supabase as any).rpc("get_public_wedding", { _slug: slug }) as { data: any };
       if (guestToken) {
         const { data: g } = await (supabase as any).rpc("invitation_guest_by_token", { _slug: slug, _token: guestToken });
         const row = Array.isArray(g) ? g[0] : g;

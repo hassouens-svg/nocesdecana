@@ -45,7 +45,7 @@ export default function Tasks() {
   // Le bouton « Checklist type » n'est visible que si le superadmin l'a activé
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("platform_config").select("checklist_template_enabled").limit(1).maybeSingle();
+      const { data } = await supabase.rpc("get_public_config");
       setChecklistEnabled(!!(data as any)?.checklist_template_enabled);
     })();
   }, []);

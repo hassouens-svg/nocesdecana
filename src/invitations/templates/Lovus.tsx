@@ -114,10 +114,11 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
   useEffect(() => {
     if (!data.wedding_id || demo) return;
     (async () => {
-      const [{ data: cg }, { count }] = await Promise.all([
-        supabase.from("cagnotte").select("*").eq("wedding_id", data.wedding_id).maybeSingle(),
+      const [{ data: cgRows }, { count }] = await Promise.all([
+        supabase.rpc("get_public_cagnotte", { _wedding_id: data.wedding_id }),
         supabase.from("gift_items").select("id", { count: "exact", head: true }).eq("wedding_id", data.wedding_id),
       ]);
+      const cg = Array.isArray(cgRows) ? cgRows[0] ?? null : cgRows;
       const pay = (cg as any)?.payment_url && /^https?:\/\//i.test((cg as any).payment_url) ? (cg as any).payment_url : "";
       setGifts(giftVisible(cg, "invitation") && (pay || (cg as any)?.iban || (count || 0) > 0) ? { payUrl: pay, payLabel: paymentLabel(cg), hasList: (count || 0) > 0, label: giftSectionLabel(cg) } : null);
     })();

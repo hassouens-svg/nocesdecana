@@ -27,7 +27,7 @@ const Inscription = () => {
     if (!/^[a-z0-9-]{3,40}$/.test(form.slug)) { setSlugStatus("invalid"); return; }
     setSlugStatus("checking");
     const id = setTimeout(async () => {
-      const { data } = await supabase.from("weddings").select("id").eq("slug", form.slug).maybeSingle();
+      const { data } = await supabase.rpc("wedding_slug_taken", { _slug: form.slug });
       setSlugStatus(data ? "taken" : "available");
     }, 400);
     return () => clearTimeout(id);

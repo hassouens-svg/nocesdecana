@@ -2337,6 +2337,7 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      get_envelope_invite_by_token: { Args: { _token: string }; Returns: Json }
       get_guests_for_checkin: {
         Args: { _token: string }
         Returns: {
@@ -2432,7 +2433,74 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_public_cagnotte: {
+        Args: { _wedding_id: string }
+        Returns: {
+          created_at: string
+          current_amount: number | null
+          description: string | null
+          goal_amount: number | null
+          iban: string | null
+          id: string
+          intro_message: string | null
+          payment_button_label: string
+          payment_url: string | null
+          section_label: string
+          show_after_rsvp: boolean
+          show_on_invitation: boolean
+          title: string
+          wedding_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "cagnotte"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_public_config: { Args: never; Returns: Json }
+      get_public_envelope: {
+        Args: { _wedding_id: string }
+        Returns: {
+          message: string
+          style: string
+        }[]
+      }
+      get_public_menus: {
+        Args: { _wedding_id: string }
+        Returns: {
+          cocktail_items: Json
+          created_at: string
+          cuisine_styles: string[]
+          desserts: Json | null
+          dietary_options: string[] | null
+          display_only: boolean
+          id: string
+          mains: Json | null
+          moment: string
+          moment_description: string | null
+          moment_location: string | null
+          moment_time: string | null
+          preview_text: string | null
+          show_on_public: boolean
+          starters: Json | null
+          wedding_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "menus"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      get_public_moodboard: {
+        Args: { _wedding_id: string }
+        Returns: {
+          category: string
+          id: string
+          image_url: string
+        }[]
+      }
       get_public_souvenir_feed: {
         Args: { _limit?: number; _slug: string }
         Returns: {
@@ -2474,6 +2542,7 @@ export type Database = {
           wedding_date: string
         }[]
       }
+      get_public_wedding: { Args: { _slug: string }; Returns: Json }
       get_task_assignees: {
         Args: { _task_id: string }
         Returns: {
@@ -2862,7 +2931,9 @@ export type Database = {
         Args: { _password: string; _slug: string }
         Returns: boolean
       }
+      wedding_is_active: { Args: { _wedding_id: string }; Returns: boolean }
       wedding_requires_password: { Args: { _slug: string }; Returns: boolean }
+      wedding_slug_taken: { Args: { _slug: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

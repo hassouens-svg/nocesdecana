@@ -45,7 +45,7 @@ export default function PlannerSpace() {
       const base = slugify(`${form.p1}-et-${form.p2 || "mariage"}`) || `mariage-${Date.now()}`;
       let slug = base;
       for (let i = 0; i < 5; i++) {
-        const { data: taken } = await supabase.from("weddings").select("id").eq("slug", slug).maybeSingle();
+        const { data: taken } = await supabase.rpc("wedding_slug_taken", { _slug: slug });
         if (!taken) break;
         slug = `${base}-${Math.floor(Math.random() * 900 + 100)}`;
       }

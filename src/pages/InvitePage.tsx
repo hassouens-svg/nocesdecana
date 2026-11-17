@@ -42,11 +42,7 @@ export default function InvitePage() {
   useEffect(() => {
     if (!token) { setLoading(false); setNotFound(true); return; }
     (async () => {
-      const { data: env, error } = await supabase
-        .from("envelope_invites")
-        .select("*, wedding:weddings(*)")
-        .eq("token", token)
-        .maybeSingle();
+      const { data: env, error } = await (supabase as any).rpc("get_envelope_invite_by_token", { _token: token }) as { data: any; error: any };
       if (error || !env || !env.wedding) {
         setNotFound(true);
       } else {

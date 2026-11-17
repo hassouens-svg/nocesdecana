@@ -29,7 +29,7 @@ const RsvpConfirmation = ({ giftsOnly = false }: { giftsOnly?: boolean }) => {
   useEffect(() => {
     if (!slug) return;
     (async () => {
-      const { data: w } = await supabase.from("weddings").select("*").eq("slug", slug).maybeSingle();
+      const { data: w } = await (supabase as any).rpc("get_public_wedding", { _slug: slug }) as { data: any };
       setWedding(w);
       if (guestId) {
         // Public, security-definer RPC — returns only a limited summary of the RSVP row
@@ -41,7 +41,8 @@ const RsvpConfirmation = ({ giftsOnly = false }: { giftsOnly?: boolean }) => {
         if (row) setGuest(row);
       }
       if (w) {
-        const { data: c } = await supabase.from("cagnotte").select("*").eq("wedding_id", w.id).maybeSingle();
+        const { data: cRows } = await supabase.rpc("get_public_cagnotte", { _wedding_id: w.id });
+        const c = Array.isArray(cRows) ? cRows[0] ?? null : cRows;
         setCagnotte(c);
         if (giftsOnly || giftVisible(c, "after")) {
           const { data: gi } = await supabase.from("gift_items").select("*").eq("wedding_id", w.id).order("created_at", { ascending: false });

@@ -25,6 +25,20 @@ var ping_default = defineTool({
 import { createClient } from "npm:@supabase/supabase-js@^2.105.1";
 import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.20.0";
 import { z as z2 } from "npm:zod@^3.25.76";
+var PUBLIC_FIELDS = [
+  "slug",
+  "partner1_name",
+  "partner2_name",
+  "wedding_date",
+  "ceremony_location",
+  "ceremony_address",
+  "ceremony_time",
+  "reception_location",
+  "reception_address",
+  "reception_time",
+  "dress_code",
+  "welcome_message"
+];
 var get_wedding_default = defineTool2({
   name: "get_wedding",
   title: "Get public wedding page",
@@ -39,9 +53,9 @@ var get_wedding_default = defineTool2({
       process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY,
       { auth: { persistSession: false, autoRefreshToken: false } }
     );
-    const { data, error } = await supabase.from("weddings").select(
-      "slug,partner1_name,partner2_name,wedding_date,ceremony_location,ceremony_address,ceremony_time,reception_location,reception_address,reception_time,dress_code,welcome_message"
-    ).eq("slug", slug).maybeSingle();
+    const { data: row, error } = await supabase.rpc("get_public_wedding", { _slug: slug });
+    const w = row;
+    const data = w ? Object.fromEntries(PUBLIC_FIELDS.map((k) => [k, w[k] ?? null])) : null;
     if (error) {
       return { content: [{ type: "text", text: `Error: ${error.message}` }], isError: true };
     }

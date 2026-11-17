@@ -1950,12 +1950,15 @@ export type Database = {
           effects_hearts: boolean
           effects_petals: boolean
           email: string
+          envelope_card_image_url: string | null
           envelope_flap_color: string | null
           envelope_font: string | null
           envelope_intro_enabled: boolean
           envelope_message: string | null
           envelope_monogram: string | null
+          envelope_names: string | null
           envelope_paper_color: string | null
+          envelope_reveal: string
           envelope_seal_color: string | null
           envelope_style: string | null
           features_enabled: Json
@@ -2083,12 +2086,15 @@ export type Database = {
           effects_hearts?: boolean
           effects_petals?: boolean
           email: string
+          envelope_card_image_url?: string | null
           envelope_flap_color?: string | null
           envelope_font?: string | null
           envelope_intro_enabled?: boolean
           envelope_message?: string | null
           envelope_monogram?: string | null
+          envelope_names?: string | null
           envelope_paper_color?: string | null
+          envelope_reveal?: string
           envelope_seal_color?: string | null
           envelope_style?: string | null
           features_enabled?: Json
@@ -2216,12 +2222,15 @@ export type Database = {
           effects_hearts?: boolean
           effects_petals?: boolean
           email?: string
+          envelope_card_image_url?: string | null
           envelope_flap_color?: string | null
           envelope_font?: string | null
           envelope_intro_enabled?: boolean
           envelope_message?: string | null
           envelope_monogram?: string | null
+          envelope_names?: string | null
           envelope_paper_color?: string | null
+          envelope_reveal?: string
           envelope_seal_color?: string | null
           envelope_style?: string | null
           features_enabled?: Json
@@ -2685,12 +2694,15 @@ export type Database = {
           effects_hearts: boolean
           effects_petals: boolean
           email: string
+          envelope_card_image_url: string | null
           envelope_flap_color: string | null
           envelope_font: string | null
           envelope_intro_enabled: boolean
           envelope_message: string | null
           envelope_monogram: string | null
+          envelope_names: string | null
           envelope_paper_color: string | null
+          envelope_reveal: string
           envelope_seal_color: string | null
           envelope_style: string | null
           features_enabled: Json

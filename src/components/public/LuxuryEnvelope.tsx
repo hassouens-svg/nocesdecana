@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { WaxSeal } from "@/components/public/WaxSeal";
 import sceneImg from "@/assets/envelope-scene.webp";
 import branchImg from "@/assets/gold-branch.webp";
+import { FitPhoto } from "@/components/public/FitPhoto";
+import { envelopeReveal, splitAmpersand, type EnvelopeReveal } from "@/lib/envelope";
+export { envelopeInitials, envelopeNames } from "@/lib/envelope";
 
 /* ------------------------------------------------------------------ */
 /*  Luxury wedding envelope — modelled on the client's two references  */
@@ -107,15 +110,44 @@ function HeartFlourish({ className, style, wide }: { className?: string; style?:
   );
 }
 
+/** Writes the text exactly as the couple typed it (spaces kept), with an elegant "&". */
 function Monogram({ text, spaced }: { text: string; spaced?: boolean }) {
-  const parts = text.split("&");
-  if (parts.length !== 2) return <>{text}</>;
+  const parts = splitAmpersand(text);
+  if (!parts) return <span className="whitespace-pre-wrap">{text}</span>;
+  const [left, right] = parts;
+  const typedSpaces = /\s$/.test(left) || /^\s/.test(right);
   return (
-    <>
-      {parts[0].trim()}
-      <span style={{ fontFamily: "'Playfair Display', serif", fontStyle: "italic", fontSize: spaced ? "0.7em" : "0.55em", margin: spaced ? "0 .3em" : "0 .06em", verticalAlign: ".12em" }}>&amp;</span>
-      {parts[1].trim()}
-    </>
+    <span className="whitespace-pre-wrap">
+      {left}
+      <span style={{ fontFamily: "'Playfair Display', serif", fontStyle: "italic", fontSize: spaced ? "0.7em" : "0.55em", margin: typedSpaces ? "0 .08em" : spaced ? "0 .3em" : "0 .12em", verticalAlign: ".12em" }}>&amp;</span>
+      {right}
+    </span>
+  );
+}
+
+/** Card that rises from the envelope: the couple's photo/card filling it, or the "Save the Date" paper.
+ *  `k` scales the text when the card is its own size container (morph clone). */
+function CardFace({ image, paper, names, date, k = 1 }: { image?: string | null; paper: string; names: string; date?: string; k?: number }) {
+  if (image) {
+    return (
+      <div className="absolute inset-0 overflow-hidden rounded-[inherit]" style={{ background: paper }}>
+        <FitPhoto src={image} mode="auto" blur={24} eager />
+        <div className="absolute inset-[2.5%] border pointer-events-none" style={{ borderColor: "#f3dfa8aa" }} />
+      </div>
+    );
+  }
+  const u = (n: number) => `${n * k}cqw`;
+  return (
+    <div className="absolute inset-0" style={{ background: paper }}>
+      <div className="absolute inset-[3%] border" style={{ borderColor: "#c9a24f88" }} />
+      <div className="absolute inset-[4.2%] border" style={{ borderColor: "#c9a24f44" }} />
+      <div className="relative h-[60%] flex flex-col items-center justify-center text-center px-[6%] pt-[3%]">
+        <div className="uppercase" style={{ fontSize: u(1.25), letterSpacing: ".45em", color: "#9a7a3a" }}>Save the Date</div>
+        <div style={{ fontFamily: "'Pinyon Script', cursive", fontSize: u(6.2), lineHeight: 1.15, color: "#8a6a2a" }}><Monogram text={names} spaced /></div>
+        <div className="h-px w-[12%]" style={{ background: "#c9a24f", margin: `${u(1.2)} 0` }} />
+        {date && <div className="uppercase capitalize" style={{ fontSize: u(1.35), letterSpacing: ".3em", color: "#6b5428" }}>{date}</div>}
+      </div>
+    </div>
   );
 }
 
@@ -138,6 +170,10 @@ export interface LuxuryEnvelopeProps {
   after?: ReactNode;
   /** Called when the opening starts (e.g. to start music). */
   onOpenStart?: () => void;
+  /** Photo or designed card shown on the card that rises (fills the card format automatically). */
+  cardImage?: string | null;
+  /** How the site appears once the envelope is open (with fadeOut). */
+  reveal?: EnvelopeReveal | string | null;
 }
 
 /** Readable ink for text written on the envelope: light gold on deep colours, deep gold on light paper. */
@@ -145,10 +181,13 @@ export function envelopeVerseColor(hex: string) {
   return isDarkColor(hex) ? "#F1DB9C" : "#7A5A1E";
 }
 
-export function LuxuryEnvelope({ color, paper = "#FFFDF8", initials, names, date, message, eyebrow = "Une invitation pour vous", onOpened, fadeOut, after, onOpenStart }: LuxuryEnvelopeProps) {
+export function LuxuryEnvelope({ color, paper = "#FFFDF8", initials, names, date, message, eyebrow = "Une invitation pour vous", onOpened, fadeOut, after, onOpenStart, cardImage, reveal: revealProp }: LuxuryEnvelopeProps) {
   const [phase, setPhase] = useState<"idle" | "opening" | "open" | "leaving">("idle");
   const [flapOpen, setFlapOpen] = useState(false);
   const [cardUp, setCardUp] = useState(false);
+  const [morph, setMorph] = useState<{ rect: DOMRect; full: boolean; gone: boolean } | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const reveal = envelopeReveal(revealProp);
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   // The site may already be rendered underneath: keep it from scrolling while the envelope is shown.
@@ -170,13 +209,16 @@ export function LuxuryEnvelope({ color, paper = "#FFFDF8", initials, names, date
     at(T.flapStart, () => setFlapOpen(true));
     at(T.cardStart, () => setCardUp(true));
     at(T.done, () => {
-      if (fadeOut) {
-        setPhase("leaving");
-        at(900, () => onOpened?.());
-      } else {
-        setPhase("open");
-        onOpened?.();
+      if (!fadeOut) { setPhase("open"); onOpened?.(); return; }
+      const R = REVEAL_TIMING[reveal];
+      if (reveal === "morph" && cardRef.current) {
+        // The card grows to fill the screen, then melts into the site.
+        setMorph({ rect: cardRef.current.getBoundingClientRect(), full: false, gone: false });
+        requestAnimationFrame(() => requestAnimationFrame(() => setMorph((m) => m && { ...m, full: true })));
+        at(R.melt, () => setMorph((m) => m && { ...m, gone: true }));
       }
+      setPhase("leaving");
+      at(R.total, () => onOpened?.());
     });
   };
 
@@ -188,9 +230,27 @@ export function LuxuryEnvelope({ color, paper = "#FFFDF8", initials, names, date
   const lining = shade(base, dark ? -0.45 : -0.12);
   const verseColor = envelopeVerseColor(color);
 
+  const leaving = phase === "leaving";
+  const R = REVEAL_TIMING[reveal];
+  const sceneStyle: React.CSSProperties = !leaving ? {} : reveal === "fusion"
+    ? { opacity: 0, transform: "scale(1.08)", filter: "blur(14px)", transition: "opacity 1400ms ease, transform 1400ms cubic-bezier(.3,.1,.3,1), filter 1400ms ease" }
+    : { opacity: 0, transition: `opacity ${reveal === "morph" ? 900 : 900}ms ease` };
+  // Soft blur laid over the site, which clears progressively ("fusion" / "morph").
+  const blurVeil = fadeOut && reveal !== "fade";
+
   return (
-    <div className="fixed inset-0 z-[60] overflow-hidden notranslate transition-opacity duration-[900ms]" translate="no"
-      style={{ opacity: phase === "leaving" ? 0 : 1 }}>
+    <div className="fixed inset-0 z-[60] overflow-hidden notranslate" translate="no"
+      style={{ pointerEvents: leaving ? "none" : undefined }}>
+      {blurVeil && (
+        <div aria-hidden className="absolute inset-0"
+          style={{
+            backdropFilter: "blur(18px) saturate(1.15)", WebkitBackdropFilter: "blur(18px) saturate(1.15)",
+            background: "rgba(255,248,232,.18)",
+            opacity: leaving && (reveal === "fusion" || morph?.gone) ? 0 : 1,
+            transition: `opacity ${R.veil}ms ease ${reveal === "fusion" ? 500 : 0}ms`,
+          }} />
+      )}
+      <div className="absolute inset-0" style={sceneStyle}>
       {/* Scene */}
       <img src={sceneImg} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover" />
       <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(255,248,235,0) 35%, rgba(60,40,15,.28) 100%)" }} />
@@ -216,21 +276,14 @@ export function LuxuryEnvelope({ color, paper = "#FFFDF8", initials, names, date
               <div className="absolute inset-0 rounded-[6px]" style={{ background: `linear-gradient(180deg, ${lining}, ${shade(base, dark ? -0.3 : -0.05)})` }} />
 
               {/* Inner card */}
-              <div className="absolute left-[6%] right-[6%] top-[4%] h-[90%] rounded-[3px] z-10"
+              <div ref={cardRef} className="absolute left-[6%] right-[6%] top-[4%] h-[90%] rounded-[3px] z-10 overflow-hidden"
                 style={{
                   background: paper,
                   boxShadow: "0 10px 30px -8px rgba(0,0,0,.45)",
                   transition: `transform ${T.card}ms cubic-bezier(.45,.05,.25,1)`,
                   transform: cardUp ? "translateY(-62%)" : "translateY(0)",
                 }}>
-                <div className="absolute inset-[3%] border" style={{ borderColor: "#c9a24f88" }} />
-                <div className="absolute inset-[4.2%] border" style={{ borderColor: "#c9a24f44" }} />
-                <div className="relative h-[60%] flex flex-col items-center justify-center text-center px-[6%] pt-[3%]">
-                  <div className="uppercase" style={{ fontSize: "1.25cqw", letterSpacing: ".45em", color: "#9a7a3a" }}>Save the Date</div>
-                  <div style={{ fontFamily: "'Pinyon Script', cursive", fontSize: "6.2cqw", lineHeight: 1.15, color: "#8a6a2a" }}><Monogram text={names} spaced /></div>
-                  <div className="my-[1.2cqw] h-px w-[12%]" style={{ background: "#c9a24f" }} />
-                  {date && <div className="uppercase capitalize" style={{ fontSize: "1.35cqw", letterSpacing: ".3em", color: "#6b5428" }}>{date}</div>}
-                </div>
+                <CardFace image={cardImage} paper={paper} names={names} date={date} />
               </div>
 
               {/* Front pocket (side + bottom flaps) */}
@@ -388,14 +441,32 @@ export function LuxuryEnvelope({ color, paper = "#FFFDF8", initials, names, date
           {after && phase === "open" && <div className="mt-6 animate-[fadeUp_.8s_ease-out]">{after}</div>}
         </div>
       </div>
+      </div>
+
+      {/* Morph: the card leaves the envelope, fills the screen and melts into the site */}
+      {morph && (
+        <div aria-hidden className="fixed overflow-hidden"
+          style={{
+            containerType: "inline-size",
+            left: morph.full ? 0 : morph.rect.left, top: morph.full ? 0 : morph.rect.top,
+            width: morph.full ? "100vw" : morph.rect.width, height: morph.full ? "100dvh" : morph.rect.height,
+            borderRadius: morph.full ? 0 : 3,
+            boxShadow: "0 20px 60px -10px rgba(0,0,0,.45)",
+            opacity: morph.gone ? 0 : 1,
+            filter: morph.gone ? "blur(12px)" : "none",
+            transform: morph.gone ? "scale(1.04)" : "none",
+            transition: `left ${R.grow}ms cubic-bezier(.65,0,.35,1), top ${R.grow}ms cubic-bezier(.65,0,.35,1), width ${R.grow}ms cubic-bezier(.65,0,.35,1), height ${R.grow}ms cubic-bezier(.65,0,.35,1), border-radius ${R.grow}ms ease, opacity ${R.veil}ms ease, filter ${R.veil}ms ease, transform ${R.veil}ms ease`,
+          }}>
+          <CardFace image={cardImage} paper={paper} names={names} date={date} k={1 / 0.88} />
+        </div>
+      )}
     </div>
   );
 }
 
-/** Initials such as "E&H", or the couple's custom monogram. */
-export function envelopeInitials(p1?: string | null, p2?: string | null, monogram?: string | null) {
-  if (monogram && monogram.trim()) return monogram.trim();
-  const a = (p1 || "?").trim()[0]?.toUpperCase() || "?";
-  const b = (p2 || "?").trim()[0]?.toUpperCase() || "?";
-  return `${a}&${b}`;
-}
+/** Duration (ms) of each way of revealing the site. */
+export const REVEAL_TIMING: Record<EnvelopeReveal, { grow: number; melt: number; veil: number; total: number }> = {
+  fade: { grow: 0, melt: 0, veil: 900, total: 900 },
+  fusion: { grow: 0, melt: 0, veil: 1500, total: 2100 },
+  morph: { grow: 1200, melt: 1300, veil: 1100, total: 2500 },
+};

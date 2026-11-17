@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LuxuryEnvelope, envelopeInitials } from "@/components/public/LuxuryEnvelope";
+import { LuxuryEnvelope, envelopeInitials, envelopeNames } from "@/components/public/LuxuryEnvelope";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { getInvitationTemplate } from "@/invitations/registry";
 import { InvitationRenderer } from "@/invitations/InvitationRenderer";
@@ -91,24 +91,25 @@ export default function InvitationV2Page() {
   const dateStr = wedding.wedding_date ? format(parseISO(wedding.wedding_date), "EEEE d MMMM yyyy", { locale: fr }) : "";
 
   /* ---------------- Envelope (closed) ---------------- */
-  if (!opened) {
-    return (
+  const envelopeIntro = opened ? null : (
       <LuxuryEnvelope
         color={flap}
         paper={paper}
         initials={envelopeInitials(wedding.partner1_name, wedding.partner2_name, wedding.envelope_monogram)}
-        names={`${wedding.partner1_name || ""} & ${wedding.partner2_name || ""}`.trim()}
+        names={envelopeNames(wedding.partner1_name, wedding.partner2_name, wedding.envelope_names)}
         date={dateStr || undefined}
         message={wedding.envelope_message}
+        cardImage={wedding.envelope_card_image_url}
+        reveal={wedding.envelope_reveal}
         fadeOut
         onOpened={() => setOpened(true)}
       />
-    );
-  }
+  );
 
   /* ---------------- Open page ---------------- */
   return (
     <div className="min-h-screen" style={{ backgroundColor: bg, color: text }}>
+      {envelopeIntro}
       {wedding.music_enabled && wedding.music_url && (
         <>
           <audio ref={audioRef} src={wedding.music_url} loop={wedding.music_loop ?? true} preload="auto" />

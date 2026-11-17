@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LuxuryEnvelope, envelopeInitials } from "@/components/public/LuxuryEnvelope";
+import { LuxuryEnvelope, envelopeInitials, envelopeNames } from "@/components/public/LuxuryEnvelope";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Lock, Volume2, VolumeX } from "lucide-react";
@@ -152,7 +152,7 @@ export default function WeddingPage() {
       paper: wedding.envelope_paper_color || "#FFFDF8",
     };
     const customMessage = wedding.envelope_message ?? envelope.message;
-    const coupleFull = `${wedding.partner1_name || ""} & ${wedding.partner2_name || ""}`.trim();
+    const coupleFull = envelopeNames(wedding.partner1_name, wedding.partner2_name, wedding.envelope_names);
 
     envelopeOverlay = (
       <LuxuryEnvelope
@@ -162,6 +162,8 @@ export default function WeddingPage() {
         names={coupleFull}
         date={wedding.wedding_date ? format(parseISO(wedding.wedding_date), "d MMMM yyyy", { locale: fr }) : undefined}
         message={customMessage}
+        cardImage={wedding.envelope_card_image_url}
+        reveal={wedding.envelope_reveal}
         fadeOut
         onOpened={() => setShowEnvelope(false)}
       />

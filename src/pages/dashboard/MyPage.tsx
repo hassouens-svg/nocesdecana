@@ -5,6 +5,8 @@ import { INVITATION_TEMPLATES, isLovus } from "@/invitations/registry";
 import { LovusEditorPanel } from "@/pages/dashboard/LovusEditor";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { mergePageDraft } from "@/lib/pageDraft";
+import { ENVELOPE_REVEALS, ENVELOPE_CARD_RATIO, envelopeInitials, envelopeNames, envelopeReveal } from "@/lib/envelope";
+import { FitPhoto } from "@/components/public/FitPhoto";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { useWedding } from "@/hooks/useWedding";
@@ -48,6 +50,8 @@ export default function MyPage() {
   const serverDraft = useRef<Record<string, any> | null>(null);
   const [previewKey, setPreviewKey] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cardFileRef = useRef<HTMLInputElement>(null);
+  const [cardUploading, setCardUploading] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recSeconds, setRecSeconds] = useState(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -174,6 +178,9 @@ export default function MyPage() {
       envelope_intro_enabled: !!f.envelope_intro_enabled,
       envelope_message: f.envelope_message ?? null,
       envelope_monogram: f.envelope_monogram || null,
+      envelope_names: f.envelope_names?.trim() || null,
+      envelope_card_image_url: f.envelope_card_image_url || null,
+      envelope_reveal: envelopeReveal(f.envelope_reveal),
       photo_shape: f.photo_shape || 'square',
       program_style: f.program_style || 'timeline',
       section_images: f.section_images || {},
@@ -193,7 +200,13 @@ export default function MyPage() {
 
   const toggleSection = (key: string) => setF({ ...f, sections_enabled: { ...(f.sections_enabled || {}), [key]: !(f.sections_enabled?.[key] !== false) } });
   const saveEnvelope = async () => {
-    const { error } = await supabase.from("weddings").update({ envelope_message: f.envelope_message ?? "", envelope_monogram: f.envelope_monogram || null }).eq("id", wedding.id);
+    const { error } = await supabase.from("weddings").update({
+      envelope_message: f.envelope_message ?? "",
+      envelope_monogram: f.envelope_monogram?.trim() || null,
+      envelope_names: f.envelope_names?.trim() || null,
+      envelope_card_image_url: f.envelope_card_image_url || null,
+      envelope_reveal: envelopeReveal(f.envelope_reveal),
+    }).eq("id", wedding.id);
     if (error) { toast.error("Enregistrement de l'enveloppe impossible"); return; }
     toast.success("Enveloppe enregistrée");
     setPreviewKey(k => k + 1);
@@ -210,6 +223,18 @@ export default function MyPage() {
     }
     await navigator.clipboard.writeText(url);
     toast.success("Lien copié");
+  };
+
+  const uploadEnvelopeCard = async (file: File) => {
+    if (file.size > 15 * 1024 * 1024) { toast.error("Image trop lourde (15 Mo maximum)"); return; }
+    setCardUploading(true);
+    const path = `${wedding.id}/envelope-card-${Date.now()}-${file.name}`;
+    const { error } = await supabase.storage.from("couple-photos").upload(path, file, { upsert: true, contentType: file.type });
+    setCardUploading(false);
+    if (error) { toast.error("Envoi de la photo impossible"); return; }
+    const url = supabase.storage.from("couple-photos").getPublicUrl(path).data.publicUrl;
+    setF({ ...f, envelope_card_image_url: url });
+    toast.success("Carte ajoutée — cliquez sur « Enregistrer l'enveloppe »");
   };
 
   const uploadHero = async (file: File) => {
@@ -469,6 +494,52 @@ export default function MyPage() {
                   <label className="block text-sm">Message sur l'enveloppe
                     <textarea aria-label="Message sur l'enveloppe" rows={4} value={f.envelope_message ?? ""} onChange={e => setF({ ...f, envelope_message: e.target.value })} className="mt-2 w-full bg-card border border-border py-2 px-3" />
                   </label>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <label className="block text-sm">Initiales sur le rabat
+                      <input aria-label="Initiales sur le rabat" maxLength={14} value={f.envelope_monogram ?? ""} onChange={e => setF({ ...f, envelope_monogram: e.target.value })}
+                        placeholder={envelopeInitials(f.partner1_name, f.partner2_name)} className="mt-2 w-full bg-card border border-border py-2 px-3" />
+                    </label>
+                    <label className="block text-sm">Noms sur l'enveloppe
+                      <input aria-label="Noms sur l'enveloppe" maxLength={60} value={f.envelope_names ?? ""} onChange={e => setF({ ...f, envelope_names: e.target.value })}
+                        placeholder={envelopeNames(f.partner1_name, f.partner2_name)} className="mt-2 w-full bg-card border border-border py-2 px-3" />
+                    </label>
+                  </div>
+                  <p className="text-xs text-foreground/60">Écrivez-les exactement comme vous voulez les voir, espaces compris (par exemple « E & H » ou « Emmanuella & Hass »). Laissez vide pour l'écriture automatique.</p>
+
+                  <div className="text-sm">Carte qui sort de l'enveloppe
+                    <p className="text-xs text-foreground/60 mt-1 mb-2">Mettez une photo ou une carte déjà dessinée : elle prend toute seule le format de la carte. Sans photo, la carte « Save the Date » avec vos noms s'affiche.</p>
+                    <div className="flex items-start gap-3 flex-wrap">
+                      <div className="relative w-56 border border-border bg-secondary overflow-hidden" style={{ aspectRatio: String(ENVELOPE_CARD_RATIO) }}>
+                        {f.envelope_card_image_url
+                          ? <FitPhoto src={f.envelope_card_image_url} mode="auto" blur={24} />
+                          : <div className="absolute inset-0 flex items-center justify-center text-xs text-foreground/50 text-center px-3">Carte « Save the Date »</div>}
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <Button type="button" variant="outline" size="sm" disabled={cardUploading} onClick={() => cardFileRef.current?.click()}>
+                          <Upload className="w-3 h-3" /> {cardUploading ? "Envoi…" : f.envelope_card_image_url ? "Changer la photo" : "Ajouter une photo"}
+                        </Button>
+                        {f.envelope_card_image_url && (
+                          <Button type="button" variant="ghost" size="sm" onClick={() => setF({ ...f, envelope_card_image_url: null })}><Trash2 className="w-3 h-3" /> Retirer</Button>
+                        )}
+                      </div>
+                      <input ref={cardFileRef} type="file" accept="image/*" hidden onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) uploadEnvelopeCard(file); }} />
+                    </div>
+                  </div>
+
+                  <div className="text-sm">Apparition du site après l'ouverture
+                    <div className="mt-2 grid sm:grid-cols-3 gap-2" role="radiogroup" aria-label="Apparition du site">
+                      {ENVELOPE_REVEALS.map(r => {
+                        const active = envelopeReveal(f.envelope_reveal) === r.id;
+                        return (
+                          <button key={r.id} type="button" role="radio" aria-checked={active} onClick={() => setF({ ...f, envelope_reveal: r.id })}
+                            className={`text-left border p-3 transition-colors ${active ? "border-gold-dark bg-secondary" : "border-border hover:border-gold-dark"}`}>
+                            <div className="text-sm font-medium">{r.label}</div>
+                            <div className="text-xs text-foreground/60 mt-1">{r.hint}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                   <p className="text-xs text-foreground/60">Le sceau de l'enveloppe est un grand sceau de cire doré aux alliances, identique pour toutes les enveloppes.</p>
                   <Button type="button" onClick={saveEnvelope}><Save className="w-4 h-4" /> Enregistrer l'enveloppe</Button>
                 </div>}

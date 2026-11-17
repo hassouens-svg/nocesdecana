@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LuxuryEnvelope, envelopeInitials } from "@/components/public/LuxuryEnvelope";
+import { LuxuryEnvelope, envelopeInitials, envelopeNames } from "@/components/public/LuxuryEnvelope";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
@@ -78,7 +78,8 @@ export default function InvitePage() {
       color={s.bg}
       paper={s.paper}
       initials={envelopeInitials(w.partner1_name, w.partner2_name, w.envelope_monogram)}
-      names={`${w.partner1_name || ""} & ${w.partner2_name || ""}`.trim()}
+      names={envelopeNames(w.partner1_name, w.partner2_name, w.envelope_names)}
+      cardImage={w.envelope_card_image_url}
       date={w.wedding_date ? format(parseISO(w.wedding_date), "EEEE d MMMM yyyy", { locale: fr }) : undefined}
       message={data.message}
       onOpened={() => setOpen(true)}

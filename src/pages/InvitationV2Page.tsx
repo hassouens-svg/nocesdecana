@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { WaxSeal } from "@/components/public/WaxSeal";
+import { LuxuryEnvelope, envelopeInitials } from "@/components/public/LuxuryEnvelope";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { getInvitationTemplate } from "@/invitations/registry";
 import { InvitationRenderer } from "@/invitations/InvitationRenderer";
@@ -47,16 +47,14 @@ export default function InvitationV2Page() {
     document.title = `${wedding.partner1_name} & ${wedding.partner2_name} — Invitation`;
   }, [wedding]);
 
-  const openEnvelope = () => {
-    setOpened(true);
-    if (wedding?.music_enabled && wedding?.music_url && wedding?.music_autoplay !== false) {
-      setTimeout(() => {
-        if (audioRef.current) {
-          audioRef.current.play().then(() => setPlaying(true)).catch(() => {});
-        }
-      }, 800);
-    }
-  };
+  // Start the music once the envelope has finished opening (the audio element lives on the open page).
+  useEffect(() => {
+    if (!opened || !wedding?.music_enabled || !wedding?.music_url || wedding?.music_autoplay === false) return;
+    const t = window.setTimeout(() => {
+      audioRef.current?.play().then(() => setPlaying(true)).catch(() => {});
+    }, 300);
+    return () => clearTimeout(t);
+  }, [opened, wedding]);
 
   const togglePlay = () => {
     if (!audioRef.current) return;
@@ -95,34 +93,16 @@ export default function InvitationV2Page() {
   /* ---------------- Envelope (closed) ---------------- */
   if (!opened) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 notranslate" translate="no" lang="fr"
-        style={{ background: `radial-gradient(ellipse at center, ${flap} 0%, ${seal}33 70%, #000 130%)` }}>
-        <div className="relative w-full max-w-md aspect-[3/4] animate-fade-in">
-          <div className="absolute inset-0 shadow-2xl rounded-sm overflow-hidden" style={{ backgroundColor: flap }}>
-            <div className="absolute inset-3 flex flex-col items-center justify-center text-center p-6"
-              style={{ backgroundColor: paper, color: seal }}>
-              <div className="absolute inset-2 border" style={{ borderColor: seal + "55" }} />
-              <img src={logoNDC} alt="Noces de Cana" className="relative w-12 h-12 object-contain opacity-70 mb-3" />
-              <div className="relative text-[10px] uppercase tracking-[0.5em] mb-4">Save the Date</div>
-              <div className="relative italiana text-4xl leading-tight">{wedding.partner1_name}</div>
-              <div className="relative italiana text-xl opacity-60 my-1">&</div>
-              <div className="relative italiana text-4xl leading-tight">{wedding.partner2_name}</div>
-              <div className="relative w-12 h-px my-4" style={{ backgroundColor: seal }} />
-              <div className="relative text-[10px] tracking-[0.35em] uppercase">{dateStr}</div>
-              {wedding.envelope_message && (
-                <p className="relative text-xs italic mt-4 px-4 opacity-80">"{wedding.envelope_message}"</p>
-              )}
-            </div>
-          </div>
-          <button onClick={openEnvelope} aria-label="Ouvrir l'invitation"
-            className="absolute left-1/2 bottom-0 -translate-x-1/2 translate-y-1/2 hover:scale-105 transition-transform">
-            <WaxSeal className="w-32 sm:w-40 h-auto" />
-          </button>
-          <div className="absolute -bottom-28 sm:-bottom-32 left-0 right-0 text-center text-xs uppercase tracking-[0.4em] text-white/70">
-            Cliquez le sceau pour ouvrir
-          </div>
-        </div>
-      </div>
+      <LuxuryEnvelope
+        color={flap}
+        paper={paper}
+        initials={envelopeInitials(wedding.partner1_name, wedding.partner2_name, wedding.envelope_monogram)}
+        names={`${wedding.partner1_name || ""} & ${wedding.partner2_name || ""}`.trim()}
+        date={dateStr || undefined}
+        message={wedding.envelope_message}
+        fadeOut
+        onOpened={() => setOpened(true)}
+      />
     );
   }
 

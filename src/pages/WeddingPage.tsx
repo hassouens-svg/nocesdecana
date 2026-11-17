@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { WaxSeal } from "@/components/public/WaxSeal";
+import { LuxuryEnvelope, envelopeInitials } from "@/components/public/LuxuryEnvelope";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Lock, Volume2, VolumeX } from "lucide-react";
@@ -130,7 +130,8 @@ export default function WeddingPage() {
     );
   }
 
-  // Envelope intro
+  // Envelope intro — drawn as an overlay above the site so the site is ready when it fades away
+  let envelopeOverlay: JSX.Element | null = null;
   if (showEnvelope && envelope) {
     const baseStyle = ENVELOPE_STYLES[envelope.style] || ENVELOPE_STYLES["ivory-gold"];
     // Custom palette overrides the canned envelope-style colors,
@@ -153,130 +154,17 @@ export default function WeddingPage() {
     const customMessage = wedding.envelope_message ?? envelope.message;
     const coupleFull = `${wedding.partner1_name || ""} & ${wedding.partner2_name || ""}`.trim();
 
-    return (
-      <div className="min-h-screen relative flex items-center justify-center p-4 md:p-6 overflow-hidden"
-        style={{ background: `radial-gradient(ellipse at 30% 20%, ${s.accent}33 0%, transparent 55%), radial-gradient(ellipse at 75% 85%, ${s.accent}22 0%, transparent 60%), linear-gradient(160deg, ${s.bg} 0%, ${s.flap} 60%, #1a0a0f 100%)` }}>
-        {/* Ambient floral / bokeh background */}
-        <div className="pointer-events-none absolute inset-0" aria-hidden>
-          <svg className="absolute inset-0 w-full h-full opacity-[0.08]" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="floral" x="0" y="0" width="120" height="120" patternUnits="userSpaceOnUse">
-                <g fill="none" stroke={s.paper} strokeWidth="0.6">
-                  <circle cx="30" cy="30" r="4" />
-                  <circle cx="30" cy="30" r="8" />
-                  <path d="M30 22 Q34 26 30 30 Q26 26 30 22 Z" fill={s.paper} opacity="0.5" />
-                  <path d="M90 90 Q94 94 90 98 Q86 94 90 90 Z" fill={s.paper} opacity="0.5" />
-                  <path d="M20 90 C25 80 40 80 45 90 C40 100 25 100 20 90 Z" />
-                  <path d="M80 30 C85 20 100 20 105 30 C100 40 85 40 80 30 Z" />
-                </g>
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#floral)" />
-          </svg>
-          {/* Blurred bokeh flowers */}
-          {[
-            { l: "8%",  t: "12%", s: 140, o: 0.22 },
-            { l: "82%", t: "8%",  s: 180, o: 0.18 },
-            { l: "72%", t: "78%", s: 220, o: 0.20 },
-            { l: "-4%", t: "70%", s: 200, o: 0.20 },
-          ].map((b, i) => (
-            <div key={i} className="absolute rounded-full blur-3xl"
-              style={{ left: b.l, top: b.t, width: b.s, height: b.s,
-                background: `radial-gradient(circle, ${s.accent} 0%, transparent 70%)`, opacity: b.o }} />
-          ))}
-          {/* Floating hearts & petals */}
-          {[
-            { l: "6%",  t: "18%", d: "0s",   sz: 18, ch: "❀" },
-            { l: "90%", t: "22%", d: "0.6s", sz: 20, ch: "❁" },
-            { l: "3%",  t: "62%", d: "1.2s", sz: 16, ch: "♥" },
-            { l: "94%", t: "70%", d: "1.8s", sz: 18, ch: "❀" },
-            { l: "48%", t: "4%",  d: "2.2s", sz: 14, ch: "♥" },
-            { l: "52%", t: "92%", d: "2.6s", sz: 14, ch: "❁" },
-            { l: "18%", t: "88%", d: "3.0s", sz: 16, ch: "❀" },
-            { l: "78%", t: "48%", d: "3.4s", sz: 12, ch: "♥" },
-          ].map((h, i) => (
-            <span key={i} className="absolute select-none animate-[float_6s_ease-in-out_infinite]"
-              style={{ left: h.l, top: h.t, animationDelay: h.d, color: s.paper, fontSize: h.sz, opacity: 0.55, filter: `drop-shadow(0 2px 8px ${s.accent}88)` }}>
-              {h.ch}
-            </span>
-          ))}
-        </div>
-
-        <div className="text-center w-full max-w-xl relative z-10">
-          <div className="text-[11px] md:text-sm uppercase tracking-[0.5em] mb-6 md:mb-10 font-medium"
-            style={{ color: "#fff", textShadow: `0 2px 12px #000000cc, 0 0 20px ${s.accent}aa` }}>
-            Une invitation pour vous
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowEnvelope(false)}
-            aria-label="Ouvrir l'invitation et découvrir le site"
-            className="relative w-full min-h-[440px] sm:min-h-[520px] mx-auto select-none block cursor-pointer animate-[fadeUp_1s_ease-out] hover:scale-[1.02] transition-transform duration-500"
-            style={{ perspective: "1600px" }}>
-            <div className="absolute inset-0" style={{ transformStyle: "preserve-3d", transform: "rotateX(8deg)" }}>
-              {/* Ground shadow */}
-              <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 w-[85%] h-8 rounded-full blur-2xl"
-                style={{ background: "#000", opacity: 0.55 }} />
-              {/* Envelope body */}
-              <div className="absolute inset-0 rounded-[10px]"
-                style={{ background: `linear-gradient(160deg, ${s.flap} 0%, ${s.bg} 55%, #000 130%)`,
-                  boxShadow: `0 40px 80px -20px #000000aa, 0 20px 40px -15px ${s.accent}55, inset 0 0 100px ${s.accent}22, inset 0 -30px 60px #00000055` }} />
-              {/* Paper texture */}
-              <div className="absolute inset-0 rounded-[10px] overflow-hidden">
-                <div className="absolute inset-0 opacity-[0.12]"
-                  style={{ backgroundImage: `repeating-linear-gradient(45deg, ${s.paper} 0 1px, transparent 1px 10px)` }} />
-                <div className="absolute inset-0 opacity-40"
-                  style={{ background: `radial-gradient(ellipse at 50% 40%, transparent 40%, #00000066 100%)` }} />
-              </div>
-              {/* Ornamental frame */}
-              <div className="absolute inset-3 rounded-[6px] border pointer-events-none"
-                style={{ borderColor: `${s.paper}55` }} />
-              {/* Corner florals */}
-              <div className="absolute top-2 left-3 text-[16px]" style={{ color: s.paper, opacity: 0.6 }}>❦</div>
-              <div className="absolute top-2 right-3 text-[16px]" style={{ color: s.paper, opacity: 0.6 }}>❦</div>
-              <div className="absolute bottom-2 left-3 text-[16px]" style={{ color: s.paper, opacity: 0.6 }}>❦</div>
-              <div className="absolute bottom-2 right-3 text-[16px]" style={{ color: s.paper, opacity: 0.6 }}>❦</div>
-
-              {/* Couple names on the front */}
-              <div className="relative z-10 flex flex-col items-center justify-center gap-2 px-6 pt-[300px] sm:pt-[350px] pb-8 min-h-[440px] sm:min-h-[520px] pointer-events-none">
-                <div className="text-[9px] md:text-[11px] uppercase tracking-[0.4em]" style={{ color: s.paper, opacity: 0.75 }}>Save the Date</div>
-                <div className="italiana text-2xl md:text-4xl leading-tight" style={{ color: s.paper, textShadow: `0 2px 14px #000000cc` }}>{coupleFull}</div>
-                <div className="w-16 h-px" style={{ background: s.paper, opacity: 0.7 }} />
-                {wedding.wedding_date && (
-                  <div className="text-[9px] md:text-xs tracking-[0.3em] uppercase capitalize" style={{ color: s.paper, opacity: 0.85 }}>
-                    {format(parseISO(wedding.wedding_date), "d MMMM yyyy", { locale: fr })}
-                  </div>
-                )}
-                {customMessage && (
-                  <p className="text-sm mt-2 italic leading-relaxed max-w-sm whitespace-pre-line break-words" style={{ color: s.paper }}>
-                    "{customMessage}"
-                  </p>
-                )}
-              </div>
-
-              {/* Flap (top triangle) */}
-              <div className="absolute inset-x-0 top-0 pointer-events-none h-[210px] sm:h-[240px]"
-                style={{
-                  background: `linear-gradient(180deg, ${s.flap} 0%, ${s.bg} 100%)`,
-                  clipPath: "polygon(0 0, 100% 0, 50% 100%)",
-                  boxShadow: `0 8px 30px ${s.accent}55, inset 0 -20px 40px #00000055` }}>
-                <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, transparent 40%, ${s.paper}18 50%, transparent 60%)`, clipPath: "polygon(0 0, 100% 0, 50% 100%)" }} />
-              </div>
-
-              {/* Large gold wax seal on the flap tip */}
-              <div className="absolute z-10 left-1/2 top-[210px] sm:top-[240px] -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-                <WaxSeal className="w-[150px] sm:w-[180px] h-auto animate-[fadeUp_1.2s_ease-out]" />
-              </div>
-            </div>
-          </button>
-
-          <p className="mt-8 md:mt-10 text-xs md:text-sm uppercase tracking-[0.3em] animate-pulse"
-            style={{ color: "#fff", textShadow: `0 1px 8px #000000cc` }}>
-            Cliquez sur le sceau de l'enveloppe pour découvrir notre site
-          </p>
-        </div>
-      </div>
+    envelopeOverlay = (
+      <LuxuryEnvelope
+        color={s.bg}
+        paper={s.paper}
+        initials={envelopeInitials(wedding.partner1_name, wedding.partner2_name, wedding.envelope_monogram)}
+        names={coupleFull}
+        date={wedding.wedding_date ? format(parseISO(wedding.wedding_date), "d MMMM yyyy", { locale: fr }) : undefined}
+        message={customMessage}
+        fadeOut
+        onOpened={() => setShowEnvelope(false)}
+      />
     );
   }
 
@@ -287,7 +175,7 @@ export default function WeddingPage() {
   // Lovus chosen: the public site IS the Lovus invitation (single experience)
   const lovusTpl = isLovus(wedding.invitation_template) ? getInvitationTemplate(wedding.invitation_template) ?? undefined : undefined;
   if (lovusTpl && !templateOverride) {
-    return <InvitationRenderer template={lovusTpl} data={toWeddingData(wedding, null)} themeOverrides={lovusThemeOverrides(wedding)} />;
+    return <>{envelopeOverlay}<InvitationRenderer template={lovusTpl} data={toWeddingData(wedding, null)} themeOverrides={lovusThemeOverrides(wedding)} /></>;
   }
 
   if (weddingDate && rsvpDeadline && new Date() < rsvpDeadline) {
@@ -314,6 +202,7 @@ export default function WeddingPage() {
 
   return (
     <>
+      {envelopeOverlay}
       {wedding.curtain_enabled && (
         <AfricanCurtain
           primary={wedding.primary_color || "#B8553A"}

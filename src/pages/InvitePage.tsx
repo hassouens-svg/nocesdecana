@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { WaxSeal } from "@/components/public/WaxSeal";
+import { LuxuryEnvelope, envelopeInitials } from "@/components/public/LuxuryEnvelope";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
@@ -72,113 +72,25 @@ export default function InvitePage() {
 
   const w = data.wedding;
   const s = resolveStyle(data.style);
-  const i1 = (w.partner1_name || "?")[0].toUpperCase();
-  const i2 = (w.partner2_name || "?")[0].toUpperCase();
-  const isDark = (data.style || "").startsWith("noir") || (data.style || "").startsWith("slate-silver") || (data.style || "").startsWith("emerald") || (data.style || "").startsWith("forest") || (data.style || "").startsWith("ruby") || (data.style || "").startsWith("bordeaux") || (data.style || "").startsWith("marine");
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center p-4 md:p-6"
-      style={{
-        background: `radial-gradient(ellipse at center, ${s.bg} 0%, ${s.flap} 100%)`,
-      }}
-    >
-      <div className="text-center w-full max-w-xl">
-        <div className="text-[10px] md:text-xs uppercase tracking-[0.5em] mb-6 md:mb-8" style={{ color: s.accent }}>
-          Une invitation pour vous
-        </div>
-
-        {/* Envelope */}
-        <div
-          className="relative w-full aspect-[1.5/1] mx-auto cursor-pointer select-none"
-          onClick={() => !open && setOpen(true)}
-          style={{ perspective: "1500px" }}
+    <LuxuryEnvelope
+      color={s.bg}
+      paper={s.paper}
+      initials={envelopeInitials(w.partner1_name, w.partner2_name, w.envelope_monogram)}
+      names={`${w.partner1_name || ""} & ${w.partner2_name || ""}`.trim()}
+      date={w.wedding_date ? format(parseISO(w.wedding_date), "EEEE d MMMM yyyy", { locale: fr }) : undefined}
+      message={data.message}
+      onOpened={() => setOpen(true)}
+      after={
+        <Link
+          to={`/${w.slug}?intro=0`}
+          className="inline-block px-8 md:px-10 py-3 md:py-4 text-xs md:text-sm uppercase tracking-[0.3em] transition-all hover:scale-105 shadow-lg"
+          style={{ backgroundColor: "#8a6a2a", color: "#FFFDF8" }}
         >
-          {/* Envelope body */}
-          <div
-            className="absolute inset-0 shadow-elegant overflow-hidden"
-            style={{
-              backgroundColor: s.bg,
-              border: `1px solid ${s.accent}55`,
-              boxShadow: `0 25px 60px -15px ${isDark ? "#000" : "#00000030"}, inset 0 0 80px ${s.accent}15`,
-            }}
-          >
-            {/* Subtle texture */}
-            <div className="absolute inset-0 opacity-20" style={{
-              backgroundImage: `repeating-linear-gradient(45deg, ${s.accent}10 0 1px, transparent 1px 8px)`,
-            }} />
-
-            {/* Letter inside */}
-            <div
-              className={`absolute inset-3 md:inset-5 transition-all duration-1000 ${open ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
-              style={{
-                backgroundColor: s.paper,
-                boxShadow: open ? `0 8px 30px ${s.accent}30` : "none",
-              }}
-            >
-              <div className="absolute inset-2 border" style={{ borderColor: s.accent + "55" }} />
-              <div className="relative h-full flex flex-col items-center justify-center px-4 py-6 text-center">
-                <div className="text-[9px] md:text-[10px] uppercase tracking-[0.5em] mb-2 md:mb-3" style={{ color: s.accent }}>
-                  Save the Date
-                </div>
-                <div className="display text-2xl md:text-4xl leading-tight" style={{ color: s.accent }}>{w.partner1_name}</div>
-                <div className="italiana text-lg md:text-2xl my-1" style={{ color: s.accent, opacity: 0.7 }}>&</div>
-                <div className="display text-2xl md:text-4xl leading-tight mb-2 md:mb-3" style={{ color: s.accent }}>{w.partner2_name}</div>
-                <div className="w-12 h-px my-2" style={{ backgroundColor: s.accent }} />
-                <div className="text-[10px] md:text-xs tracking-[0.3em] uppercase capitalize" style={{ color: s.accent }}>
-                  {w.wedding_date && format(parseISO(w.wedding_date), "EEEE d MMMM yyyy", { locale: fr })}
-                </div>
-                {w.ceremony_location && (
-                  <div className="text-[10px] md:text-xs mt-2 opacity-70" style={{ color: s.accent }}>{w.ceremony_location}</div>
-                )}
-                {data.message && (
-                  <p className="text-[10px] md:text-xs mt-3 md:mt-4 italic leading-relaxed max-w-xs opacity-80" style={{ color: s.accent }}>
-                    "{data.message}"
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Flap */}
-          <div
-            className="absolute inset-x-0 top-0 origin-top transition-transform duration-1000 ease-in-out"
-            style={{
-              height: "55%",
-              backgroundColor: s.flap,
-              clipPath: "polygon(0 0, 100% 0, 50% 100%)",
-              transform: open ? "rotateX(-180deg)" : "rotateX(0deg)",
-              boxShadow: open ? "none" : `0 4px 20px ${s.accent}30`,
-              zIndex: open ? 0 : 2,
-            }}
-          />
-
-          {/* Wax seal — only visible when closed */}
-          {!open && (
-            <div
-              className="absolute left-1/2 top-[50%] -translate-x-1/2 -translate-y-1/2 z-10 transition-all duration-500 hover:scale-110"
-                          >
-              <WaxSeal className="w-28 sm:w-36 md:w-44 h-auto" />
-            </div>
-          )}
-        </div>
-
-        {!open && (
-          <p className="mt-6 md:mt-8 text-xs md:text-sm uppercase tracking-[0.3em] animate-pulse" style={{ color: s.accent }}>
-            Cliquez sur le sceau pour ouvrir
-          </p>
-        )}
-
-        {open && (
-          <Link
-            to={`/${w.slug}`}
-            className="inline-block mt-8 md:mt-10 px-8 md:px-10 py-3 md:py-4 text-xs md:text-sm uppercase tracking-[0.3em] transition-all hover:scale-105 shadow-lg"
-            style={{ backgroundColor: s.accent, color: s.paper }}
-          >
-            Découvrir notre site →
-          </Link>
-        )}
-      </div>
-    </div>
+          Découvrir notre site →
+        </Link>
+      }
+    />
   );
 }

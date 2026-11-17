@@ -1,0 +1,17 @@
+import { describe, it, expect } from "vitest";
+import { shade, envelopeTone, isDarkColor, envelopeInitials } from "@/components/public/LuxuryEnvelope";
+
+describe("LuxuryEnvelope colours", () => {
+  it("shade returns a hex colour that can be shaded again", () => {
+    expect(shade("#808080", 0)).toBe("#808080");
+    expect(shade(shade("#808080", -0.5), 1)).toBe("#ffffff");
+  });
+  it("deep palette colours stay dark, light ones turn ivory", () => {
+    expect(isDarkColor(envelopeTone("#046100"))).toBe(true);
+    expect(isDarkColor(envelopeTone("#C9A96E"))).toBe(false);
+  });
+  it("initials use the monogram when set, otherwise first letters", () => {
+    expect(envelopeInitials("emmanuella", "Hass")).toBe("E&H");
+    expect(envelopeInitials("A", "B", " J&P ")).toBe("J&P");
+  });
+});

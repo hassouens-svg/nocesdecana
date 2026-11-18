@@ -10,3 +10,9 @@
 - [x] Réunir dons et dépôt de souvenirs sur les deux liens publics existants.
 - [x] Ajouter huit vraies photos réutilisables dans un espace d'exemples avec interactions clairement illustratives.
 - [x] Vérifier les photos hébergées, un commentaire d'essai et un dépôt réel retrouvé dans la galerie puis supprimé ; ordre des dons testé sans modifier les réglages du couple.
+# Demande du 18 nov.
+- [x] Accès collaborateurs (3 max) dans Paramètres : email + mot de passe, droits complets, mail automatique avec les accès, nom/prénom visibles dans l'historique.
+- [x] Menu : case pour masquer les régimes alimentaires sur la réponse ; vérifier que décocher l'affichage public masque bien le menu.
+- [x] Page de réponse : phrase « strictement personnelle » personnalisable + phrases en plus, position (en haut par défaut) et taille.
+- [x] Budget : statut payé = dépensé tout de suite, partiel = montant partiel ; ligne verte quand payé.
+- [x] Vérifier que tous les mails automatiques partent.

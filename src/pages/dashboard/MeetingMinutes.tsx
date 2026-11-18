@@ -15,6 +15,7 @@ import { Link } from "react-router-dom";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import { splitTaskLines } from "@/lib/taskLines";
+import { collaboratorName } from "@/lib/collaborators";
 
 const DEFAULT_FOLDERS = [
   { name: "Comptes rendus", format: "minutes" },
@@ -26,8 +27,9 @@ const TASK_STATUS_LABELS: Record<string, string> = {
 };
 
 export default function MeetingMinutes() {
-  const { wedding, user } = useWedding();
+  const { wedding, user, collaborator } = useWedding();
   const editorName =
+    collaboratorName(collaborator) ||
     (user?.user_metadata?.first_name as string) ||
     (user?.user_metadata?.partner1_name as string) ||
     wedding?.partner1_name ||

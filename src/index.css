@@ -43,6 +43,10 @@
 
     --destructive: 0 70% 50%;
     --destructive-foreground: 0 0% 98%;
+    --success: 145 45% 30%;
+    --success-soft: 140 42% 92%;
+    --warning: 32 80% 38%;
+    --warning-soft: 40 85% 92%;
 
     --border: 38 18% 86%;
     --input: 38 18% 86%;
@@ -87,6 +91,10 @@
     --accent-foreground: 30 12% 12%;
     --destructive: 0 60% 40%;
     --destructive-foreground: 40 30% 95%;
+    --success: 145 40% 60%;
+    --success-soft: 145 30% 16%;
+    --warning: 38 75% 62%;
+    --warning-soft: 35 40% 16%;
     --border: 30 10% 22%;
     --input: 30 10% 22%;
     --ring: 38 45% 58%;

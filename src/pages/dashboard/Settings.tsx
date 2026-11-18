@@ -4,18 +4,24 @@ import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
+import { CollaboratorsSettings } from "@/components/settings/CollaboratorsSettings";
 import { Upload, Loader2, ExternalLink, Copy, Camera, GraduationCap, Lightbulb, MessageCircleQuestion } from "lucide-react";
 import { Link } from "react-router-dom";
 import { resetAllHints } from "@/components/guides/PageHint";
-import { DEFAULT_CHILDREN_MESSAGE, DEFAULT_PERSONAL_MESSAGE } from "@/lib/rsvpRules";
+import { DEFAULT_CHILDREN_MESSAGE, DEFAULT_PERSONAL_MESSAGE, MAX_EXTRA_NOTICES, noticeSettings, type RsvpNoticeSettings } from "@/lib/rsvpRules";
+import { NoticeStylePicker } from "@/components/settings/NoticeStylePicker";
+import { Plus, Trash2 } from "lucide-react";
 
 export default function Settings() {
-  const { wedding, refresh } = useWedding();
+  const { wedding, refresh, isOwner } = useWedding();
   const [f, setF] = useState<any>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const coverRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (wedding) setF({ ...wedding }); }, [wedding]);
+  useEffect(() => { if (wedding) setF({ ...wedding, rsvp_notices: noticeSettings(wedding) }); }, [wedding]);
   if (!wedding || !f) return null;
+  const notices: RsvpNoticeSettings = f.rsvp_notices || {};
+  const setNotices = (n: RsvpNoticeSettings) => setF({ ...f, rsvp_notices: n });
+  const extras = notices.extras || [];
 
   const save = async () => {
     const { error } = await supabase.from("weddings").update({
@@ -28,6 +34,7 @@ export default function Settings() {
       rsvp_companions_message_visible: !!f.rsvp_companions_message_visible,
       rsvp_personal_only: !!f.rsvp_personal_only,
       rsvp_personal_message: f.rsvp_personal_message?.trim() || null,
+      rsvp_notices: { ...notices, extras: extras.filter((e) => e.text.trim()).slice(0, MAX_EXTRA_NOTICES) },
       souvenirs_public: !!f.souvenirs_public,
       souvenirs_cover_path: f.souvenirs_cover_path || null,
       souvenirs_tagline: f.souvenirs_tagline || null,
@@ -78,7 +85,7 @@ export default function Settings() {
               />
               <span>
                 <span className="font-medium">Invitations strictement personnelles</span>
-                <span className="block text-xs text-foreground/60 mt-0.5">La question « Combien serez-vous ? » disparaît : chaque invité répond pour lui seul. Un petit texte l'explique en bas du formulaire.</span>
+                <span className="block text-xs text-foreground/60 mt-0.5">La question « Combien serez-vous ? » disparaît : chaque invité répond pour lui seul. Une phrase l'explique sur le formulaire : écrivez-la vous-même, choisissez sa place et sa taille.</span>
               </span>
             </label>
             {f.rsvp_personal_only && (
@@ -90,6 +97,7 @@ export default function Settings() {
                 className="input"
               />
             )}
+            {f.rsvp_personal_only && <NoticeStylePicker label="phrase strictement personnelle" value={notices.personal || {}} onChange={(v) => setNotices({ ...notices, personal: v })} />}
           </div>
 
           <div className="space-y-2">
@@ -102,7 +110,7 @@ export default function Settings() {
               />
               <span>
                 <span className="font-medium">Les enfants ne sont pas conviés</span>
-                <span className="block text-xs text-foreground/60 mt-0.5">Un message bienveillant s'affiche en bas du formulaire, juste avant d'envoyer la réponse. Laissez vide pour utiliser le texte proposé.</span>
+                <span className="block text-xs text-foreground/60 mt-0.5">Un message bienveillant s'affiche sur le formulaire, à la place et dans la taille que vous choisissez. Laissez vide pour utiliser le texte proposé.</span>
               </span>
             </label>
             {f.rsvp_children_message_visible && (
@@ -113,6 +121,31 @@ export default function Settings() {
                 placeholder={DEFAULT_CHILDREN_MESSAGE}
                 className="input"
               />
+            )}
+            {f.rsvp_children_message_visible && <NoticeStylePicker label="message sur les enfants" value={notices.children || {}} onChange={(v) => setNotices({ ...notices, children: v })} />}
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-sm font-medium">Autres phrases ({extras.length}/{MAX_EXTRA_NOTICES})</div>
+            <p className="text-xs text-foreground/60">Ajoutez une phrase de votre choix sur le formulaire de réponse (par exemple une précision sur la tenue ou le lieu).</p>
+            {extras.map((e, i) => (
+              <div key={i} className="space-y-2 border border-border p-3">
+                <div className="flex gap-2 items-start">
+                  <textarea rows={2} aria-label={`Phrase ${i + 1}`} value={e.text} maxLength={400}
+                    onChange={(ev) => setNotices({ ...notices, extras: extras.map((x, j) => (j === i ? { ...x, text: ev.target.value } : x)) })}
+                    placeholder="Votre phrase…" className="input" />
+                  <button type="button" aria-label={`Supprimer la phrase ${i + 1}`} onClick={() => setNotices({ ...notices, extras: extras.filter((_, j) => j !== i) })} className="text-foreground/50 hover:text-destructive mt-2">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+                <NoticeStylePicker label={`phrase ${i + 1}`} value={e} onChange={(v) => setNotices({ ...notices, extras: extras.map((x, j) => (j === i ? { ...x, ...v } : x)) })} />
+              </div>
+            ))}
+            {extras.length < MAX_EXTRA_NOTICES && (
+              <button type="button" onClick={() => setNotices({ ...notices, extras: [...extras, { text: "", position: "top", size: "md" }] })}
+                className="text-xs uppercase tracking-widest px-3 py-2 border border-border hover:border-gold-dark flex items-center gap-1">
+                <Plus className="w-3 h-3" /> Ajouter une phrase
+              </button>
             )}
           </div>
 
@@ -210,6 +243,9 @@ export default function Settings() {
             Relancer la visite guidée
           </button>
         </div>
+      </div>
+      <div className="max-w-xl">
+        <CollaboratorsSettings wedding={wedding} isOwner={isOwner} />
       </div>
       <div className="mt-6">
         <NotificationSettings />

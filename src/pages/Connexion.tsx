@@ -43,12 +43,9 @@ const Connexion = () => {
         return;
       }
       // Check if wedding exists → go to dashboard, sinon onboarding
-      const { data: wedding } = await supabase
-        .from("weddings")
-        .select("id")
-        .eq("user_id", res.data.user.id)
-        .maybeSingle();
-      nav(wedding ? "/dashboard" : "/onboarding");
+      // The dashboard finds the couple's own wedding or the ones shared through an organisation access,
+      // and sends everyone else to the onboarding / organiser space.
+      nav("/dashboard");
     } catch (err) {
       toast.error(humanError(err));
     } finally {

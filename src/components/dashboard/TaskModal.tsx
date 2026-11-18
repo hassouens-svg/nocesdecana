@@ -126,13 +126,13 @@ export function TaskModal({ task, assignees, weddingId, poles, members, onClose,
         await supabase.from("budget_items").update({
           category: cat, vendor_name: payload.title,
           estimated_amount: payload.estimated_cost,
-          actual_amount: payload.deposit_paid,
+          actual_amount: payload.deposit_paid, paid_amount: payload.deposit_paid,
           payment_status: payload.deposit_paid >= payload.estimated_cost ? "paid" : (payload.deposit_paid > 0 ? "deposit" : "none"),
         }).eq("id", task.budget_item_id);
       } else {
         const ins = await supabase.from("budget_items").insert({
           wedding_id: weddingId, category: cat, vendor_name: payload.title,
-          estimated_amount: payload.estimated_cost, actual_amount: payload.deposit_paid,
+          estimated_amount: payload.estimated_cost, actual_amount: payload.deposit_paid, paid_amount: payload.deposit_paid,
           payment_status: payload.deposit_paid >= payload.estimated_cost ? "paid" : (payload.deposit_paid > 0 ? "deposit" : "none"),
         }).select().maybeSingle();
         if (ins.data?.id) await supabase.from("tasks").update({ budget_item_id: ins.data.id }).eq("id", taskId);

@@ -8,6 +8,8 @@ import { Link } from "react-router-dom";
 import { parseISO, differenceInDays, format, formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
+import { activityActor } from "@/lib/collaborators";
+import { totalSpent } from "@/lib/budget";
 
 // Icône + lien pour chaque type d'activité enregistré par la base
 const ACTIVITY_META: Record<string, { icon: any; to: string | null }> = {
@@ -35,7 +37,7 @@ const isMaybe = (status?: string | null) => status === "maybe";
 const isPending = (status?: string | null) => !status || status === "no_response" || status === "pending";
 
 export default function DashboardHome() {
-  const { wedding, refresh } = useWedding();
+  const { wedding, refresh, user } = useWedding();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const statsRequestRef = useRef(0);
@@ -48,7 +50,7 @@ export default function DashboardHome() {
       const requestId = ++statsRequestRef.current;
       const [g, b, t, a] = await Promise.all([
         supabase.from("guests").select("rsvp_status, guest_count").eq("wedding_id", wedding.id),
-        supabase.from("budget_items").select("estimated_amount, actual_amount").eq("wedding_id", wedding.id),
+        supabase.from("budget_items").select("estimated_amount, actual_amount, paid_amount, payment_status").eq("wedding_id", wedding.id),
         supabase.from("tasks").select("status, due_date").eq("wedding_id", wedding.id),
         supabase.from("activities").select("*").eq("wedding_id", wedding.id).order("created_at", { ascending: false }).limit(20),
       ]);
@@ -73,7 +75,7 @@ export default function DashboardHome() {
 
         budget: {
           total: (b.data || []).reduce((s, x) => s + Number(x.estimated_amount || 0), 0),
-          spent: (b.data || []).reduce((s, x) => s + Number(x.actual_amount || 0), 0),
+          spent: totalSpent((b.data || []) as any[]),
         },
         tasks: {
           total: tasks.length,
@@ -231,6 +233,7 @@ export default function DashboardHome() {
                     <span className="min-w-0">
                       <span className="block leading-snug">{a.description}</span>
                       <span className="block text-xs text-foreground/50">
+                        {activityActor(a, user?.id) && <span className="font-medium text-foreground/70">{activityActor(a, user?.id)} · </span>}
                         {formatDistanceToNow(parseISO(a.created_at), { addSuffix: true, locale: fr })}
                       </span>
                     </span>

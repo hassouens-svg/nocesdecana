@@ -6,6 +6,7 @@ import { CalendarPlus, MapPin, Music, VolumeX, Loader2, Check } from "lucide-rea
 import { supabase } from "@/integrations/supabase/client";
 import type { WeddingData } from "./types";
 import { downloadIcs, msUntil } from "./ics";
+import { RsvpNotices } from "@/components/public/RsvpNotices";
 
 /* Shared building blocks. Templates restyle them through the --inv-* CSS variables
    or replace any of them with their own version, but must keep the section order. */
@@ -127,7 +128,7 @@ export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; pre
       _first_name: f.first.trim(), _last_name: f.last.trim(), _email: null, _phone: null,
       _rsvp_status: f.presence, _guest_count: f.presence === "yes" ? (rules?.personalOnly ? 1 : f.count) : 0,
       _starter_choice: null, _main_choice: null, _dessert_choice: null,
-      _dietary: f.diet.trim() ? [f.diet.trim()] : [], _message: f.message.trim() || null, _rsvp_answers: {},
+      _dietary: rules?.dietary !== false && f.diet.trim() ? [f.diet.trim()] : [], _message: f.message.trim() || null, _rsvp_answers: {},
     });
     if (error) { setState("error"); setErr("L'envoi a échoué, réessayez dans un instant."); return; }
     setState("done");
@@ -139,6 +140,7 @@ export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; pre
   );
   return (
     <form onSubmit={submit} className="max-w-md mx-auto space-y-3" style={{ borderColor: "var(--inv-accent)" }}>
+      {rules && <RsvpNotices notices={rules.notices || []} position="top" accent="var(--inv-accent)" rounded />}
       {data.rsvp_deadline && <p className="text-center text-sm opacity-75">Merci de répondre avant le {format(parseISO(data.rsvp_deadline), "d MMMM yyyy", { locale: fr })}</p>}
       <div className="grid grid-cols-2 gap-2">
         <input className={input} placeholder="Prénom" value={f.first} onChange={(e) => setF({ ...f, first: e.target.value })} maxLength={100} />
@@ -158,16 +160,11 @@ export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; pre
               <input type="number" min={1} max={20} className={`${input} w-24`} value={f.count} onChange={(e) => setF({ ...f, count: Math.max(1, Math.min(20, +e.target.value || 1)) })} />
             </label>
           )}
-          <input className={input} placeholder="Régime alimentaire (végétarien, allergie…)" value={f.diet} onChange={(e) => setF({ ...f, diet: e.target.value })} maxLength={120} />
+          {rules?.dietary !== false && <input className={input} placeholder="Régime alimentaire (végétarien, allergie…)" value={f.diet} onChange={(e) => setF({ ...f, diet: e.target.value })} maxLength={120} />}
         </>
       )}
       <textarea className={`${input} py-2 min-h-24`} placeholder="Un petit mot pour les mariés" value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} maxLength={2000} />
-      {(rules?.personalMessage || rules?.childrenMessage) && (
-        <div className="rounded-lg border-l-2 px-4 py-3 space-y-2 text-sm italic opacity-85" style={{ borderColor: "var(--inv-accent)" }}>
-          {rules?.personalMessage && <p>{rules.personalMessage}</p>}
-          {rules?.childrenMessage && <p>{rules.childrenMessage}</p>}
-        </div>
-      )}
+      {rules && <RsvpNotices notices={rules.notices || []} position="bottom" accent="var(--inv-accent)" rounded />}
       {err && <p className="text-sm text-center" role="alert">{err}</p>}
       <button type="submit" disabled={state === "sending"} className="w-full min-h-12 rounded-full text-sm uppercase tracking-widest inline-flex items-center justify-center gap-2"
         style={{ background: "var(--inv-accent)", color: "var(--inv-on-accent)" }}>

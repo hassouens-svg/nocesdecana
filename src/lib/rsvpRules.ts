@@ -4,21 +4,66 @@ export const DEFAULT_PERSONAL_MESSAGE =
 export const DEFAULT_CHILDREN_MESSAGE =
   "Pour cette journée, nous avons choisi de célébrer entre adultes : les enfants ne sont malheureusement pas conviés. Merci de tout cœur pour votre compréhension — profitez-en pour vous offrir une belle soirée !";
 
+export type NoticePosition = "top" | "bottom";
+export type NoticeSize = "sm" | "md" | "lg";
+export type NoticeStyle = { position?: NoticePosition; size?: NoticeSize };
+export type ExtraNotice = NoticeStyle & { text: string };
+/** Stored in weddings.rsvp_notices. */
+export type RsvpNoticeSettings = { personal?: NoticeStyle; children?: NoticeStyle; extras?: ExtraNotice[] };
+export type RsvpNotice = { key: string; text: string; position: NoticePosition; size: NoticeSize };
+
+export const MAX_EXTRA_NOTICES = 3;
+export const NOTICE_POSITIONS: { id: NoticePosition; label: string }[] = [
+  { id: "top", label: "En haut du formulaire" },
+  { id: "bottom", label: "En bas, avant d'envoyer" },
+];
+export const NOTICE_SIZES: { id: NoticeSize; label: string }[] = [
+  { id: "sm", label: "Petit" },
+  { id: "md", label: "Moyen" },
+  { id: "lg", label: "Grand" },
+];
+
+const pos = (v: unknown): NoticePosition => (v === "bottom" ? "bottom" : "top");
+const size = (v: unknown): NoticeSize => (v === "sm" || v === "lg" ? v : "md");
+
+export function noticeSettings(w: any): RsvpNoticeSettings {
+  const raw = w?.rsvp_notices && typeof w.rsvp_notices === "object" ? w.rsvp_notices : {};
+  return {
+    personal: { position: pos(raw.personal?.position), size: size(raw.personal?.size) },
+    children: { position: pos(raw.children?.position), size: size(raw.children?.size) },
+    extras: (Array.isArray(raw.extras) ? raw.extras : []).slice(0, MAX_EXTRA_NOTICES)
+      .map((e: any) => ({ text: String(e?.text || ""), position: pos(e?.position), size: size(e?.size) })),
+  };
+}
+
 export type RsvpRules = {
   personalOnly: boolean;
   personalMessage: string;
   childrenNotInvited: boolean;
   childrenMessage: string;
+  /** Guests can tell their special diets (couple can turn it off in Menus). */
+  dietary: boolean;
+  /** Every sentence shown on the answer form, with its place (top by default) and size. */
+  notices: RsvpNotice[];
 };
 
 export function rsvpRules(w: any): RsvpRules {
   const personalOnly = !!w?.rsvp_personal_only;
   const childrenNotInvited = !!w?.rsvp_children_message_visible;
+  const personalMessage = personalOnly ? (String(w?.rsvp_personal_message || "").trim() || DEFAULT_PERSONAL_MESSAGE) : "";
+  const childrenMessage = childrenNotInvited ? (String(w?.rsvp_children_message || "").trim() || DEFAULT_CHILDREN_MESSAGE) : "";
+  const st = noticeSettings(w);
+  const notices: RsvpNotice[] = [];
+  if (personalMessage) notices.push({ key: "personal", text: personalMessage, position: st.personal!.position!, size: st.personal!.size! });
+  if (childrenMessage) notices.push({ key: "children", text: childrenMessage, position: st.children!.position!, size: st.children!.size! });
+  st.extras!.forEach((e, i) => { if (e.text.trim()) notices.push({ key: `extra-${i}`, text: e.text.trim(), position: e.position!, size: e.size! }); });
   return {
     personalOnly,
-    personalMessage: personalOnly ? (String(w?.rsvp_personal_message || "").trim() || DEFAULT_PERSONAL_MESSAGE) : "",
+    personalMessage,
     childrenNotInvited,
-    childrenMessage: childrenNotInvited ? (String(w?.rsvp_children_message || "").trim() || DEFAULT_CHILDREN_MESSAGE) : "",
+    childrenMessage,
+    dietary: w?.rsvp_dietary_enabled !== false,
+    notices,
   };
 }
 

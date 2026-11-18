@@ -11,12 +11,28 @@ export function setActiveWedding(id: string) {
   try { localStorage.setItem(ACTIVE_WEDDING_KEY, id); } catch { /* ignore */ }
 }
 
+/** Weddings the user owns, then the ones they were invited to organise (organisation access). */
+async function loadWeddings(userId: string) {
+  const own = await supabase.from("weddings").select("*").eq("user_id", userId).order("created_at", { ascending: true });
+  if (own.error) return { data: null, ownCount: 0, error: own.error, collabs: [] as any[] };
+  const { data: collabs } = await (supabase as any).from("wedding_collaborators").select("*").eq("user_id", userId);
+  const ownIds = new Set((own.data || []).map((w: any) => w.id));
+  const extraIds = (collabs || []).map((c: any) => c.wedding_id).filter((id: string) => !ownIds.has(id));
+  let extra: any[] = [];
+  if (extraIds.length) {
+    const { data } = await supabase.from("weddings").select("*").in("id", extraIds).order("created_at", { ascending: true });
+    extra = data || [];
+  }
+  return { data: [...(own.data || []), ...extra], ownCount: (own.data || []).length, error: null, collabs: (collabs || []) as any[] };
+}
+
 export function useWedding() {
   const { user, loading: authLoading } = useAuth();
   const nav = useNavigate();
   const [wedding, setWedding] = useState<any>(null);
   const [weddings, setWeddings] = useState<any[]>([]);
   const [isPlanner, setIsPlanner] = useState(false);
+  const [collabs, setCollabs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const requestId = useRef(0);
   const weddingRef = useRef<any>(null);
@@ -40,11 +56,7 @@ export function useWedding() {
     const fetchWedding = async (attempt = 0) => {
       const currentRequest = ++requestId.current;
       if (!weddingRef.current) setLoading(true);
-      const { data, error } = await supabase
-        .from("weddings")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: true });
+      const { data, error, collabs: myCollabs, ownCount } = await loadWeddings(user.id);
       if (cancelled) return;
 
       if (error) {
@@ -81,8 +93,9 @@ export function useWedding() {
       const active = pick(data);
       weddingRef.current = active;
       setWeddings(data);
+      setCollabs(myCollabs);
       setWedding(active);
-      setIsPlanner(data.length > 1 || Boolean(active?.planner_id));
+      setIsPlanner((ownCount || 0) > 1 || Boolean(active?.planner_id && active.user_id === user.id));
       setLoading(false);
     };
     fetchWedding();
@@ -94,17 +107,20 @@ export function useWedding() {
 
   const refresh = async () => {
     if (!user) return;
-    const { data, error } = await supabase
-      .from("weddings")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: true });
+    const { data, error, collabs: myCollabs } = await loadWeddings(user.id);
     if (error || !data || data.length === 0) return;
+    setCollabs(myCollabs);
     const active = pick(data);
     weddingRef.current = active;
     setWeddings(data);
     setWedding(active);
   };
 
-  return { wedding, weddings, isPlanner, loading: loading || authLoading, user, refresh };
+  // Set when the signed-in person organises this wedding through an access created by the couple.
+  const collaborator = wedding && user && wedding.user_id !== user.id
+    ? collabs.find((c) => c.wedding_id === wedding.id) || null
+    : null;
+  const isOwner = Boolean(wedding && user && wedding.user_id === user.id);
+
+  return { wedding, weddings, isPlanner, isOwner, collaborator, loading: loading || authLoading, user, refresh };
 }

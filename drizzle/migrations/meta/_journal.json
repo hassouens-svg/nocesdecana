@@ -71,6 +71,13 @@
       "when": 1794916942611,
       "tag": "0009_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794981810593,
+      "tag": "0010_wedding_collaborators_and_rsvp_budget_options",
+      "breakpoints": true
     }
   ]
 }

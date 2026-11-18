@@ -19,6 +19,7 @@ import { template as adminNewSignup } from './admin-new-signup.tsx'
 import { template as adminCallRequest } from './admin-call-request.tsx'
 import { template as demoStarted } from './demo-started.tsx'
 import { template as adminReply } from './admin-reply.tsx'
+import { template as collaboratorInvite } from './collaborator-invite.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'rsvp-confirmation': rsvpConfirmation,
@@ -32,4 +33,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'admin-call-request': adminCallRequest,
   'demo-started': demoStarted,
   'admin-reply': adminReply,
+  'collaborator-invite': collaboratorInvite,
 }

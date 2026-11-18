@@ -60,9 +60,7 @@ const ResetPassword = () => {
     setLoading(false);
     if (error) return toast.error(humanError(error.message));
     toast.success("Mot de passe mis à jour ! Vous êtes connecté·e.");
-    const { data: { user } } = await supabase.auth.getUser();
-    const { data: w } = user ? await supabase.from("weddings").select("id").eq("user_id", user.id).maybeSingle() : { data: null };
-    nav(w ? "/dashboard" : "/onboarding");
+    nav("/dashboard");
   };
 
   const input = "w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 text-sm focus:outline-none";

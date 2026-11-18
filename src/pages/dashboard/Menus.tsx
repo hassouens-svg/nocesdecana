@@ -55,7 +55,9 @@ function DishPhoto({ url, onChange, weddingId, slot }: { url?: string | null; on
 }
 
 export default function Menus() {
-  const { wedding } = useWedding();
+  const { wedding, refresh } = useWedding();
+  const [dietaryOn, setDietaryOn] = useState(true);
+  useEffect(() => { if (wedding) setDietaryOn(wedding.rsvp_dietary_enabled !== false); }, [wedding]);
   const [moment, setMoment] = useState(MOMENTS[2]);
   const [menu, setMenu] = useState<any>(null);
   const [stats, setStats] = useState<any>({ starters: {}, mains: {}, desserts: {}, dietary: {} });
@@ -183,12 +185,41 @@ export default function Menus() {
           id="show_on_public"
           type="checkbox"
           checked={menu.show_on_public !== false}
-          onChange={e => setMenu({ ...menu, show_on_public: e.target.checked })}
+          onChange={async (e) => {
+            const show = e.target.checked;
+            setMenu({ ...menu, show_on_public: show });
+            // Saved right away so guests stop (or start) seeing this menu without another click.
+            if (menu.id) {
+              const { error } = await supabase.from("menus").update({ show_on_public: show }).eq("id", menu.id);
+              if (error) toast.error("Réglage non enregistré"); else toast.success(show ? "Menu visible sur la page publique" : "Menu retiré de la page publique");
+            }
+          }}
           className="mt-1 w-4 h-4 accent-gold-dark"
         />
         <label htmlFor="show_on_public" className="text-sm cursor-pointer">
           <span className="font-medium">Afficher ce menu sur la page publique d'invitation</span>
-          <div className="text-xs text-foreground/60 mt-1">Décochez pour garder ce menu privé (visible uniquement dans votre tableau de bord).</div>
+          <div className="text-xs text-foreground/60 mt-1">Décochez pour garder ce menu privé (visible uniquement dans votre tableau de bord). Le changement s'applique tout de suite.</div>
+        </label>
+      </div>
+
+      <div className="bg-card border border-border p-5 mb-6 flex items-start gap-3">
+        <input
+          id="rsvp_dietary_enabled"
+          type="checkbox"
+          checked={dietaryOn}
+          onChange={async (e) => {
+            const on = e.target.checked;
+            setDietaryOn(on);
+            const { error } = await supabase.from("weddings").update({ rsvp_dietary_enabled: on } as any).eq("id", wedding!.id);
+            if (error) { toast.error("Réglage non enregistré"); setDietaryOn(!on); return; }
+            toast.success(on ? "Les invités pourront indiquer leurs régimes alimentaires" : "Les régimes alimentaires n'apparaissent plus dans la réponse");
+            refresh();
+          }}
+          className="mt-1 w-4 h-4 accent-gold-dark"
+        />
+        <label htmlFor="rsvp_dietary_enabled" className="text-sm cursor-pointer">
+          <span className="font-medium">Demander les régimes alimentaires particuliers</span>
+          <div className="text-xs text-foreground/60 mt-1">Décochez pour ne plus afficher « Régimes alimentaires » et « Autre allergie » dans le formulaire de réponse de vos invités.</div>
         </label>
       </div>
 

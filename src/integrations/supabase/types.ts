@@ -16,6 +16,8 @@ export type Database = {
     Tables: {
       activities: {
         Row: {
+          actor_id: string | null
+          actor_name: string | null
           created_at: string
           description: string
           id: string
@@ -23,6 +25,8 @@ export type Database = {
           wedding_id: string
         }
         Insert: {
+          actor_id?: string | null
+          actor_name?: string | null
           created_at?: string
           description: string
           id?: string
@@ -30,6 +34,8 @@ export type Database = {
           wedding_id: string
         }
         Update: {
+          actor_id?: string | null
+          actor_name?: string | null
           created_at?: string
           description?: string
           id?: string
@@ -67,6 +73,7 @@ export type Database = {
           estimated_amount: number | null
           id: string
           notes: string | null
+          paid_amount: number | null
           payment_due_date: string | null
           payment_status: string | null
           vendor_name: string | null
@@ -79,6 +86,7 @@ export type Database = {
           estimated_amount?: number | null
           id?: string
           notes?: string | null
+          paid_amount?: number | null
           payment_due_date?: string | null
           payment_status?: string | null
           vendor_name?: string | null
@@ -91,6 +99,7 @@ export type Database = {
           estimated_amount?: number | null
           id?: string
           notes?: string | null
+          paid_amount?: number | null
           payment_due_date?: string | null
           payment_status?: string | null
           vendor_name?: string | null
@@ -1871,6 +1880,47 @@ export type Database = {
           },
         ]
       }
+      wedding_collaborators: {
+        Row: {
+          created_at: string
+          email: string
+          first_name: string
+          id: string
+          invited_by: string | null
+          last_name: string
+          user_id: string
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          first_name: string
+          id?: string
+          invited_by?: string | null
+          last_name?: string
+          user_id: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          first_name?: string
+          id?: string
+          invited_by?: string | null
+          last_name?: string
+          user_id?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wedding_collaborators_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wedding_timelines: {
         Row: {
           color: string | null
@@ -2019,6 +2069,8 @@ export type Database = {
           rsvp_companions_message: string | null
           rsvp_companions_message_visible: boolean
           rsvp_deadline: string | null
+          rsvp_dietary_enabled: boolean
+          rsvp_notices: Json
           rsvp_personal_message: string | null
           rsvp_personal_only: boolean
           rsvp_questions: Json | null
@@ -2155,6 +2207,8 @@ export type Database = {
           rsvp_companions_message?: string | null
           rsvp_companions_message_visible?: boolean
           rsvp_deadline?: string | null
+          rsvp_dietary_enabled?: boolean
+          rsvp_notices?: Json
           rsvp_personal_message?: string | null
           rsvp_personal_only?: boolean
           rsvp_questions?: Json | null
@@ -2291,6 +2345,8 @@ export type Database = {
           rsvp_companions_message?: string | null
           rsvp_companions_message_visible?: boolean
           rsvp_deadline?: string | null
+          rsvp_dietary_enabled?: boolean
+          rsvp_notices?: Json
           rsvp_personal_message?: string | null
           rsvp_personal_only?: boolean
           rsvp_questions?: Json | null
@@ -2346,6 +2402,7 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      find_auth_user_id: { Args: { _email: string }; Returns: string }
       get_envelope_invite_by_token: { Args: { _token: string }; Returns: Json }
       get_guests_for_checkin: {
         Args: { _token: string }
@@ -2763,6 +2820,8 @@ export type Database = {
           rsvp_companions_message: string | null
           rsvp_companions_message_visible: boolean
           rsvp_deadline: string | null
+          rsvp_dietary_enabled: boolean
+          rsvp_notices: Json
           rsvp_personal_message: string | null
           rsvp_personal_only: boolean
           rsvp_questions: Json | null
@@ -2825,6 +2884,14 @@ export type Database = {
         }[]
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_wedding_collaborator: {
+        Args: { _user_id: string; _wedding_id: string }
+        Returns: boolean
+      }
+      is_wedding_member: {
+        Args: { _user_id: string; _wedding_id: string }
+        Returns: boolean
+      }
       log_activity: {
         Args: { _description: string; _type: string; _wedding_id: string }
         Returns: undefined

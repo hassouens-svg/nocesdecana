@@ -8,6 +8,7 @@ import { searchRsvpCandidates, type RsvpCandidate } from "@/lib/rsvpSearch";
 import { emailProgram } from "@/invitations/mapWedding";
 import { rsvpRules, rsvpGuestCount } from "@/lib/rsvpRules";
 import { withSiteNames } from "@/lib/envelope";
+import { RsvpNotices } from "@/components/public/RsvpNotices";
 
 const DIETARY_OPTIONS = ["Végétarien", "Vegan", "Sans gluten", "Sans lactose", "Halal", "Kasher"];
 
@@ -106,7 +107,8 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
 
   const primary = embedded ? "var(--inv-accent)" : (wedding.primary_color || "#9CAF88");
   const rules = rsvpRules(wedding);
-  const dinerMenu = menus.find((m) => m.moment === "diner") || menus[0];
+  // Choice menu shown to guests: the dinner first, otherwise any non-cocktail menu still visible on the public page.
+  const dinerMenu = menus.find((m) => /^d[iî]ner$/i.test(m.moment)) || menus.find((m) => !/cocktail/i.test(m.moment));
 
   const toggleDietary = (d: string) => {
     setForm((f) => ({ ...f, dietary: f.dietary.includes(d) ? f.dietary.filter((x) => x !== d) : [...f.dietary, d] }));
@@ -117,8 +119,8 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
     if (!form.presence) return toast.error("Veuillez indiquer votre présence");
     setSubmitting(true);
     try {
-      const dietary = [...form.dietary];
-      if (form.allergy) dietary.push(`Allergie: ${form.allergy}`);
+      const dietary = rules.dietary ? [...form.dietary] : [];
+      if (rules.dietary && form.allergy) dietary.push(`Allergie: ${form.allergy}`);
       const status = form.presence === "yes" ? "yes" : form.presence === "no" ? "no" : "no_response";
 
       // Let the secured RPC handle guest matching:
@@ -286,6 +288,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
         </div>
 
         <form onSubmit={submit} className={embedded ? "bg-background/95 p-5 md:p-8 rounded-md shadow-sm space-y-6" : "bg-background p-8 md:p-10 shadow-soft space-y-6"}>
+          <RsvpNotices notices={rules.notices} position="top" accent={primary} />
           <div>
             <div className="grid md:grid-cols-2 gap-4 relative">
               <NameSuggestField
@@ -438,7 +441,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
                 </div>
               )}
 
-              <div>
+              {rules.dietary && <div>
                 <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-3">Régimes alimentaires</label>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                   {DIETARY_OPTIONS.map((d) => (
@@ -450,7 +453,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
                 </div>
                 <input value={form.allergy} onChange={(e) => setForm({ ...form, allergy: e.target.value })} placeholder="Autre allergie ou intolérance"
                   className="w-full mt-3 bg-secondary/40 border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
-              </div>
+              </div>}
             </>
           )}
 
@@ -488,12 +491,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
               className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none" />
           </div>
 
-          {(rules.personalMessage || rules.childrenMessage) && (
-            <div className="border-l-2 bg-secondary/30 px-4 py-3 space-y-2 text-sm text-foreground/80 italic whitespace-pre-line" style={{ borderColor: primary }}>
-              {rules.personalMessage && <p>{rules.personalMessage}</p>}
-              {rules.childrenMessage && <p>{rules.childrenMessage}</p>}
-            </div>
-          )}
+          <RsvpNotices notices={rules.notices} position="bottom" accent={primary} />
 
           <button type="submit" disabled={submitting}
             className="w-full py-4 text-sm tracking-widest uppercase text-ivory transition-all hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"

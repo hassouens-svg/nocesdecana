@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { searchRsvpCandidates, type RsvpCandidate } from "@/lib/rsvpSearch";
 import { emailProgram } from "@/invitations/mapWedding";
-import { rsvpRules, rsvpGuestCount } from "@/lib/rsvpRules";
+import { rsvpRules, rsvpPartnerEntry, rsvpTotalCount, PARTNER_RELATIONS } from "@/lib/rsvpRules";
 import { withSiteNames } from "@/lib/envelope";
 import { RsvpNotices } from "@/components/public/RsvpNotices";
 
@@ -37,7 +37,11 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
     answers: {} as Record<string, string>,
     companions: [] as { first_name: string; last_name: string; relation: string }[],
     roster_id: null as string | null,
+    candidate_id: null as string | null,
+    partner: { first_name: "", last_name: "", relation: "" },
   });
+  // The couple may have allowed this guest to invite their partner (guest card in "Invités").
+  const [partnerAllowed, setPartnerAllowed] = useState(false);
 
   const [roster, setRoster] = useState<RsvpCandidate[]>([]);
 
@@ -56,6 +60,19 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
       setLoading(false);
     })();
   }, [slug]);
+
+  useEffect(() => {
+    if (!slug) return;
+    const first = form.first_name.trim(), last = form.last_name.trim();
+    if (!form.candidate_id && (first.length < 2 || last.length < 2)) { setPartnerAllowed(false); return; }
+    const t = setTimeout(async () => {
+      const { data } = await (supabase as any).rpc("rsvp_partner_invite_allowed", {
+        _slug: slug, _candidate_id: form.candidate_id, _first_name: first, _last_name: last,
+      });
+      setPartnerAllowed(data === true);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [slug, form.first_name, form.last_name, form.candidate_id]);
 
   // Keep the companions list length in sync with the guest count
   useEffect(() => {
@@ -135,6 +152,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
       // Route all writes through the secured SECURITY DEFINER RPC.
       // It validates inputs, restricts writable columns, and prevents cross-guest tampering.
       const rpcStatus = status === "no_response" ? "pending" : status;
+      const partnerEntry = rsvpPartnerEntry(partnerAllowed, form.partner);
       const { data: saved, error } = await (supabase as any).rpc("rsvp_upsert_guest", {
         _wedding_id: wedding.id,
         _existing_id: existingId,
@@ -143,7 +161,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
         _email: form.email || null,
         _phone: form.phone || null,
         _rsvp_status: rpcStatus,
-        _guest_count: rsvpGuestCount(rules, form.count),
+        _guest_count: rsvpTotalCount(rules, form.count, status === "yes" && !!partnerEntry),
         _starter_choice: form.starter || null,
         _main_choice: form.main || null,
         _dessert_choice: form.dessert || null,
@@ -225,10 +243,11 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
 
       // Register the guest's companions as separate guest rows so the couple
       // sees them in the guest list and can seat them.
-      if (savedId && status === "yes" && !rules.personalOnly && form.companions.length > 0) {
-        const people = form.companions
+      if (savedId && status === "yes" && ((!rules.personalOnly && form.companions.length > 0) || partnerEntry)) {
+        const people: any[] = (rules.personalOnly ? [] : form.companions)
           .map((c) => ({ first_name: c.first_name.trim(), last_name: c.last_name.trim(), relation: (c.relation || "").trim() }))
           .filter((c) => c.first_name || c.last_name);
+        if (partnerEntry) people.unshift(partnerEntry);
         if (people.length > 0) {
           const { error: pErr } = await (supabase as any).rpc("rsvp_add_plus_ones", {
             _wedding_id: wedding.id,
@@ -248,7 +267,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
             pref_key: "rsvp_received",
             title: "Nouvelle réponse RSVP",
             body: `${form.first_name} ${form.last_name} ${label}`,
-            url: `/dashboard/guests`,
+            url: `/dashboard/invites`,
             tag: `rsvp-${savedId}`,
           },
         }).catch(() => {});
@@ -302,7 +321,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
               <NameSuggestField
                 label="Prénom"
                 value={form.first_name}
-                onChange={(v) => setForm({ ...form, first_name: v, roster_id: null })}
+                onChange={(v) => setForm({ ...form, first_name: v, roster_id: null, candidate_id: null })}
                 onPick={(r) => {
                   if (r.already_registered) {
                     const ok = window.confirm(
@@ -311,7 +330,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
                     if (!ok) return;
                   }
                   const s = smartSplitName(r.first_name, r.last_name);
-                  setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.roster_id });
+                  setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.roster_id, candidate_id: r.id });
                 }}
                 roster={roster}
                 queryValue={`${form.first_name} ${form.last_name}`.trim()}
@@ -320,7 +339,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
               <NameSuggestField
                 label="Nom"
                 value={form.last_name}
-                onChange={(v) => setForm({ ...form, last_name: v, roster_id: null })}
+                onChange={(v) => setForm({ ...form, last_name: v, roster_id: null, candidate_id: null })}
                 onPick={(r) => {
                   if (r.already_registered) {
                     const ok = window.confirm(
@@ -329,7 +348,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
                     if (!ok) return;
                   }
                   const s = smartSplitName(r.first_name, r.last_name);
-                  setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.roster_id });
+                  setForm({ ...form, first_name: s.first, last_name: s.last, roster_id: r.roster_id, candidate_id: r.id });
                 }}
                 roster={roster}
                 queryValue={`${form.first_name} ${form.last_name}`.trim()}
@@ -381,9 +400,31 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
 
           {form.presence === "yes" && (
             <>
+              {partnerAllowed && (
+                <div className="space-y-3 p-6 border" style={{ borderColor: primary }}>
+                  <p className="text-sm text-center font-medium" style={{ color: primary }}>
+                    Nous vous avons donné la main pour inviter votre conjoint·e 💛
+                  </p>
+                  <p className="text-xs text-foreground/60 text-center italic">Indiquez son prénom et son nom : vous serez placés ensemble.</p>
+                  <div className="grid md:grid-cols-3 gap-3">
+                    <input value={form.partner.first_name} aria-label="Prénom de votre conjoint·e" maxLength={100}
+                      onChange={(e) => setForm({ ...form, partner: { ...form.partner, first_name: e.target.value } })}
+                      placeholder="Prénom" className="w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
+                    <input value={form.partner.last_name} aria-label="Nom de votre conjoint·e" maxLength={100}
+                      onChange={(e) => setForm({ ...form, partner: { ...form.partner, last_name: e.target.value } })}
+                      placeholder="Nom" className="w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
+                    <select value={form.partner.relation} aria-label="Lien" onChange={(e) => setForm({ ...form, partner: { ...form.partner, relation: e.target.value } })}
+                      className="w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none">
+                      <option value="">— Lien —</option>
+                      {PARTNER_RELATIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                    </select>
+                  </div>
+                  <p className="text-[11px] text-foreground/50 text-center">Laissez vide si votre conjoint·e ne vient pas.</p>
+                </div>
+              )}
               {!rules.personalOnly && (
                 <div>
-                  <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Nombre de personnes (vous inclus)</label>
+                  <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Nombre de personnes (vous inclus{partnerAllowed ? ", sans votre conjoint·e" : ""})</label>
                   <input type="number" min={1} max={10} value={form.count} onChange={(e) => setForm({ ...form, count: parseInt(e.target.value) || 1 })}
                     className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none" />
                 </div>

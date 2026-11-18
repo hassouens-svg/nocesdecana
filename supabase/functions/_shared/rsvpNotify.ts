@@ -45,3 +45,11 @@ export function rsvpSubject(guestName: string, status: string | null | undefined
   const verb = status === 'yes' ? 'a confirmé sa présence' : status === 'no' ? 'ne pourra pas venir' : 'a répondu'
   return `${conflict ? 'À vérifier : ' : ''}${guestName} ${verb} (${sideLabel.replace(/^Côté/, 'côté')})`
 }
+
+/** A companion the guest named (often their partner) looks like a card already in the list. */
+export function rsvpCompanionConflictText(companion: string, matchName: string | null | undefined, reason?: string | null): string {
+  const target = matchName ? `« ${matchName} »` : 'une fiche de votre liste'
+  return reason === 'partner_named'
+    ? `Son conjoint·e « ${companion} » correspond peut-être à ${target} : fusionnez les deux fiches pour garder le vrai nom.`
+    : `L'accompagnant·e « ${companion} » correspond peut-être à ${target} : vérifiez s'il s'agit de la même personne.`
+}

@@ -72,3 +72,21 @@ export function rsvpGuestCount(rules: RsvpRules, requested: number): number {
   if (rules.personalOnly) return 1;
   return Math.max(1, Math.floor(requested || 1));
 }
+
+/** Partner the guest names when the couple allowed it ("Nous vous avons donné la main…"). */
+export type RsvpPartner = { first_name: string; last_name: string; relation: string };
+export const PARTNER_RELATIONS = ["Épouse", "Époux", "Mari", "Femme", "Fiancé·e", "Compagnon / Compagne"];
+
+/** The partner entry sent with the companions, or null when not allowed / not filled. */
+export function rsvpPartnerEntry(allowed: boolean, p: RsvpPartner | null | undefined) {
+  if (!allowed || !p) return null;
+  const first_name = p.first_name.trim();
+  const last_name = p.last_name.trim();
+  if (!first_name && !last_name) return null;
+  return { first_name, last_name, relation: p.relation.trim() || "Conjoint·e", partner: true as const };
+}
+
+/** Number of people for the answer: the base count, plus the allowed partner (even on personal invitations). */
+export function rsvpTotalCount(rules: RsvpRules, requested: number, partnerAdded: boolean): number {
+  return rsvpGuestCount(rules, requested) + (partnerAdded ? 1 : 0);
+}

@@ -606,20 +606,38 @@ function GuestDrawer({ guest, guests, weddingId, onClose, onSaved }: any) {
     group_type: guest?.group_type || "",
     guest_count: guest?.guest_count || 1,
     rsvp_status: guest?.rsvp_status || "no_response",
+    marital_status: guest?.marital_status || "",
+    may_invite_partner: !!guest?.may_invite_partner,
+    partner_guest_id: guest?.partner_guest_id || "",
   });
   const [linkToId, setLinkToId] = useState("");
+  const inCouple = form.marital_status === "married" || form.marital_status === "couple";
+  const partnerChoices = (guests || [])
+    .filter((g: any) => g.id !== guest?.id && !g.needs_review)
+    .sort((a: any, b: any) => `${a.first_name} ${a.last_name || ""}`.localeCompare(`${b.first_name} ${b.last_name || ""}`));
   const linkable = (guests || []).filter((g: any) => g.id !== guest?.id);
   const save = async () => {
     const hasAny = form.first_name?.trim() || form.last_name?.trim() || form.email?.trim() || form.phone?.trim();
     if (!hasAny) { toast.error("Renseignez au moins un champ (prénom, nom, email ou téléphone)"); return; }
     const normalized = { ...form, first_name: (form.first_name?.trim() || form.last_name?.trim() || form.email?.trim() || "Invité") };
     form.first_name = normalized.first_name;
-    const payload = { ...form, wedding_id: weddingId };
-    const res = guest?.id
-      ? await supabase.from("guests").update(form).eq("id", guest.id)
+    const row: any = {
+      ...form,
+      marital_status: form.marital_status || null,
+      may_invite_partner: inCouple && form.may_invite_partner,
+      partner_guest_id: inCouple && form.partner_guest_id ? form.partner_guest_id : null,
+    };
+    const payload = { ...row, wedding_id: weddingId };
+    const res: any = guest?.id
+      ? await supabase.from("guests").update(row).eq("id", guest.id).select("id").single()
       : linkToId
-        ? await supabase.from("guests").update(form).eq("id", linkToId)
-        : await supabase.from("guests").insert(payload);
+        ? await supabase.from("guests").update(row).eq("id", linkToId).select("id").single()
+        : await supabase.from("guests").insert(payload).select("id").single();
+    // Link both cards so the seating plan keeps the couple together.
+    const savedId = res.data?.id;
+    if (!res.error && savedId && row.partner_guest_id) {
+      await supabase.from("guests").update({ partner_guest_id: savedId } as any).eq("id", row.partner_guest_id).is("partner_guest_id", null);
+    }
     if (res.error) toast.error(res.error.message);
     else { toast.success(linkToId && !guest?.id ? "Invité existant mis à jour" : "Invité enregistré"); onSaved(); }
   };
@@ -656,6 +674,32 @@ function GuestDrawer({ guest, guests, weddingId, onClose, onSaved }: any) {
               <option value="p1">Marié 1</option><option value="p2">Marié 2</option>
             </select>
           </Field>
+          <Field label="Situation">
+            <select value={form.marital_status} onChange={e => setForm({ ...form, marital_status: e.target.value })} className="input">
+              <option value="">— Non précisé —</option>
+              <option value="single">Célibataire</option>
+              <option value="married">Marié·e</option>
+              <option value="couple">En couple</option>
+            </select>
+          </Field>
+          {inCouple && (
+            <div className="space-y-3 border border-border p-3 bg-secondary/30">
+              <label className="flex items-start gap-2 text-sm cursor-pointer">
+                <input type="checkbox" checked={form.may_invite_partner} onChange={e => setForm({ ...form, may_invite_partner: e.target.checked })} className="w-4 h-4 accent-gold mt-0.5" />
+                <span>
+                  <span className="font-medium">Autorisé·e à inviter son conjoint·e</span>
+                  <span className="block text-xs text-foreground/60 mt-0.5">Sur son formulaire de réponse, il ou elle verra « Nous vous avons donné la main pour inviter votre conjoint·e » et pourra donner son nom. Les deux seront reliés.</span>
+                </span>
+              </label>
+              <Field label="Son conjoint·e déjà dans ma liste (optionnel)">
+                <select value={form.partner_guest_id} onChange={e => setForm({ ...form, partner_guest_id: e.target.value })} className="input">
+                  <option value="">— Aucun —</option>
+                  {partnerChoices.map((g: any) => <option key={g.id} value={g.id}>{g.first_name} {g.last_name || ""}</option>)}
+                </select>
+                <p className="text-xs text-foreground/60 mt-1">Par exemple « Femme de Frank » : quand il donnera son vrai nom, vous pourrez fusionner les deux fiches dans « Réponses à vérifier ».</p>
+              </Field>
+            </div>
+          )}
           <Field label="Statut RSVP">
             <select value={form.rsvp_status} onChange={e => setForm({ ...form, rsvp_status: e.target.value })} className="input">
               <option value="no_response">Sans réponse</option><option value="yes">Confirmé</option><option value="no">Refusé</option>
@@ -707,7 +751,9 @@ function ConflictsPanel({ conflicts, allGuests, onChanged }:
     if (!target) return;
     if (!confirm(
       `Fusionner « ${source.first_name} ${source.last_name || ""} » (RSVP) dans « ${target.first_name} ${target.last_name || ""} » ?\n\n` +
-      `Le RSVP (statut, menu, régimes, message…) sera copié sur l'invité existant, et la fiche en doublon supprimée.`
+      (source.is_plus_one
+        ? `Le nom donné par l'invité remplacera « ${target.first_name} ${target.last_name || ""} », la réponse sera copiée et le lien avec la personne qui l'invite gardé. La fiche en doublon sera supprimée.`
+        : `Le RSVP (statut, menu, régimes, message…) sera copié sur l'invité existant, et la fiche en doublon supprimée.`)
     )) return;
     const { error } = await (supabase as any).rpc("guests_merge", { _source_id: source.id, _target_id: targetId });
     if (error) toast.error(error.message);
@@ -721,7 +767,9 @@ function ConflictsPanel({ conflicts, allGuests, onChanged }:
   };
 
   const reasonLabel = (r?: string) =>
-    r === "same_last_name" ? "même nom de famille"
+    r === "partner_named" ? "conjoint·e indiqué·e"
+    : r === "same_name" ? "même nom"
+    : r === "same_last_name" ? "même nom de famille"
     : r === "same_first_name" ? "même prénom"
     : "similaire";
 
@@ -755,6 +803,11 @@ function ConflictsPanel({ conflicts, allGuests, onChanged }:
                   <span className="text-xs px-2 py-0.5 rounded bg-orange-100 text-orange-800">
                     RSVP {source.rsvp_status === "yes" ? "confirmé" : source.rsvp_status === "no" ? "refusé" : "reçu"}
                   </span>
+                  {source.is_plus_one && byId.get(source.invited_by_id) && (
+                    <span className="text-xs text-foreground/70">
+                      {source.duplicate_reason === "partner_named" ? "conjoint·e de" : "accompagnant·e de"} <b>{byId.get(source.invited_by_id).first_name} {byId.get(source.invited_by_id).last_name || ""}</b>{source.relation ? ` (${source.relation})` : ""}
+                    </span>
+                  )}
                   {suggested && (
                     <span className="text-xs text-foreground/60">
                       → suggestion : <b>{suggested.first_name} {suggested.last_name}</b> ({reasonLabel(source.duplicate_reason)})

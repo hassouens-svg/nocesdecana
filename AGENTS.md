@@ -16,3 +16,4 @@
 - RSVP form sentences come from rsvpRules().notices (weddings.rsvp_notices for place/size) rendered by RsvpNotices in both answer forms, so the standalone and embedded forms show the same sentences.
 - Couple RSVP emails go through the notify-rsvp function (server reads partner1/2_email, kept out of get_public_wedding) using the pure helpers in supabase/functions/_shared/rsvpNotify.ts, so private emails never reach guests and both forms notify identically.
 - Vendor maps use key-free OpenStreetMap tiles (with an automatic fallback server), because CARTO basemaps now require a paid key.
+- Guest partners: only guests with may_invite_partner can add a {partner:true} entry through rsvp_add_plus_ones (server-enforced); partner_guest_id links couples and a named partner is flagged partner_named against the prepared card so guests_merge (which takes a companion's real name) resolves it, keeping all duplicate handling in the one review/merge flow.

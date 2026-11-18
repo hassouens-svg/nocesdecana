@@ -32,7 +32,7 @@ const Row = ({ label, value }: { label: string; value?: string | number | null }
 
 const RsvpCoupleNotification = ({
   guestName = 'Un invité', statusLabel = '', sideLabel = '', guestCount, companions = [], dietary = '',
-  message = '', conflict = false, conflictText = '', partner1 = '', partner2 = '', guestsUrl = 'https://nocesdecana.app/dashboard/guests', totals = '',
+  message = '', conflict = false, conflictText = '', partner1 = '', partner2 = '', guestsUrl = 'https://nocesdecana.app/dashboard/invites', totals = '',
 }: Props) => {
   const couple = [partner1, partner2].filter(Boolean).join(' & ')
   return (

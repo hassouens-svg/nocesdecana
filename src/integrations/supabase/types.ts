@@ -577,8 +577,11 @@ export type Database = {
           is_plus_one: boolean
           last_name: string | null
           main_choice: string | null
+          marital_status: string | null
+          may_invite_partner: boolean
           message: string | null
           needs_review: boolean
+          partner_guest_id: string | null
           personal_code: string | null
           phone: string | null
           possible_match_id: string | null
@@ -613,8 +616,11 @@ export type Database = {
           is_plus_one?: boolean
           last_name?: string | null
           main_choice?: string | null
+          marital_status?: string | null
+          may_invite_partner?: boolean
           message?: string | null
           needs_review?: boolean
+          partner_guest_id?: string | null
           personal_code?: string | null
           phone?: string | null
           possible_match_id?: string | null
@@ -649,8 +655,11 @@ export type Database = {
           is_plus_one?: boolean
           last_name?: string | null
           main_choice?: string | null
+          marital_status?: string | null
+          may_invite_partner?: boolean
           message?: string | null
           needs_review?: boolean
+          partner_guest_id?: string | null
           personal_code?: string | null
           phone?: string | null
           possible_match_id?: string | null
@@ -669,6 +678,13 @@ export type Database = {
           {
             foreignKeyName: "guests_invited_by_id_fkey"
             columns: ["invited_by_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guests_partner_guest_id_fkey"
+            columns: ["partner_guest_id"]
             isOneToOne: false
             referencedRelation: "guests"
             referencedColumns: ["id"]
@@ -2432,8 +2448,11 @@ export type Database = {
           is_plus_one: boolean
           last_name: string | null
           main_choice: string | null
+          marital_status: string | null
+          may_invite_partner: boolean
           message: string | null
           needs_review: boolean
+          partner_guest_id: string | null
           personal_code: string | null
           phone: string | null
           possible_match_id: string | null
@@ -2964,6 +2983,15 @@ export type Database = {
         Returns: undefined
       }
       rsvp_norm: { Args: { _s: string }; Returns: string }
+      rsvp_partner_invite_allowed: {
+        Args: {
+          _candidate_id: string
+          _first_name: string
+          _last_name: string
+          _slug: string
+        }
+        Returns: boolean
+      }
       rsvp_upsert_guest: {
         Args: {
           _dessert_choice: string

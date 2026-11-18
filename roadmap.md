@@ -18,3 +18,4 @@
 - [x] Vérifier que tous les mails automatiques partent.
 - [x] Mail aux deux mariés à chaque réponse (côté précisé, alerte doublon, emails dans Paramètres).
 - [x] Carte prestataires : remplacer le fond qui affichait « API key required ».
+- [x] Fiche invité : situation + autorisation d'inviter son conjoint·e ; message spécial sur la réponse ; lien couple et fusion avec la fiche « Femme de X ».

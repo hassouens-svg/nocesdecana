@@ -85,6 +85,13 @@
       "when": 1794992272888,
       "tag": "0011_couple_rsvp_notification_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794999535348,
+      "tag": "0012_guest_partner_invitation",
+      "breakpoints": true
     }
   ]
 }

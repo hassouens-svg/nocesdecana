@@ -4,7 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3.23.8'
-import { rsvpConflictText, rsvpRecipients, rsvpSideLabel, rsvpStatusLabel } from '../_shared/rsvpNotify.ts'
+import { rsvpCompanionConflictText, rsvpConflictText, rsvpRecipients, rsvpSideLabel, rsvpStatusLabel } from '../_shared/rsvpNotify.ts'
 
 const Body = z.object({ wedding_id: z.string().uuid(), guest_id: z.string().uuid(), site_url: z.string().url().max(200).optional() })
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
     if (!recipients.length) return json({ sent: 0, reason: 'no_email' })
 
     const [{ data: plusOnes }, { data: match }, { data: all }] = await Promise.all([
-      sb.from('guests').select('first_name, last_name, relation').eq('invited_by_id', g.id),
+      sb.from('guests').select('first_name, last_name, relation, needs_review, duplicate_reason, possible_match_id').eq('invited_by_id', g.id).eq('is_plus_one', true),
       g.possible_match_id
         ? sb.from('guests').select('first_name, last_name, side').eq('id', g.possible_match_id).maybeSingle()
         : Promise.resolve({ data: null }),
@@ -50,6 +50,16 @@ Deno.serve(async (req) => {
       : `${rsvpSideLabel((match as any).side, w)} (probable)`
     const guestName = fullName(g) || 'Un invité'
 
+    // A companion (e.g. the partner the guest named) resembling a card of the list also needs a check.
+    const flagged = (plusOnes || []).find((p: any) => p.needs_review)
+    let flaggedText = ''
+    if (flagged) {
+      const { data: m } = flagged.possible_match_id
+        ? await sb.from('guests').select('first_name, last_name').eq('id', flagged.possible_match_id).maybeSingle()
+        : { data: null }
+      flaggedText = rsvpCompanionConflictText(fullName(flagged), m ? fullName(m) : null, flagged.duplicate_reason)
+    }
+
     const templateData = {
       guestName,
       status: g.rsvp_status,
@@ -59,11 +69,11 @@ Deno.serve(async (req) => {
       companions,
       dietary: (g.dietary || []).join(', '),
       message: g.message || '',
-      conflict: !!g.needs_review,
-      conflictText: g.needs_review ? rsvpConflictText(g.duplicate_reason, match ? fullName(match) : null) : '',
+      conflict: !!g.needs_review || !!flagged,
+      conflictText: [g.needs_review ? rsvpConflictText(g.duplicate_reason, match ? fullName(match) : null) : '', flaggedText].filter(Boolean).join(' '),
       partner1: w.partner1_name,
       partner2: w.partner2_name,
-      guestsUrl: `${site}/dashboard/guests`,
+      guestsUrl: `${site}/dashboard/invites`,
       totals: `${yes} réponse${yes > 1 ? 's' : ''} « présent » sur ${(all || []).length} invités dans votre liste`,
     }
 

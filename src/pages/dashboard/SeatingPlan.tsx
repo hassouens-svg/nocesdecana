@@ -451,6 +451,7 @@ export default function SeatingPlan() {
               const table = tables.find(t => t.id === g.table_id);
               const inviter = g.invited_by_id ? guests.find(x => x.id === g.invited_by_id) : null;
               const invitees = guests.filter(x => x.invited_by_id === g.id);
+              const partner = g.partner_guest_id && g.partner_guest_id !== g.invited_by_id ? guests.find(x => x.id === g.partner_guest_id) : null;
               return (
                 <div
                   key={g.id}
@@ -480,6 +481,9 @@ export default function SeatingPlan() {
                         )}
                       </div>
                       {table && <div className="text-[10px] text-green-700 ml-8 mt-0.5">→ {table.name}</div>}
+                      {partner && !inviter && (
+                        <div className="text-[10px] text-foreground/50 ml-8 mt-0.5 italic">♥ en couple avec {partner.first_name} {partner.last_name || ""}</div>
+                      )}
                       {inviter && (
                         <div className="text-[10px] text-foreground/50 ml-8 mt-0.5 italic">
                           invité par {inviter.first_name} {inviter.last_name || ""}

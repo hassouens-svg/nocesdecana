@@ -16,3 +16,5 @@
 - [x] Page de réponse : phrase « strictement personnelle » personnalisable + phrases en plus, position (en haut par défaut) et taille.
 - [x] Budget : statut payé = dépensé tout de suite, partiel = montant partiel ; ligne verte quand payé.
 - [x] Vérifier que tous les mails automatiques partent.
+- [x] Mail aux deux mariés à chaque réponse (côté précisé, alerte doublon, emails dans Paramètres).
+- [x] Carte prestataires : remplacer le fond qui affichait « API key required ».

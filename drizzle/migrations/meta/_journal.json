@@ -78,6 +78,13 @@
       "when": 1794981810593,
       "tag": "0010_wedding_collaborators_and_rsvp_budget_options",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794992272888,
+      "tag": "0011_couple_rsvp_notification_emails",
+      "breakpoints": true
     }
   ]
 }

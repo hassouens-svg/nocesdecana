@@ -14,3 +14,5 @@
 - Organisation accesses live in wedding_collaborators (created only by the invite-collaborator function); every wedding table carries a "Collaborators manage" policy via is_wedding_collaborator/is_wedding_member and useWedding loads owned + shared weddings, so invited organisers get owner rights everywhere without owning the wedding.
 - Budget "spent" figures come only from src/lib/budget.ts (budgetSpent/totalSpent, driven by payment_status and paid_amount), so the budget page and dashboard never disagree.
 - RSVP form sentences come from rsvpRules().notices (weddings.rsvp_notices for place/size) rendered by RsvpNotices in both answer forms, so the standalone and embedded forms show the same sentences.
+- Couple RSVP emails go through the notify-rsvp function (server reads partner1/2_email, kept out of get_public_wedding) using the pure helpers in supabase/functions/_shared/rsvpNotify.ts, so private emails never reach guests and both forms notify identically.
+- Vendor maps use key-free OpenStreetMap tiles (with an automatic fallback server), because CARTO basemaps now require a paid key.

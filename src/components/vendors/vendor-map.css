@@ -13,6 +13,11 @@
   font: inherit;
 }
 
+/* Fond de carte adouci (proche du style clair d'origine) pour garder les pastilles lisibles */
+.vendor-map-root .vm-tiles {
+  filter: grayscale(0.75) sepia(0.12) brightness(1.04) contrast(0.92);
+}
+
 .vm-divicon {
   background: transparent;
   border: none;

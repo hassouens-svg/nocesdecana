@@ -123,7 +123,7 @@ export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; pre
     if (preview) return;
     if (!f.first.trim() || !f.last.trim() || !f.presence) { setErr("Indiquez votre prénom, votre nom et votre présence."); return; }
     setState("sending"); setErr("");
-    const { error } = await (supabase as any).rpc("rsvp_upsert_guest", {
+    const { data: saved, error } = await (supabase as any).rpc("rsvp_upsert_guest", {
       _wedding_id: data.wedding_id, _existing_id: data.guest_id || null,
       _first_name: f.first.trim(), _last_name: f.last.trim(), _email: null, _phone: null,
       _rsvp_status: f.presence, _guest_count: f.presence === "yes" ? (rules?.personalOnly ? 1 : f.count) : 0,
@@ -131,6 +131,12 @@ export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; pre
       _dietary: rules?.dietary !== false && f.diet.trim() ? [f.diet.trim()] : [], _message: f.message.trim() || null, _rsvp_answers: {},
     });
     if (error) { setState("error"); setErr("L'envoi a échoué, réessayez dans un instant."); return; }
+    const savedId = (Array.isArray(saved) ? saved[0] : saved)?.id;
+    if (savedId) {
+      supabase.functions.invoke("notify-rsvp", {
+        body: { wedding_id: data.wedding_id, guest_id: savedId, site_url: window.location.origin },
+      }).catch(() => {});
+    }
     setState("done");
   };
   if (state === "done" && renderDone) return <>{renderDone()}</>;

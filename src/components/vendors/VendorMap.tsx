@@ -46,12 +46,21 @@ export const VendorMap = ({ vendors, userPos, onSelect, className }: VendorMapPr
       zoom: 8,
       scrollWheelZoom: true,
     });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-      subdomains: "abcd",
-      maxZoom: 19,
+    // Fonds de carte libres, sans clé (CARTO exige désormais une clé payante et affiche « API key required »).
+    // Si le premier serveur refuse plusieurs tuiles, on bascule automatiquement sur le second.
+    const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+    const primary = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution, maxZoom: 19, className: "vm-tiles",
     }).addTo(map);
+    let failures = 0;
+    primary.on("tileerror", () => {
+      failures += 1;
+      if (failures !== 4) return;
+      map.removeLayer(primary);
+      L.tileLayer("https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", {
+        attribution: `${attribution} &copy; OSM France`, subdomains: "abc", maxZoom: 19, className: "vm-tiles",
+      }).addTo(map);
+    });
     markersRef.current = L.layerGroup().addTo(map);
     userLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;

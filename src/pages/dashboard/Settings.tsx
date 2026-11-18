@@ -28,6 +28,9 @@ export default function Settings() {
       partner1_name: f.partner1_name, partner2_name: f.partner2_name,
       wedding_date: f.wedding_date || null, rsvp_deadline: f.rsvp_deadline || null,
       email: f.email,
+      partner1_email: f.partner1_email?.trim() || null,
+      partner2_email: f.partner2_email?.trim() || null,
+      notify_rsvp: f.notify_rsvp !== false,
       rsvp_children_message: f.rsvp_children_message || null,
       rsvp_children_message_visible: !!f.rsvp_children_message_visible,
       rsvp_companions_message: f.rsvp_companions_message || null,
@@ -70,6 +73,21 @@ export default function Settings() {
         <Field label="Date du mariage"><input type="date" value={f.wedding_date || ""} onChange={e => setF({ ...f, wedding_date: e.target.value })} className="input" /></Field>
         <Field label="Date limite RSVP"><input type="date" value={f.rsvp_deadline || ""} onChange={e => setF({ ...f, rsvp_deadline: e.target.value })} className="input" /></Field>
         <Field label="Email de contact"><input type="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} className="input" /></Field>
+
+        <div className="border-t border-border pt-4 space-y-3">
+          <div className="text-xs uppercase tracking-widest text-foreground/60">Mail à chaque réponse d'invité</div>
+          <p className="text-xs text-foreground/60">Chacun de vous reçoit un mail dès qu'un invité répond : sa réponse, son côté (le vôtre ou celui de votre conjoint) et une alerte s'il ressemble à quelqu'un déjà dans votre liste.</p>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Field label={`Email de ${f.partner1_name || "marié·e 1"}`}><input type="email" autoComplete="email" maxLength={255} value={f.partner1_email || ""} onChange={e => setF({ ...f, partner1_email: e.target.value })} placeholder="prenom@exemple.fr" className="input" /></Field>
+            <Field label={`Email de ${f.partner2_name || "marié·e 2"}`}><input type="email" autoComplete="email" maxLength={255} value={f.partner2_email || ""} onChange={e => setF({ ...f, partner2_email: e.target.value })} placeholder="prenom@exemple.fr" className="input" /></Field>
+          </div>
+          <label className="flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" checked={f.notify_rsvp !== false} onChange={e => setF({ ...f, notify_rsvp: e.target.checked })} className="w-4 h-4 accent-gold" />
+            Recevoir un mail à chaque réponse
+          </label>
+          {!f.partner1_email && !f.partner2_email && <p className="text-xs text-foreground/60">Tant qu'aucun de vous n'a mis son email, le mail part à l'email de contact.</p>}
+          <p className="text-xs text-foreground/60">Pour que ces mails arrivent dans votre boîte principale, ajoutez <span className="font-medium">noreply@notify.nocesdecana.app</span> à vos contacts.</p>
+        </div>
         <Field label="URL publique"><div className="text-sm text-foreground/60">nocesdecana.app/{wedding.slug}</div></Field>
 
         <div className="border-t border-border pt-4 space-y-4">

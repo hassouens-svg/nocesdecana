@@ -2044,7 +2044,9 @@ export type Database = {
           page_password: string | null
           palette_colors: Json
           palette_image_url: string | null
+          partner1_email: string | null
           partner1_name: string
+          partner2_email: string | null
           partner2_name: string
           photo_shape: string
           plan: string
@@ -2182,7 +2184,9 @@ export type Database = {
           page_password?: string | null
           palette_colors?: Json
           palette_image_url?: string | null
+          partner1_email?: string | null
           partner1_name: string
+          partner2_email?: string | null
           partner2_name: string
           photo_shape?: string
           plan?: string
@@ -2320,7 +2324,9 @@ export type Database = {
           page_password?: string | null
           palette_colors?: Json
           palette_image_url?: string | null
+          partner1_email?: string | null
           partner1_name?: string
+          partner2_email?: string | null
           partner2_name?: string
           photo_shape?: string
           plan?: string
@@ -2795,7 +2801,9 @@ export type Database = {
           page_password: string | null
           palette_colors: Json
           palette_image_url: string | null
+          partner1_email: string | null
           partner1_name: string
+          partner2_email: string | null
           partner2_name: string
           photo_shape: string
           plan: string

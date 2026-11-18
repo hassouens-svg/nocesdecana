@@ -265,6 +265,14 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
         } catch { /* non-blocking */ }
       }
 
+      // Email both partners (side of the guest + possible duplicate to check). Sent after the
+      // roster link and companions so the side and plus-ones are known.
+      if (savedId) {
+        supabase.functions.invoke("notify-rsvp", {
+          body: { wedding_id: wedding.id, guest_id: savedId, site_url: window.location.origin },
+        }).catch(() => {});
+      }
+
 
 
 

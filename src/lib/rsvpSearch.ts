@@ -11,3 +11,7 @@ export function searchRsvpCandidates(roster: RsvpCandidate[], query: string) {
     return { r, score };
   }).filter(x => x.score > 0).sort((a,b) => b.score - a.score).map(x => x.r);
 }
+/** Suggestions for a partner's name: people of the guest list, never the person answering. */
+export function searchPartnerCandidates(roster: RsvpCandidate[], query: string, selfId?: string | null) {
+  return searchRsvpCandidates(roster.filter(r => !selfId || r.id !== selfId), query).slice(0, 8);
+}

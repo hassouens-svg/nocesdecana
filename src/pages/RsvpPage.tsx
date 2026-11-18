@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
-import { searchRsvpCandidates, type RsvpCandidate } from "@/lib/rsvpSearch";
+import { searchRsvpCandidates, searchPartnerCandidates, type RsvpCandidate } from "@/lib/rsvpSearch";
 import { emailProgram } from "@/invitations/mapWedding";
 import { rsvpRules, rsvpPartnerEntry, rsvpTotalCount, PARTNER_RELATIONS } from "@/lib/rsvpRules";
 import { withSiteNames } from "@/lib/envelope";
@@ -44,6 +44,9 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
   const [partnerAllowed, setPartnerAllowed] = useState(false);
 
   const [roster, setRoster] = useState<RsvpCandidate[]>([]);
+  // Partner name suggestions come from the same guest list, without the person answering.
+  const partnerRoster = roster;
+  const partnerSearch = (list: RsvpCandidate[], q: string) => searchPartnerCandidates(list, q, form.candidate_id);
 
   useEffect(() => {
     if (!slug) return;
@@ -406,13 +409,17 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
                     Nous vous avons donné la main pour inviter votre conjoint·e 💛
                   </p>
                   <p className="text-xs text-foreground/60 text-center italic">Indiquez son prénom et son nom : vous serez placés ensemble.</p>
-                  <div className="grid md:grid-cols-3 gap-3">
-                    <input value={form.partner.first_name} aria-label="Prénom de votre conjoint·e" maxLength={100}
-                      onChange={(e) => setForm({ ...form, partner: { ...form.partner, first_name: e.target.value } })}
-                      placeholder="Prénom" className="w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
-                    <input value={form.partner.last_name} aria-label="Nom de votre conjoint·e" maxLength={100}
-                      onChange={(e) => setForm({ ...form, partner: { ...form.partner, last_name: e.target.value } })}
-                      placeholder="Nom" className="w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none" />
+                  <div className="grid md:grid-cols-3 gap-3 items-end">
+                    <NameSuggestField compact label="Prénom" value={form.partner.first_name}
+                      onChange={(v) => setForm({ ...form, partner: { ...form.partner, first_name: v } })}
+                      onPick={(r) => { const s = smartSplitName(r.first_name, r.last_name); setForm({ ...form, partner: { ...form.partner, first_name: s.first, last_name: s.last } }); }}
+                      roster={partnerRoster} search={partnerSearch}
+                      queryValue={`${form.partner.first_name} ${form.partner.last_name}`.trim()} />
+                    <NameSuggestField compact label="Nom" value={form.partner.last_name}
+                      onChange={(v) => setForm({ ...form, partner: { ...form.partner, last_name: v } })}
+                      onPick={(r) => { const s = smartSplitName(r.first_name, r.last_name); setForm({ ...form, partner: { ...form.partner, first_name: s.first, last_name: s.last } }); }}
+                      roster={partnerRoster} search={partnerSearch}
+                      queryValue={`${form.partner.first_name} ${form.partner.last_name}`.trim()} />
                     <select value={form.partner.relation} aria-label="Lien" onChange={(e) => setForm({ ...form, partner: { ...form.partner, relation: e.target.value } })}
                       className="w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none">
                       <option value="">— Lien —</option>
@@ -563,8 +570,10 @@ const Field = ({ label, type = "text", value, onChange, required }: any) => (
 );
 
 const NameSuggestField = ({
-  label, value, onChange, onPick, roster, queryValue, required,
+  label, value, onChange, onPick, roster, queryValue, required, compact, search = searchRsvpCandidates,
 }: {
+  compact?: boolean;
+  search?: (roster: RsvpCandidate[], query: string) => RsvpCandidate[];
   label: string;
   value: string;
   onChange: (v: string) => void;
@@ -574,11 +583,11 @@ const NameSuggestField = ({
   required?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
-  const suggestions = useMemo(() => searchRsvpCandidates(roster, queryValue || value), [queryValue, value, roster]);
+  const suggestions = useMemo(() => search(roster, queryValue || value), [queryValue, value, roster, search]);
 
   return (
     <div className="relative">
-      <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">{label}</label>
+      {!compact && <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">{label}</label>}
       <input
         type="text"
         value={value}
@@ -587,7 +596,11 @@ const NameSuggestField = ({
         onChange={(e) => { onChange(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none transition-colors"
+        placeholder={compact ? label : undefined}
+        aria-label={label}
+        className={compact
+          ? "w-full bg-background border border-border focus:border-gold-dark py-2 px-3 text-sm focus:outline-none"
+          : "w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none transition-colors"}
       />
       {open && suggestions.length > 0 && (
         <ul className="absolute z-20 left-0 right-0 top-full mt-1 bg-background border border-border shadow-soft max-h-64 overflow-auto">

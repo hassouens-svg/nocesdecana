@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { GuestPicker } from "@/components/dashboard/GuestPicker";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
@@ -692,10 +693,9 @@ function GuestDrawer({ guest, guests, weddingId, onClose, onSaved }: any) {
                 </span>
               </label>
               <Field label="Son conjoint·e déjà dans ma liste (optionnel)">
-                <select value={form.partner_guest_id} onChange={e => setForm({ ...form, partner_guest_id: e.target.value })} className="input">
-                  <option value="">— Aucun —</option>
-                  {partnerChoices.map((g: any) => <option key={g.id} value={g.id}>{g.first_name} {g.last_name || ""}</option>)}
-                </select>
+                <GuestPicker guests={partnerChoices} value={form.partner_guest_id}
+                  onChange={id => setForm({ ...form, partner_guest_id: id })}
+                  placeholder="Tapez son nom, ex. « Femme de Frank »" />
                 <p className="text-xs text-foreground/60 mt-1">Par exemple « Femme de Frank » : quand il donnera son vrai nom, vous pourrez fusionner les deux fiches dans « Réponses à vérifier ».</p>
               </Field>
             </div>

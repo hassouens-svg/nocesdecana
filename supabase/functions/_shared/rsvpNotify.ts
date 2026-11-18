@@ -53,3 +53,16 @@ export function rsvpCompanionConflictText(companion: string, matchName: string |
     ? `Son conjoint·e « ${companion} » correspond peut-être à ${target} : fusionnez les deux fiches pour garder le vrai nom.`
     : `L'accompagnant·e « ${companion} » correspond peut-être à ${target} : vérifiez s'il s'agit de la même personne.`
 }
+
+/**
+ * Line about the guest's linked partner. `sameAnswer` = the partner's card got the
+ * guest's answer within the same few minutes (the guest answered for both).
+ */
+export function rsvpPartnerNote(partnerName: string, partnerStatus: string | null | undefined, sameAnswer: boolean): string {
+  if (!partnerName) return ''
+  if (sameAnswer && (partnerStatus === 'yes' || partnerStatus === 'no')) {
+    return `${partnerName} — ${partnerStatus === 'yes' ? 'présence confirmée aussi' : 'ne viendra pas non plus'} (réponse donnée pour les deux)`
+  }
+  if (partnerStatus === 'yes' || partnerStatus === 'no' || partnerStatus === 'maybe') return `${partnerName} — ${rsvpStatusLabel(partnerStatus).toLowerCase()} (sa propre réponse)`
+  return `${partnerName} — n'a pas encore répondu`
+}

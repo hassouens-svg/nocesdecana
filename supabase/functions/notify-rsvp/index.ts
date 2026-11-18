@@ -4,7 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3.23.8'
-import { rsvpCompanionConflictText, rsvpConflictText, rsvpRecipients, rsvpSideLabel, rsvpStatusLabel } from '../_shared/rsvpNotify.ts'
+import { rsvpCompanionConflictText, rsvpConflictText, rsvpPartnerNote, rsvpRecipients, rsvpSideLabel, rsvpStatusLabel } from '../_shared/rsvpNotify.ts'
 
 const Body = z.object({ wedding_id: z.string().uuid(), guest_id: z.string().uuid(), site_url: z.string().url().max(200).optional() })
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     if (w.notify_rsvp === false) return json({ sent: 0, reason: 'disabled' })
 
     const { data: g } = await sb.from('guests')
-      .select('id, wedding_id, first_name, last_name, side, rsvp_status, guest_count, dietary, message, needs_review, possible_match_id, duplicate_reason, rsvp_responded_at')
+      .select('id, wedding_id, first_name, last_name, side, rsvp_status, guest_count, dietary, message, needs_review, possible_match_id, duplicate_reason, rsvp_responded_at, partner_guest_id')
       .eq('id', guest_id).eq('wedding_id', wedding_id).maybeSingle()
     if (!g || !g.rsvp_responded_at) return json({ sent: 0, reason: 'guest' })
     const respondedAt = new Date(g.rsvp_responded_at).getTime()
@@ -60,7 +60,18 @@ Deno.serve(async (req) => {
       flaggedText = rsvpCompanionConflictText(fullName(flagged), m ? fullName(m) : null, flagged.duplicate_reason)
     }
 
+    // The linked partner (either direction), and whether the guest answered for both.
+    const { data: partner } = await sb.from('guests')
+      .select('first_name, last_name, rsvp_status, rsvp_responded_at')
+      .eq('wedding_id', wedding_id).neq('id', g.id)
+      .or(`partner_guest_id.eq.${g.id}${g.partner_guest_id ? `,id.eq.${g.partner_guest_id}` : ''}`)
+      .limit(1).maybeSingle()
+    const partnerSame = !!partner?.rsvp_responded_at && partner.rsvp_status === g.rsvp_status
+      && Math.abs(new Date(partner.rsvp_responded_at).getTime() - respondedAt) < 15 * 60 * 1000
+    const partnerNote = partner ? rsvpPartnerNote(fullName(partner), partner.rsvp_status, partnerSame) : ''
+
     const templateData = {
+      partnerNote,
       guestName,
       status: g.rsvp_status,
       statusLabel: rsvpStatusLabel(g.rsvp_status),

@@ -92,6 +92,20 @@
       "when": 1794999535348,
       "tag": "0012_guest_partner_invitation",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795006820680,
+      "tag": "0013_rsvp_linked_partner_confirm",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795006859928,
+      "tag": "0014_rsvp_plus_ones_reread_inviter",
+      "breakpoints": true
     }
   ]
 }

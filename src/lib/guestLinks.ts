@@ -70,6 +70,14 @@ export function guestLink(guest: any, byId: Map<string, any>): GuestLink | null 
   const partner = partnerId ? byId.get(partnerId) : null;
   if (partner && partner.id !== guest.id) return makeLink("partner", partner, guest.relation);
 
+  // 1b. The other card points at this one (link set from the partner's side only).
+  for (const other of byId.values()) {
+    if (other && other.id !== guest.id && other.partner_guest_id === guest.id) {
+      const rel = guest.is_plus_one ? guest.relation : null;
+      return makeLink("partner", other, rel);
+    }
+  }
+
   // 2. A partner named on the RSVP form against the card the couple prepared.
   if (guest.is_plus_one && guest.duplicate_reason === "partner_named" && guest.invited_by_id) {
     const inviter = byId.get(guest.invited_by_id);

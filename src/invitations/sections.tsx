@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { WeddingData } from "./types";
 import { downloadIcs, msUntil } from "./ics";
 import { RsvpNotices } from "@/components/public/RsvpNotices";
+import { LinkedPartnerConfirm, useLinkedPartner, confirmLinkedPartner } from "@/components/public/LinkedPartnerConfirm";
+import { linkedPartnerStatus, type PartnerChoice } from "@/lib/rsvpLinkedPartner";
 
 /* Shared building blocks. Templates restyle them through the --inv-* CSS variables
    or replace any of them with their own version, but must keep the section order. */
@@ -118,6 +120,9 @@ export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; pre
   const [err, setErr] = useState("");
   const input = "w-full min-h-11 rounded-lg border px-3 text-base bg-transparent";
   const rules = data.rsvp_rules;
+  // Partner already linked to this guest in the list: the guest may answer for both.
+  const linkedPartner = useLinkedPartner(preview ? undefined : data.slug, data.guest_id || null, f.first, f.last);
+  const [partnerChoice, setPartnerChoice] = useState<PartnerChoice>(null);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (preview) return;
@@ -132,6 +137,8 @@ export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; pre
     });
     if (error) { setState("error"); setErr("L'envoi a échoué, réessayez dans un instant."); return; }
     const savedId = (Array.isArray(saved) ? saved[0] : saved)?.id;
+    const partnerStatus = linkedPartnerStatus(f.presence, partnerChoice, linkedPartner);
+    if (savedId && partnerStatus) await confirmLinkedPartner(data.wedding_id, savedId, partnerStatus);
     if (savedId) {
       supabase.functions.invoke("notify-rsvp", {
         body: { wedding_id: data.wedding_id, guest_id: savedId, site_url: window.location.origin },
@@ -159,6 +166,8 @@ export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; pre
             style={f.presence === v ? { background: "var(--inv-primary)", color: "var(--inv-on-primary)", borderColor: "var(--inv-primary)" } : {}}>{l}</button>
         ))}
       </div>
+      <LinkedPartnerConfirm presence={f.presence} partner={linkedPartner} value={partnerChoice} onChange={setPartnerChoice}
+        accent="var(--inv-accent)" onAccent="var(--inv-on-accent)" rounded />
       {f.presence === "yes" && (
         <>
           {!rules?.personalOnly && (

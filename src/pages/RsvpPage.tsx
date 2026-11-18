@@ -9,6 +9,8 @@ import { emailProgram } from "@/invitations/mapWedding";
 import { rsvpRules, rsvpPartnerEntry, rsvpTotalCount, PARTNER_RELATIONS } from "@/lib/rsvpRules";
 import { withSiteNames } from "@/lib/envelope";
 import { RsvpNotices } from "@/components/public/RsvpNotices";
+import { LinkedPartnerConfirm, useLinkedPartner, confirmLinkedPartner } from "@/components/public/LinkedPartnerConfirm";
+import { linkedPartnerName, linkedPartnerStatus, type PartnerChoice } from "@/lib/rsvpLinkedPartner";
 
 const DIETARY_OPTIONS = ["Végétarien", "Vegan", "Sans gluten", "Sans lactose", "Halal", "Kasher"];
 
@@ -42,6 +44,10 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
   });
   // The couple may have allowed this guest to invite their partner (guest card in "Invités").
   const [partnerAllowed, setPartnerAllowed] = useState(false);
+
+  // Partner already linked to this guest in the list: the guest may answer for both.
+  const linkedPartner = useLinkedPartner(slug, form.candidate_id, form.first_name, form.last_name);
+  const [partnerChoice, setPartnerChoice] = useState<PartnerChoice>(null);
 
   const [roster, setRoster] = useState<RsvpCandidate[]>([]);
   // Partner name suggestions come from the same guest list, without the person answering.
@@ -287,6 +293,10 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
         } catch { /* non-blocking */ }
       }
 
+      // Same answer for the linked partner when the guest answered for both.
+      const partnerStatus = linkedPartnerStatus(form.presence, partnerChoice, linkedPartner, partnerAllowed);
+      if (savedId && partnerStatus) await confirmLinkedPartner(wedding.id, savedId, partnerStatus);
+
       // Email both partners (side of the guest + possible duplicate to check). Sent after the
       // roster link and companions so the side and plus-ones are known.
       if (savedId) {
@@ -401,6 +411,9 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
             </div>
           </div>
 
+          <LinkedPartnerConfirm presence={form.presence} partner={linkedPartner} partnerAllowed={partnerAllowed}
+            value={partnerChoice} onChange={setPartnerChoice} accent={primary} />
+
           {form.presence === "yes" && (
             <>
               {partnerAllowed && (
@@ -431,7 +444,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
               )}
               {!rules.personalOnly && (
                 <div>
-                  <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Nombre de personnes (vous inclus{partnerAllowed ? ", sans votre conjoint·e" : ""})</label>
+                  <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-2">Nombre de personnes (vous inclus{partnerAllowed || (partnerChoice === "both" && linkedPartner) ? `, sans ${partnerChoice === "both" && linkedPartner ? linkedPartnerName(linkedPartner) : "votre conjoint·e"}` : ""})</label>
                   <input type="number" min={1} max={10} value={form.count} onChange={(e) => setForm({ ...form, count: parseInt(e.target.value) || 1 })}
                     className="w-full bg-secondary/40 border border-border focus:border-gold-dark py-3 px-4 focus:outline-none" />
                 </div>

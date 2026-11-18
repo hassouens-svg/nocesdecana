@@ -10,6 +10,7 @@ interface Props {
   sideLabel?: string
   guestCount?: number
   companions?: string[]
+  partnerNote?: string
   dietary?: string
   message?: string
   conflict?: boolean
@@ -31,7 +32,7 @@ const Row = ({ label, value }: { label: string; value?: string | number | null }
   )
 
 const RsvpCoupleNotification = ({
-  guestName = 'Un invité', statusLabel = '', sideLabel = '', guestCount, companions = [], dietary = '',
+  guestName = 'Un invité', statusLabel = '', sideLabel = '', guestCount, companions = [], partnerNote = '', dietary = '',
   message = '', conflict = false, conflictText = '', partner1 = '', partner2 = '', guestsUrl = 'https://nocesdecana.app/dashboard/invites', totals = '',
 }: Props) => {
   const couple = [partner1, partner2].filter(Boolean).join(' & ')
@@ -55,6 +56,7 @@ const RsvpCoupleNotification = ({
           <Section style={{ borderLeft: `3px solid ${gold}`, padding: '4px 0 4px 14px', margin: '0 0 18px' }}>
             <Row label="Réponse" value={statusLabel} />
             <Row label="Nombre de personnes" value={guestCount && guestCount > 0 ? guestCount : null} />
+            <Row label="Conjoint·e" value={partnerNote} />
             <Row label="Accompagnants" value={companions.length ? companions.join(', ') : null} />
             <Row label="Régime alimentaire" value={dietary} />
           </Section>

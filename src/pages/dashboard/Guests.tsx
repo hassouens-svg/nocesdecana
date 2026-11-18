@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { GuestPicker } from "@/components/dashboard/GuestPicker";
+import { guestLink, guestsById } from "@/lib/guestLinks";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { useWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Search, Download, Upload, Trash2, X, Users, MailCheck, AlertTriangle, Merge, Link2, Check, Eraser, ListChecks, FileText } from "lucide-react";
+import { Plus, Search, Download, Upload, Trash2, X, Users, MailCheck, AlertTriangle, Merge, Link2, Check, Eraser, ListChecks, FileText, Heart } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -34,6 +35,7 @@ export default function Guests() {
   const [editing, setEditing] = useState<any>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const loadRequestRef = useRef(0);
+  const byId = useMemo(() => guestsById(guests), [guests]);
 
   const load = async () => {
     if (!wedding) return;
@@ -338,12 +340,12 @@ export default function Guests() {
                   checked={filtered.length > 0 && filtered.every(g => selected.has(g.id))}
                   onChange={toggleSelectAll} />
               </th>
-              {["Prénom", "Nom", "Email", "Téléphone", "Groupe", "Invitation", "RSVP", "Régimes", "Invité par", ""].map(h => <th key={h} className="text-left p-3 font-medium text-xs uppercase tracking-wider">{h}</th>)}
+              {["Prénom", "Nom", "Email", "Téléphone", "Groupe", "Invitation", "RSVP", "Régimes", "Conjoint·e / Invité·e de", ""].map(h => <th key={h} className="text-left p-3 font-medium text-xs uppercase tracking-wider">{h}</th>)}
             </tr>
           </thead>
           <tbody>
             {filtered.map(g => {
-              const inviter = g.invited_by_id ? guests.find(x => x.id === g.invited_by_id) : null;
+              const link = guestLink(g, byId);
               return (
               <tr key={g.id} className={`border-t border-border hover:bg-secondary/40 cursor-pointer ${selected.has(g.id) ? "bg-gold-dark/5" : ""}`} onClick={() => setEditing(g)}>
                 <td className="p-3" onClick={e => e.stopPropagation()}>
@@ -354,6 +356,11 @@ export default function Guests() {
                     {g.first_name}
                     {g.is_plus_one && (
                       <span title="Accompagnant·e ajouté·e lors du RSVP" className="text-[9px] uppercase tracking-widest px-1.5 py-0.5 bg-gold-dark/15 text-gold-dark border border-gold-dark/30">+1</span>
+                    )}
+                    {link && (
+                      <span title={link.label} className={`text-[9px] uppercase tracking-widest px-1.5 py-0.5 border ${link.kind === "partner" ? "bg-rose-50 text-rose-800 border-rose-200" : "bg-blue-50 text-blue-800 border-blue-200"}`}>
+                        {link.kind === "partner" ? "conjoint·e" : "invité·e"}
+                      </span>
                     )}
                   </span>
                 </td>
@@ -370,8 +377,13 @@ export default function Guests() {
                 </td>
                 <td className="p-3" onClick={e => e.stopPropagation()}><InlineRsvp guest={g} onChanged={load} /></td>
                 <td className="p-3 text-xs">{(g.dietary || []).join(", ")}</td>
-                <td className="p-3 text-xs text-foreground/70">
-                  {inviter ? `Invité par ${inviter.first_name} ${inviter.last_name || ""}`.trim() : <span className="text-foreground/30">—</span>}
+                <td className="p-3 text-xs">
+                  {link ? (
+                    <span className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 border text-[10px] uppercase tracking-widest ${link.kind === "partner" ? "bg-rose-50 text-rose-800 border-rose-200" : "bg-blue-50 text-blue-800 border-blue-200"}`}>
+                      {link.kind === "partner" ? <Heart className="w-3 h-3" /> : <Link2 className="w-3 h-3" />}
+                      {link.label}
+                    </span>
+                  ) : <span className="text-foreground/30">—</span>}
                 </td>
                 <td className="p-3"><button onClick={(e) => { e.stopPropagation(); deleteGuest(g.id, `${g.first_name} ${g.last_name || ""}`.trim()); }} title="Supprimer cet invité" className="text-foreground/40 hover:text-destructive"><Trash2 className="w-4 h-4" /></button></td>
               </tr>
@@ -382,7 +394,7 @@ export default function Guests() {
         </table>
       </div>
 
-      {editing && <GuestDrawer guest={editing} guests={guests} weddingId={wedding.id} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
+      {editing && <GuestDrawer key={editing.id} guest={editing} guests={guests} weddingId={wedding.id} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} onOpenGuest={(g: any) => setEditing(g)} />}
       {bulkOpen && <BulkAddDrawer weddingId={wedding.id} defaultSide={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} onClose={() => setBulkOpen(false)} onSaved={() => { setBulkOpen(false); load(); }} />}
       {viewListOpen && <ViewListDrawer weddingId={wedding.id} guests={guests} roster={roster} side={side} partner1={wedding.partner1_name} partner2={wedding.partner2_name} onClose={() => setViewListOpen(false)} onOpenGuest={(g) => { setViewListOpen(false); setEditing(g); }} onChanged={load} />}
     </DashboardLayout>
@@ -597,7 +609,7 @@ function BulkAddDrawer({ weddingId, defaultSide, partner1, partner2, onClose, on
 /*  Single guest drawer                                               */
 /* ------------------------------------------------------------------ */
 
-function GuestDrawer({ guest, guests, weddingId, onClose, onSaved }: any) {
+function GuestDrawer({ guest, guests, weddingId, onClose, onSaved, onOpenGuest }: any) {
   const [form, setForm] = useState({
     first_name: guest?.first_name || "",
     last_name: guest?.last_name || "",
@@ -612,7 +624,8 @@ function GuestDrawer({ guest, guests, weddingId, onClose, onSaved }: any) {
     partner_guest_id: guest?.partner_guest_id || "",
   });
   const [linkToId, setLinkToId] = useState("");
-  const inCouple = form.marital_status === "married" || form.marital_status === "couple";
+  const link = guestLink(guest, guestsById(guests));
+  const inCouple = form.marital_status === "married" || form.marital_status === "couple" || !!form.partner_guest_id;
   const partnerChoices = (guests || [])
     .filter((g: any) => g.id !== guest?.id && !g.needs_review)
     .sort((a: any, b: any) => `${a.first_name} ${a.last_name || ""}`.localeCompare(`${b.first_name} ${b.last_name || ""}`));
@@ -651,6 +664,19 @@ function GuestDrawer({ guest, guests, weddingId, onClose, onSaved }: any) {
           <h2 className="display text-2xl">{guest?.id ? "Modifier" : "Nouvel invité"}</h2>
           <button onClick={onClose}><X /></button>
         </div>
+        {link && (
+          <div className={`flex items-center gap-3 px-6 py-3 border-b border-border ${link.kind === "partner" ? "bg-rose-50" : "bg-blue-50"}`}>
+            {link.kind === "partner"
+              ? <Heart className="w-4 h-4 shrink-0 text-rose-600" />
+              : <Link2 className="w-4 h-4 shrink-0 text-blue-700" />}
+            <span className={`text-sm ${link.kind === "partner" ? "text-rose-900" : "text-blue-900"}`}>{link.label}</span>
+            {onOpenGuest && link.person && (
+              <button onClick={() => onOpenGuest(link.person)} className="ml-auto text-[10px] uppercase tracking-widest underline text-foreground/70 hover:text-foreground whitespace-nowrap">
+                Voir sa fiche
+              </button>
+            )}
+          </div>
+        )}
         <div className="p-6 space-y-4">
           <Field label="Prénom"><input value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} className="input" /></Field>
           <Field label="Nom"><input value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} className="input" /></Field>

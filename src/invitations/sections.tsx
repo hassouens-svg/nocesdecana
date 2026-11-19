@@ -9,6 +9,7 @@ import { downloadIcs, msUntil } from "./ics";
 import { RsvpNotices } from "@/components/public/RsvpNotices";
 import { LinkedPartnerConfirm, useLinkedPartner, confirmLinkedPartner } from "@/components/public/LinkedPartnerConfirm";
 import { linkedPartnerStatus, type PartnerChoice } from "@/lib/rsvpLinkedPartner";
+import { rsvpPresenceChoices } from "@/lib/rsvpRules";
 
 /* Shared building blocks. Templates restyle them through the --inv-* CSS variables
    or replace any of them with their own version, but must keep the section order. */
@@ -159,8 +160,8 @@ export function RsvpForm({ data, preview, renderDone }: { data: WeddingData; pre
         <input className={input} placeholder="Prénom" value={f.first} onChange={(e) => setF({ ...f, first: e.target.value })} maxLength={100} />
         <input className={input} placeholder="Nom" value={f.last} onChange={(e) => setF({ ...f, last: e.target.value })} maxLength={100} />
       </div>
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Présence">
-        {[["yes", "Je serai là"], ["no", "Je ne pourrai pas"]].map(([v, l]) => (
+      <div className={`grid gap-2 ${rsvpPresenceChoices(rules).length === 2 ? "grid-cols-2" : "grid-cols-3"}`} role="radiogroup" aria-label="Présence">
+        {rsvpPresenceChoices(rules).map((v) => [v, v === "yes" ? "Je serai là" : v === "no" ? "Je ne pourrai pas" : "Pas encore sûr·e"]).map(([v, l]) => (
           <button type="button" key={v} onClick={() => setF({ ...f, presence: v })} aria-pressed={f.presence === v}
             className="min-h-11 rounded-lg border text-sm"
             style={f.presence === v ? { background: "var(--inv-primary)", color: "var(--inv-on-primary)", borderColor: "var(--inv-primary)" } : {}}>{l}</button>

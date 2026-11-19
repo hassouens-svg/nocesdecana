@@ -1,0 +1,1 @@
+ALTER TABLE public.weddings ADD COLUMN IF NOT EXISTS rsvp_allow_maybe boolean NOT NULL DEFAULT true;

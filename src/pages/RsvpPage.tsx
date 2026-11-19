@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { searchRsvpCandidates, searchPartnerCandidates, type RsvpCandidate } from "@/lib/rsvpSearch";
 import { emailProgram } from "@/invitations/mapWedding";
-import { rsvpRules, rsvpPartnerEntry, rsvpTotalCount, PARTNER_RELATIONS } from "@/lib/rsvpRules";
+import { rsvpRules, rsvpPartnerEntry, rsvpTotalCount, rsvpPresenceChoices, PARTNER_RELATIONS } from "@/lib/rsvpRules";
 import { withSiteNames } from "@/lib/envelope";
 import { RsvpNotices } from "@/components/public/RsvpNotices";
 import { LinkedPartnerConfirm, useLinkedPartner, confirmLinkedPartner } from "@/components/public/LinkedPartnerConfirm";
@@ -396,12 +396,8 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
 
           <div>
             <label className="text-xs uppercase tracking-widest text-foreground/60 block mb-3">Serez-vous présent·e ?</label>
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { v: "yes", l: "Oui" },
-                { v: "no", l: "Non" },
-                { v: "maybe", l: "Pas encore sûr" },
-              ].map((o) => (
+            <div className={`grid gap-3 ${rsvpPresenceChoices(rules).length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+              {rsvpPresenceChoices(rules).map((v) => ({ v, l: v === "yes" ? "Oui" : v === "no" ? "Non" : "Pas encore sûr" })).map((o) => (
                 <button type="button" key={o.v} onClick={() => setForm({ ...form, presence: o.v })}
                   className={`py-4 text-sm uppercase tracking-widest transition-all ${form.presence === o.v ? "text-ivory" : "border border-border bg-secondary/30 text-foreground/70 hover:border-gold-dark"}`}
                   style={form.presence === o.v ? { backgroundColor: primary } : {}}>

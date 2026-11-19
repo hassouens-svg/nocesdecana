@@ -40,3 +40,14 @@ describe("phrases du formulaire de réponse", () => {
     expect(rsvpRules({ rsvp_dietary_enabled: false }).dietary).toBe(false);
   });
 });
+
+import { rsvpPresenceChoices } from "@/lib/rsvpRules";
+
+describe("réponses proposées aux invités", () => {
+  it("propose Oui, Non et Pas encore sûr par défaut", () => {
+    expect(rsvpPresenceChoices(rsvpRules({}))).toEqual(["yes", "no", "maybe"]);
+  });
+  it("ne propose que Oui et Non quand les mariés l'ont choisi", () => {
+    expect(rsvpPresenceChoices(rsvpRules({ rsvp_allow_maybe: false }))).toEqual(["yes", "no"]);
+  });
+});

@@ -2082,6 +2082,7 @@ export type Database = {
           room_length: number | null
           room_shape: string | null
           room_width: number | null
+          rsvp_allow_maybe: boolean
           rsvp_children_message: string | null
           rsvp_children_message_visible: boolean
           rsvp_companions_message: string | null
@@ -2222,6 +2223,7 @@ export type Database = {
           room_length?: number | null
           room_shape?: string | null
           room_width?: number | null
+          rsvp_allow_maybe?: boolean
           rsvp_children_message?: string | null
           rsvp_children_message_visible?: boolean
           rsvp_companions_message?: string | null
@@ -2362,6 +2364,7 @@ export type Database = {
           room_length?: number | null
           room_shape?: string | null
           room_width?: number | null
+          rsvp_allow_maybe?: boolean
           rsvp_children_message?: string | null
           rsvp_children_message_visible?: boolean
           rsvp_companions_message?: string | null
@@ -2842,6 +2845,7 @@ export type Database = {
           room_length: number | null
           room_shape: string | null
           room_width: number | null
+          rsvp_allow_maybe: boolean
           rsvp_children_message: string | null
           rsvp_children_message_visible: boolean
           rsvp_companions_message: string | null

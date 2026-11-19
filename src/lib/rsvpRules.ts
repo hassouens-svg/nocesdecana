@@ -43,6 +43,8 @@ export type RsvpRules = {
   childrenMessage: string;
   /** Guests can tell their special diets (couple can turn it off in Menus). */
   dietary: boolean;
+  /** Guests may answer "Pas encore sûr" (the couple can keep only Oui / Non in Paramètres). */
+  allowMaybe: boolean;
   /** Every sentence shown on the answer form, with its place (top by default) and size. */
   notices: RsvpNotice[];
 };
@@ -63,8 +65,16 @@ export function rsvpRules(w: any): RsvpRules {
     childrenNotInvited,
     childrenMessage,
     dietary: w?.rsvp_dietary_enabled !== false,
+    allowMaybe: w?.rsvp_allow_maybe !== false,
     notices,
   };
+}
+
+export type PresenceChoice = "yes" | "no" | "maybe";
+
+/** Presence buttons shown on both answer forms, in order. */
+export function rsvpPresenceChoices(rules: Pick<RsvpRules, "allowMaybe"> | null | undefined): PresenceChoice[] {
+  return rules?.allowMaybe === false ? ["yes", "no"] : ["yes", "no", "maybe"];
 }
 
 /** Number of people sent with the answer: always 1 when the invitation is personal. */

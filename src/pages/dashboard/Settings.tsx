@@ -36,6 +36,7 @@ export default function Settings() {
       rsvp_companions_message: f.rsvp_companions_message || null,
       rsvp_companions_message_visible: !!f.rsvp_companions_message_visible,
       rsvp_personal_only: !!f.rsvp_personal_only,
+      rsvp_allow_maybe: f.rsvp_allow_maybe !== false,
       rsvp_personal_message: f.rsvp_personal_message?.trim() || null,
       rsvp_notices: { ...notices, extras: extras.filter((e) => e.text.trim()).slice(0, MAX_EXTRA_NOTICES) },
       souvenirs_public: !!f.souvenirs_public,
@@ -92,6 +93,24 @@ export default function Settings() {
 
         <div className="border-t border-border pt-4 space-y-4">
           <div className="text-xs uppercase tracking-widest text-foreground/60">Messages du formulaire RSVP</div>
+
+          <div className="space-y-2">
+            <div className="text-sm font-medium">Réponses proposées aux invités</div>
+            <div className="grid sm:grid-cols-2 gap-2" role="radiogroup" aria-label="Réponses proposées aux invités">
+              {[
+                { v: true, l: "Oui · Non · Pas encore sûr", d: "Vos invités peuvent dire qu'ils ne savent pas encore." },
+                { v: false, l: "Oui · Non seulement", d: "Vos invités doivent répondre oui ou non." },
+              ].map((o) => {
+                const on = (f.rsvp_allow_maybe !== false) === o.v;
+                return (
+                  <label key={String(o.v)} className={`flex items-start gap-2 p-3 border cursor-pointer text-sm ${on ? "border-gold-dark bg-secondary" : "border-border"}`}>
+                    <input type="radio" name="rsvp_allow_maybe" checked={on} onChange={() => setF({ ...f, rsvp_allow_maybe: o.v })} className="w-4 h-4 accent-gold mt-0.5" />
+                    <span><span className="font-medium">{o.l}</span><span className="block text-xs text-foreground/60 mt-0.5">{o.d}</span></span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="space-y-2">
             <label className="flex items-start gap-2 text-sm cursor-pointer">

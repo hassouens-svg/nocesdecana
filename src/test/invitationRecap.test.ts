@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { buildInvitationRecap } from "@/lib/invitationRecap";
 import { pdfText } from "@/lib/invitationPdf";
+import { PDF_PARTS } from "@/lib/pdfParts";
+
+const allParts = Object.fromEntries(PDF_PARTS.map((p) => [p.key, true]));
 
 const slide1 = "https://x.test/hero1.jpeg", slide2 = "https://x.test/hero2.jpeg";
 const lovus = {
@@ -10,6 +13,7 @@ const lovus = {
   palette_colors: ["#007500", "#ffd977"], accommodations: [],
   program_items: [{ time: "14h", title: "Cérémonie" }],
   sections_enabled: { donation: false },
+  invitation_pdf_parts: allParts,
   invitation_content: {
     hero: { slides: [slide1, slide2], slideshow: true, eyebrow: "Nous nous marions !" },
     events: { ceremony_title: "La messe", ceremony_photo: "https://x.test/eglise.jpg" },
@@ -61,5 +65,31 @@ describe("PDF : textes", () => {
   it("retire les émojis que le PDF ne sait pas écrire, garde les accents", () => {
     expect(pdfText("Vos petites attentions ☺️")).toBe("Vos petites attentions");
     expect(pdfText("Élégance 🤩 et l’honneur")).toBe("Élégance et l’honneur");
+  });
+});
+
+describe("PDF : seulement ce que les mariés ont choisi", () => {
+  const essentials = { ...lovus, invitation_pdf_parts: null, invitation_content: { ...lovus.invitation_content, hidden: [] } };
+  const guest = { first_name: "Paul", personal_code: "NDC-ABC123", table_name: "Table 4" };
+  it("par défaut garde l'essentiel : lieux, programme, cadeaux, sans palette ni galerie", () => {
+    const r = buildInvitationRecap(essentials, guest, cag, 40, "https://a.test");
+    expect(kinds(r)).toEqual(expect.arrayContaining(["places", "program", "gifts"]));
+    expect(kinds(r)).not.toContain("palette");
+    expect(kinds(r)).not.toContain("gallery");
+    expect(kinds(r)).not.toContain("quote");
+    expect(r.coverPhotos.length).toBeGreaterThan(0);
+    expect(r.personalCode).toBe("NDC-ABC123");
+  });
+  it("par défaut retire les photos des lieux", () => {
+    const r = buildInvitationRecap(essentials, guest, cag, 40, "https://a.test");
+    const p: any = r.sections.find((s) => s.kind === "places");
+    expect(p.places[0].photo).toBeUndefined();
+  });
+  it("une partie décochée disparaît, une partie cochée apparaît", () => {
+    const r = buildInvitationRecap({ ...essentials, invitation_pdf_parts: { gifts: false, cover: false, palette: true, guest_info: false } }, guest, cag, 40, "https://a.test");
+    expect(kinds(r)).not.toContain("gifts");
+    expect(kinds(r)).toContain("palette");
+    expect(r.coverPhotos).toEqual([]);
+    expect(r.personalCode).toBeUndefined();
   });
 });

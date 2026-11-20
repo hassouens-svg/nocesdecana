@@ -8,6 +8,7 @@ import { emailProgram, mapsUrl } from "@/invitations/mapWedding";
 import { resolveLovusContent, resolveLovusHeroPhotos } from "@/invitations/lovusContent";
 import { siteNames } from "@/lib/envelope";
 import { giftSectionLabel, giftVisible, paymentLabel } from "@/lib/gifts";
+import { applyPdfParts, pdfParts } from "@/lib/pdfParts";
 
 export type RecapLink = { label: string; url: string };
 export type RecapPlace = { title: string; name: string; address: string; time: string; mapsUrl: string; photo?: string };
@@ -90,7 +91,12 @@ function menuSection(g: RecapGuest | null): RecapSection | null {
   return { kind: "menu", title: "Votre menu", starter: g.starter_choice || undefined, main: g.main_choice || undefined, dessert: g.dessert_choice || undefined };
 }
 
+/** The PDF content, limited to the parts the couple chose in Paramètres (essentials by default). */
 export function buildInvitationRecap(w: any, guest: RecapGuest | null, cag: any, giftCount: number, origin: string): InvitationRecap {
+  return applyPdfParts(buildFullRecap(w, guest, cag, giftCount, origin), pdfParts(w?.invitation_pdf_parts));
+}
+
+function buildFullRecap(w: any, guest: RecapGuest | null, cag: any, giftCount: number, origin: string): InvitationRecap {
   const [p1, p2] = siteNames(w.partner1_name, w.partner2_name, w.envelope_names);
   const enabled = (k: string) => w?.sections_enabled?.[k] !== false;
   const gallery = photos(w.invitation_gallery?.length ? w.invitation_gallery : w.floating_photos);

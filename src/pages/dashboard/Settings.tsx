@@ -10,18 +10,43 @@ import { Link } from "react-router-dom";
 import { resetAllHints } from "@/components/guides/PageHint";
 import { DEFAULT_CHILDREN_MESSAGE, DEFAULT_PERSONAL_MESSAGE, MAX_EXTRA_NOTICES, noticeSettings, type RsvpNoticeSettings } from "@/lib/rsvpRules";
 import { NoticeStylePicker } from "@/components/settings/NoticeStylePicker";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, FileText } from "lucide-react";
+import { PDF_PARTS, essentialPdfParts, pdfParts, type PdfParts } from "@/lib/pdfParts";
+import { buildInvitationRecap } from "@/lib/invitationRecap";
 
 export default function Settings() {
   const { wedding, refresh, isOwner } = useWedding();
   const [f, setF] = useState<any>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const coverRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (wedding) setF({ ...wedding, rsvp_notices: noticeSettings(wedding) }); }, [wedding]);
+  const [previewing, setPreviewing] = useState(false);
+  useEffect(() => { if (wedding) setF({ ...wedding, rsvp_notices: noticeSettings(wedding), invitation_pdf_parts: pdfParts((wedding as any).invitation_pdf_parts) }); }, [wedding]);
   if (!wedding || !f) return null;
   const notices: RsvpNoticeSettings = f.rsvp_notices || {};
   const setNotices = (n: RsvpNoticeSettings) => setF({ ...f, rsvp_notices: n });
   const extras = notices.extras || [];
+  const parts: PdfParts = f.invitation_pdf_parts || essentialPdfParts();
+  const setPart = (k: keyof PdfParts, v: boolean) => setF({ ...f, invitation_pdf_parts: { ...parts, [k]: v } });
+
+  /** Downloads the PDF a guest would get, with the ticked parts (even before saving). */
+  const previewPdf = async () => {
+    setPreviewing(true);
+    try {
+      const { data: cag } = await supabase.from("cagnotte").select("*").eq("wedding_id", wedding.id).maybeSingle();
+      const { count } = await supabase.from("gift_items").select("id", { count: "exact", head: true }).eq("wedding_id", wedding.id);
+      const recap = buildInvitationRecap({ ...wedding, invitation_pdf_parts: parts }, { first_name: "Prénom", last_name: "Invité", personal_code: "NDC-EXEMPLE", table_name: "Table 1" }, cag, count || 0, window.location.origin);
+      const { generateInvitationPdf } = await import("@/lib/invitationPdf");
+      const blob = await generateInvitationPdf(recap);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Exemple-invitation-${wedding.slug}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch {
+      toast.error("Impossible de créer l'exemple de PDF. Réessayez.");
+    } finally { setPreviewing(false); }
+  };
 
   const save = async () => {
     const { error } = await supabase.from("weddings").update({
@@ -39,6 +64,7 @@ export default function Settings() {
       rsvp_allow_maybe: f.rsvp_allow_maybe !== false,
       rsvp_personal_message: f.rsvp_personal_message?.trim() || null,
       rsvp_notices: { ...notices, extras: extras.filter((e) => e.text.trim()).slice(0, MAX_EXTRA_NOTICES) },
+      invitation_pdf_parts: parts,
       souvenirs_public: !!f.souvenirs_public,
       souvenirs_cover_path: f.souvenirs_cover_path || null,
       souvenirs_tagline: f.souvenirs_tagline || null,
@@ -204,6 +230,31 @@ export default function Settings() {
               className="input"
             />
           </div>}
+        </div>
+
+        {/* PDF de l'invitation */}
+        <div className="border-t border-border pt-4 space-y-3">
+          <div className="text-xs uppercase tracking-widest text-foreground/60 flex items-center gap-2">
+            <FileText className="w-3 h-3" /> PDF de l'invitation
+          </div>
+          <p className="text-xs text-foreground/60">Choisissez ce que contient le PDF que vos invités téléchargent après avoir répondu. Par défaut, seulement l'essentiel. Vos noms et la date sont toujours présents.</p>
+          <div className="grid sm:grid-cols-2 gap-x-4 gap-y-2" role="group" aria-label="Parties du PDF de l'invitation">
+            {PDF_PARTS.map((p) => (
+              <label key={p.key} className="flex items-start gap-2 text-sm cursor-pointer">
+                <input type="checkbox" checked={!!parts[p.key]} onChange={(e) => setPart(p.key, e.target.checked)} className="w-4 h-4 accent-gold mt-0.5" />
+                <span>{p.label}{p.hint && <span className="block text-xs text-foreground/60">{p.hint}</span>}</span>
+              </label>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button type="button" onClick={save} className="text-xs uppercase tracking-widest px-3 py-2 bg-soft-black text-ivory">Enregistrer le PDF</button>
+            <button type="button" onClick={previewPdf} disabled={previewing} className="text-xs uppercase tracking-widest px-3 py-2 border border-border hover:border-gold-dark flex items-center gap-1 disabled:opacity-60">
+              {previewing ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileText className="w-3 h-3" />} Voir un exemple
+            </button>
+            <button type="button" onClick={() => setF({ ...f, invitation_pdf_parts: essentialPdfParts() })} className="text-xs uppercase tracking-widest px-3 py-2 border border-border hover:border-gold-dark">
+              Revenir à l'essentiel
+            </button>
+          </div>
         </div>
 
         {/* Souvenirs publics */}

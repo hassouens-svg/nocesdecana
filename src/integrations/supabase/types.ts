@@ -2035,6 +2035,7 @@ export type Database = {
           id: string
           invitation_content: Json
           invitation_gallery: string[]
+          invitation_pdf_parts: Json | null
           invitation_quote: string | null
           invitation_template: string | null
           invitation_theme: Json
@@ -2176,6 +2177,7 @@ export type Database = {
           id?: string
           invitation_content?: Json
           invitation_gallery?: string[]
+          invitation_pdf_parts?: Json | null
           invitation_quote?: string | null
           invitation_template?: string | null
           invitation_theme?: Json
@@ -2317,6 +2319,7 @@ export type Database = {
           id?: string
           invitation_content?: Json
           invitation_gallery?: string[]
+          invitation_pdf_parts?: Json | null
           invitation_quote?: string | null
           invitation_template?: string | null
           invitation_theme?: Json
@@ -2798,6 +2801,7 @@ export type Database = {
           id: string
           invitation_content: Json
           invitation_gallery: string[]
+          invitation_pdf_parts: Json | null
           invitation_quote: string | null
           invitation_template: string | null
           invitation_theme: Json

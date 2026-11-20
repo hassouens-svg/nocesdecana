@@ -127,6 +127,13 @@
       "when": 1795195549868,
       "tag": "0017_rsvp_registered_by",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795195788347,
+      "tag": "0018_guests_merge_keeps_registered_by",
+      "breakpoints": true
     }
   ]
 }

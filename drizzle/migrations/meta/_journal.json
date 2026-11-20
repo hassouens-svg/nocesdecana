@@ -134,6 +134,13 @@
       "when": 1795195788347,
       "tag": "0018_guests_merge_keeps_registered_by",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795195948627,
+      "tag": "0019_guests_merge_personal_code",
+      "breakpoints": true
     }
   ]
 }

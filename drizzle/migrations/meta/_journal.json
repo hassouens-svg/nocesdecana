@@ -141,6 +141,13 @@
       "when": 1795195948627,
       "tag": "0019_guests_merge_personal_code",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795196074119,
+      "tag": "0020_unique_personal_codes",
+      "breakpoints": true
     }
   ]
 }

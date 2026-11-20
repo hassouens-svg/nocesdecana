@@ -3021,6 +3021,7 @@ export type Database = {
         Args: { _guest_id: string; _roster_id: string; _wedding_id: string }
         Returns: undefined
       }
+      rsvp_new_personal_code: { Args: never; Returns: string }
       rsvp_norm: { Args: { _s: string }; Returns: string }
       rsvp_partner_invite_allowed: {
         Args: {

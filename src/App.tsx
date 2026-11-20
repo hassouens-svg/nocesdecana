@@ -68,12 +68,20 @@ import AdminStats from "./pages/admin/AdminStats";
 import AdminCallRequests from "./pages/admin/AdminCallRequests";
 import { HelpChat } from "./components/guides/HelpChat";
 import { showSiteHelpers } from "./lib/siteHelpers";
+import { HelpersToggle, useHelpersHidden } from "./components/guides/HelpersToggle";
 
 /** Help chat + support on platform pages only — never on what wedding guests see. */
 function SiteHelpers() {
   const { pathname } = useLocation();
+  const [hidden, setHidden] = useHelpersHidden();
   if (!showSiteHelpers(pathname)) return null;
-  return <><HelpChat /><ContactSupport /></>;
+  return (
+    <>
+      <HelpChat launcherHidden={hidden} />
+      <ContactSupport launcherHidden={hidden} />
+      <HelpersToggle hidden={hidden} onToggle={() => setHidden(!hidden)} />
+    </>
+  );
 }
 import { ContactSupport } from "./components/guides/ContactSupport";
 import { FeatureGate } from "./components/dashboard/FeatureGate";

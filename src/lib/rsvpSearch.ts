@@ -1,4 +1,4 @@
-export type RsvpCandidate = { id: string; roster_id: string | null; first_name: string; last_name: string | null; already_registered?: boolean };
+export type RsvpCandidate = { id: string; roster_id: string | null; first_name: string; last_name: string | null; already_registered?: boolean; registered_by?: string | null };
 const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 export function searchRsvpCandidates(roster: RsvpCandidate[], query: string) {
   const q = normalize(query);

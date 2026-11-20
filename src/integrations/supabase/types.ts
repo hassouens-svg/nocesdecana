@@ -559,6 +559,7 @@ export type Database = {
       guests: {
         Row: {
           access_token: string
+          answered_by_id: string | null
           checked_in: boolean
           checked_in_at: string | null
           confirmation_sent_at: string | null
@@ -598,6 +599,7 @@ export type Database = {
         }
         Insert: {
           access_token?: string
+          answered_by_id?: string | null
           checked_in?: boolean
           checked_in_at?: string | null
           confirmation_sent_at?: string | null
@@ -637,6 +639,7 @@ export type Database = {
         }
         Update: {
           access_token?: string
+          answered_by_id?: string | null
           checked_in?: boolean
           checked_in_at?: string | null
           confirmation_sent_at?: string | null
@@ -675,6 +678,13 @@ export type Database = {
           wedding_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "guests_answered_by_id_fkey"
+            columns: ["answered_by_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "guests_invited_by_id_fkey"
             columns: ["invited_by_id"]
@@ -2436,6 +2446,7 @@ export type Database = {
         Args: { _token: string }
         Returns: {
           access_token: string
+          answered_by_id: string | null
           checked_in: boolean
           checked_in_at: string | null
           confirmation_sent_at: string | null
@@ -2963,6 +2974,7 @@ export type Database = {
           first_name: string
           id: string
           last_name: string
+          registered_by: string
           roster_id: string
         }[]
       }
@@ -2993,6 +3005,7 @@ export type Database = {
           first_name: string
           id: string
           last_name: string
+          registered_me: boolean
         }[]
       }
       rsvp_get_roster: {
@@ -3018,6 +3031,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      rsvp_registered_by_name: { Args: { _guest_id: string }; Returns: string }
       rsvp_upsert_guest: {
         Args: {
           _dessert_choice: string

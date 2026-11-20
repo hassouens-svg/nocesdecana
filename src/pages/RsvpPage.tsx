@@ -10,6 +10,7 @@ import { rsvpRules, rsvpPartnerEntry, rsvpTotalCount, rsvpPresenceChoices, PARTN
 import { withSiteNames } from "@/lib/envelope";
 import { RsvpNotices } from "@/components/public/RsvpNotices";
 import { LinkedPartnerConfirm, useLinkedPartner, confirmLinkedPartner } from "@/components/public/LinkedPartnerConfirm";
+import { alreadyRegisteredBadge, alreadyRegisteredConfirm } from "@/lib/rsvpLinkedPartner";
 import { linkedPartnerName, linkedPartnerStatus, type PartnerChoice } from "@/lib/rsvpLinkedPartner";
 
 const DIETARY_OPTIONS = ["Végétarien", "Vegan", "Sans gluten", "Sans lactose", "Halal", "Kasher"];
@@ -337,9 +338,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
                 onChange={(v) => setForm({ ...form, first_name: v, roster_id: null, candidate_id: null })}
                 onPick={(r) => {
                   if (r.already_registered) {
-                    const ok = window.confirm(
-                      `Il semble que « ${r.first_name} ${r.last_name || ""} » ait déjà répondu au formulaire.\n\nSouhaitez-vous quand même envoyer une nouvelle réponse ?\n\n(Les mariés recevront votre nouvelle réponse en plus de la précédente.)`
-                    );
+                    const ok = window.confirm(alreadyRegisteredConfirm(r));
                     if (!ok) return;
                   }
                   const s = smartSplitName(r.first_name, r.last_name);
@@ -355,9 +354,7 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
                 onChange={(v) => setForm({ ...form, last_name: v, roster_id: null, candidate_id: null })}
                 onPick={(r) => {
                   if (r.already_registered) {
-                    const ok = window.confirm(
-                      `Il semble que « ${r.first_name} ${r.last_name || ""} » ait déjà répondu au formulaire.\n\nSouhaitez-vous quand même envoyer une nouvelle réponse ?\n\n(Les mariés recevront votre nouvelle réponse en plus de la précédente.)`
-                    );
+                    const ok = window.confirm(alreadyRegisteredConfirm(r));
                     if (!ok) return;
                   }
                   const s = smartSplitName(r.first_name, r.last_name);
@@ -622,7 +619,7 @@ const NameSuggestField = ({
               >
                 <span>{r.first_name} {r.last_name || ""}</span>
                 {r.already_registered ? (
-                  <span className="text-[10px] uppercase tracking-widest text-orange-700 bg-orange-100 border border-orange-200 px-2 py-0.5">Déjà inscrit</span>
+                  <span className="text-[10px] uppercase tracking-widest text-orange-700 bg-orange-100 border border-orange-200 px-2 py-0.5 text-right">{alreadyRegisteredBadge(r)}</span>
                 ) : (
                   <span className="text-[10px] uppercase tracking-widest text-gold-dark">Sur la liste</span>
                 )}

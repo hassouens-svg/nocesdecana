@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Home, Users, ListChecks, Wallet, UtensilsCrossed, Briefcase,
   LayoutDashboard, Image as ImageIcon, Mail, Gift, Palette, BookOpen,
-  Settings, ExternalLink, Moon, Sun, LogOut, Loader2, Grid3x3, Menu, X, Clock, FileText, Sparkles, GraduationCap, Briefcase as BriefcaseIcon
+  Settings, ExternalLink, Moon, Sun, LogOut, Loader2, Grid3x3, Menu, X, Clock, FileText, Sparkles, GraduationCap, Briefcase as BriefcaseIcon, PanelLeftClose, PanelLeftOpen
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -46,6 +46,14 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
   const { theme, toggle } = useTheme();
   const nav = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Computer / tablet: the menu can shrink to its icons (remembered on this device).
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem("ndc_sidebar_collapsed") === "1"; } catch { return false; }
+  });
+  const toggleCollapsed = () => setCollapsed((c) => {
+    try { localStorage.setItem("ndc_sidebar_collapsed", c ? "0" : "1"); } catch { /* private mode */ }
+    return !c;
+  });
   const tour = useTour();
   const { user } = useAuth();
 
@@ -78,18 +86,20 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
   // Modules masqués par l'admin : on ne les affiche pas dans la navigation
   const visibleNav = NAV.filter((item) => !item.key || isFeatureEnabled(wedding, item.key));
 
-  const SidebarContent = (
+  const sidebar = (small: boolean) => (
     <>
-      <Link to="/" className="px-6 py-6 italiana text-2xl tracking-wider block">Noces de Cana</Link>
-      <nav className="flex-1 px-3 overflow-y-auto">
+      <Link to="/" title="Noces de Cana" className={small ? "py-6 italiana text-xl tracking-wider block text-center" : "px-6 py-6 italiana text-2xl tracking-wider block"}>{small ? "NC" : "Noces de Cana"}</Link>
+      <nav className={`flex-1 overflow-y-auto ${small ? "px-2" : "px-3"}`}>
         {isPlanner && (
           <NavLink
             to="/organisateur"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-3 px-3 py-2.5 my-0.5 mb-2 text-sm rounded border border-gold-dark/40 text-gold-dark hover:bg-gold/10 transition-all"
+            title={small ? "Mes mariages clients" : undefined}
+            aria-label={small ? "Mes mariages clients" : undefined}
+            className={`flex items-center gap-3 py-2.5 my-0.5 mb-2 text-sm rounded border border-gold-dark/40 text-gold-dark hover:bg-gold/10 transition-all ${small ? "justify-center px-0" : "px-3"}`}
           >
             <BriefcaseIcon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-            <span>Mes mariages clients</span>
+            {!small && <span>Mes mariages clients</span>}
           </NavLink>
         )}
         {visibleNav.map((item) => (
@@ -98,8 +108,10 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
             to={item.to}
             end={item.end}
             onClick={() => setMobileOpen(false)}
+            title={small ? item.label : undefined}
+            aria-label={small ? item.label : undefined}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 my-0.5 text-sm transition-all rounded ${
+              `flex items-center gap-3 py-2.5 my-0.5 text-sm transition-all rounded ${small ? "justify-center px-0" : "px-3"} ${
                 isActive
                   ? "bg-gradient-gold text-soft-black font-medium"
                   : "text-foreground/70 hover:bg-secondary hover:text-foreground"
@@ -107,16 +119,18 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
             }
           >
             <item.icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-            <span>{item.label}</span>
+            {!small && <span>{item.label}</span>}
           </NavLink>
         ))}
       </nav>
-      <div className="p-4 border-t border-border">
+      <div className={`border-t border-border ${small ? "py-4 px-2" : "p-4"}`}>
         <button
           onClick={async () => { await supabase.auth.signOut(); nav("/"); }}
-          className="flex items-center gap-2 text-sm text-foreground/60 hover:text-destructive transition-colors w-full"
+          title={small ? "Se déconnecter" : undefined}
+          aria-label={small ? "Se déconnecter" : undefined}
+          className={`flex items-center gap-2 text-sm text-foreground/60 hover:text-destructive transition-colors w-full ${small ? "justify-center" : ""}`}
         >
-          <LogOut className="w-4 h-4" /> Se déconnecter
+          <LogOut className="w-4 h-4" /> {!small && "Se déconnecter"}
         </button>
       </div>
     </>
@@ -125,8 +139,8 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
   return (
     <div className="min-h-screen flex bg-background text-foreground">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 shrink-0 flex-col border-r border-border bg-card sticky top-0 h-screen">
-        {SidebarContent}
+      <aside className={`hidden md:flex ${collapsed ? "w-16" : "w-64"} shrink-0 flex-col border-r border-border bg-card sticky top-0 h-screen transition-[width] duration-200`}>
+        {sidebar(collapsed)}
       </aside>
 
       {/* Mobile drawer */}
@@ -141,7 +155,7 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
             >
               <X className="w-4 h-4" />
             </button>
-            {SidebarContent}
+            {sidebar(false)}
           </aside>
         </div>
       )}
@@ -155,6 +169,14 @@ export function DashboardLayout({ children, title }: { children: ReactNode; titl
             aria-label="Ouvrir le menu"
           >
             <Menu className="w-5 h-5" />
+          </button>
+          <button
+            onClick={toggleCollapsed}
+            className="hidden md:inline-flex p-2 hover:bg-secondary rounded shrink-0"
+            aria-label={collapsed ? "Déplier le menu" : "Replier le menu"}
+            title={collapsed ? "Déplier le menu" : "Replier le menu"}
+          >
+            {collapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
           </button>
           <div className="min-w-0 flex-1">
             <div className="display text-lg md:text-xl truncate">{wedding.partner1_name} & {wedding.partner2_name}</div>

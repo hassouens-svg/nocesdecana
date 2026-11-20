@@ -41,7 +41,7 @@ function loadMessages(): ChatMsg[] {
   }
 }
 
-export function HelpChat() {
+export function HelpChat({ launcherHidden = false }: { launcherHidden?: boolean }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMsg[]>(loadMessages);
   const [status, setStatus] = useState<Status>("ready");
@@ -180,7 +180,7 @@ export function HelpChat() {
   return (
     <>
       {/* Bouton flottant */}
-      {!open && (
+      {!open && !launcherHidden && (
         <button
           onClick={() => setOpen(true)}
           className="fixed bottom-5 right-5 z-[65] flex items-center gap-2 bg-gold-dark text-soft-black pl-3 pr-4 py-3 rounded-full shadow-2xl hover:bg-gold-dark/90 transition-all hover:scale-105"

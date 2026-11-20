@@ -120,6 +120,13 @@
       "when": 1795188733110,
       "tag": "0016_invitation_pdf_parts",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795195549868,
+      "tag": "0017_rsvp_registered_by",
+      "breakpoints": true
     }
   ]
 }

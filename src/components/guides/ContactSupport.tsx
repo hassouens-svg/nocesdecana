@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 const ENDPOINT = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/notify-admin`;
 
-export function ContactSupport() {
+export function ContactSupport({ launcherHidden = false }: { launcherHidden?: boolean }) {
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
@@ -59,7 +59,7 @@ export function ContactSupport() {
   return (
     <>
       {/* Bouton flottant (au-dessus de l'assistant) */}
-      {!open && (
+      {!open && !launcherHidden && (
         <button
           onClick={() => setOpen(true)}
           className="fixed bottom-[84px] right-5 z-[64] flex items-center gap-2 bg-soft-black text-ivory pl-3 pr-4 py-3 rounded-full shadow-2xl hover:bg-soft-black/90 transition-all hover:scale-105 border border-ivory/10"

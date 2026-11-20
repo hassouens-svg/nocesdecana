@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  linkedPartnerAsk, linkedPartnerName, linkedPartnerTexts,
+  linkedPartnerAsk, linkedPartnerName, linkedPartnerTexts, registeredByPartnerText,
   type LinkedPartner, type PartnerChoice,
 } from "@/lib/rsvpLinkedPartner";
 
@@ -43,6 +43,14 @@ export function LinkedPartnerConfirm({ presence, partner, partnerAllowed, value,
   if (!ask || !partner) return null;
   const name = linkedPartnerName(partner);
   const r = rounded ? "rounded-lg" : "";
+  if (ask === "registered") {
+    return (
+      <p className={`flex items-center justify-center gap-2 text-xs text-center border px-3 py-2 ${r}`} style={{ borderColor: accent }} data-testid="registered-by-partner">
+        <Heart className="w-3.5 h-3.5 shrink-0" style={{ color: accent }} />
+        {registeredByPartnerText(partner.first_name || name)}
+      </p>
+    );
+  }
   if (ask === "answered") {
     return (
       <p className={`flex items-center justify-center gap-2 text-xs text-center border px-3 py-2 ${r}`} style={{ borderColor: accent }}>

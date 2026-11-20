@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { linkedPartnerAsk, linkedPartnerStatus } from "@/lib/rsvpLinkedPartner";
+import { alreadyRegisteredBadge, alreadyRegisteredConfirm, linkedPartnerAsk, linkedPartnerStatus } from "@/lib/rsvpLinkedPartner";
 import { guestLinkOf } from "@/lib/guestLinks";
 import { rsvpPartnerNote } from "../../supabase/functions/_shared/rsvpNotify";
 
@@ -48,5 +48,23 @@ describe("mail aux mariés : ligne Conjoint·e", () => {
   it("précise quand la réponse a été donnée pour les deux", () => {
     expect(rsvpPartnerNote("Frank TIOGUDEM", "yes", true)).toBe("Frank TIOGUDEM — présence confirmée aussi (réponse donnée pour les deux)");
     expect(rsvpPartnerNote("Frank TIOGUDEM", null, false)).toBe("Frank TIOGUDEM — n'a pas encore répondu");
+  });
+});
+
+describe("Invité déjà inscrit par son conjoint·e", () => {
+  it("la liste de noms montre le prénom de celui ou celle qui a inscrit", () => {
+    expect(alreadyRegisteredBadge({ registered_by: "Test 3" })).toBe("Inscrit·e par Test 3");
+    expect(alreadyRegisteredBadge({ registered_by: null })).toBe("Déjà inscrit");
+  });
+  it("le message de confirmation nomme celui ou celle qui a inscrit", () => {
+    const m = alreadyRegisteredConfirm({ first_name: "Test", last_name: "2", registered_by: "Test 3" });
+    expect(m.startsWith("Test 3 a déjà inscrit « Test 2 »")).toBe(true);
+    expect(m).toContain("en plus de celle de Test 3");
+  });
+  it("le cadre le dit dès que le nom est connu, sans réponse demandée pour lui", () => {
+    const p = { id: "p", first_name: "Test", last_name: "3", answered: true, registered_me: true };
+    expect(linkedPartnerAsk("", p)).toBe("registered");
+    expect(linkedPartnerAsk("yes", p, true)).toBe("registered");
+    expect(linkedPartnerStatus("yes", "both", p)).toBeNull();
   });
 });

@@ -1,578 +1,372 @@
 import jsPDF from "jspdf";
+import type { InvitationRecap, RecapSection } from "./invitationRecap";
 
-export type ProgramItem = {
-  time?: string;
-  title?: string;
-  description?: string;
-  location?: string;
-  address?: string;
-  image_url?: string | null;
-};
+/**
+ * Draws the guest's PDF invitation from an InvitationRecap (built from the site's
+ * own settings by buildInvitationRecap). Photos keep their full frame (never cut).
+ */
 
-export type Accommodation = {
-  name?: string;
-  platform?: string;
-  url?: string;
-  distance?: string;
-  price?: string;
-  description?: string;
-  image_url?: string | null;
-};
+type Img = { data: string; w: number; h: number };
+type RGB = [number, number, number];
 
-export type InvitationData = {
-  partner1: string;
-  partner2: string;
-  date?: string | null;
-  ceremonyLocation?: string | null;
-  ceremonyAddress?: string | null;
-  ceremonyTime?: string | null;
-  receptionLocation?: string | null;
-  receptionAddress?: string | null;
-  receptionTime?: string | null;
-  dressCode?: string | null;
-  guestName: string;
-  guestCount?: number;
-  menu?: { starter?: string; main?: string; dessert?: string };
-  program?: ProgramItem[];
-  accommodations?: Accommodation[];
-  photoUrl?: string | null;
-  qrUrl?: string;
-  primaryColor?: string;
-  paletteImageUrl?: string | null;
-  paletteColors?: string[];
-  giftsUrl?: string;
-};
+const CP1252_EXTRA = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
+/** jsPDF standard fonts only know Windows-1252: drop emoji and other glyphs they would print as garbage. */
+export function pdfText(s: unknown): string {
+  return String(s ?? "")
+    .replace(/[\u2010-\u2012]/g, "-")
+    .split("")
+    .filter((ch) => {
+      const c = ch.charCodeAt(0);
+      return ch === "\n" || (c >= 32 && c < 127) || (c >= 160 && c <= 255) || CP1252_EXTRA.includes(ch);
+    })
+    .join("")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/ +\n/g, "\n")
+    .trim();
+}
 
-async function loadImage(url: string): Promise<{ dataUrl: string; w: number; h: number } | null> {
+async function loadImage(url?: string | null, maxPx = 1500): Promise<Img | null> {
+  if (!url) return null;
   try {
     const res = await fetch(url, { mode: "cors" });
+    if (!res.ok) return null;
     const blob = await res.blob();
-    const dataUrl: string = await new Promise((resolve) => {
-      const r = new FileReader();
-      r.onloadend = () => resolve(r.result as string);
-      r.onerror = () => resolve("");
-      r.readAsDataURL(blob);
-    });
-    if (!dataUrl) return null;
-    const dims: { w: number; h: number } = await new Promise((resolve) => {
-      const im = new Image();
-      im.onload = () => resolve({ w: im.width, h: im.height });
-      im.onerror = () => resolve({ w: 1, h: 1 });
-      im.src = dataUrl;
-    });
-    return { dataUrl, ...dims };
+    const src = URL.createObjectURL(blob);
+    try {
+      const im: HTMLImageElement = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = reject;
+        i.src = src;
+      });
+      const r = Math.min(1, maxPx / Math.max(im.naturalWidth, im.naturalHeight));
+      const w = Math.max(1, Math.round(im.naturalWidth * r)), h = Math.max(1, Math.round(im.naturalHeight * r));
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+      if (!ctx) return null;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(im, 0, 0, w, h);
+      // JPEG for every format (PNG, WebP, HEIC already decoded by the browser…), so jsPDF can embed it.
+      return { data: cv.toDataURL("image/jpeg", 0.86), w, h };
+    } finally {
+      URL.revokeObjectURL(src);
+    }
   } catch {
     return null;
   }
 }
 
-function fitInto(imgW: number, imgH: number, boxW: number, boxH: number) {
-  const r = Math.min(boxW / imgW, boxH / imgH);
-  const w = imgW * r;
-  const h = imgH * r;
-  return { w, h, offsetX: (boxW - w) / 2, offsetY: (boxH - h) / 2 };
-}
-
-function gmapsUrl(q: string) {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
-}
-
-// ---- Color utilities ----
-function hexToRgb(hex: string): [number, number, number] {
+function hexToRgb(hex: string): RGB {
   const s = (hex || "").replace("#", "").trim();
   const h = s.length === 3 ? s.split("").map((c) => c + c).join("") : s;
   const n = parseInt(h || "c9a96e", 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-function mix(rgb: [number, number, number], target: [number, number, number], t: number): [number, number, number] {
-  return [
-    Math.round(rgb[0] + (target[0] - rgb[0]) * t),
-    Math.round(rgb[1] + (target[1] - rgb[1]) * t),
-    Math.round(rgb[2] + (target[2] - rgb[2]) * t),
-  ];
-}
-function buildPalette(base: [number, number, number]): [number, number, number][] {
-  return [
-    mix(base, [255, 255, 255], 0.65), // very light
-    mix(base, [255, 255, 255], 0.3),  // light
-    base,                              // base
-    mix(base, [0, 0, 0], 0.35),        // dark
-  ];
-}
+const mix = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as RGB;
 
-export async function generateInvitationPdf(d: InvitationData): Promise<Blob> {
+export async function generateInvitationPdf(r: InvitationRecap): Promise<Blob> {
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
-  const W = 210;
-  const H = 297;
-  const M = 18;
+  const W = 210, H = 297, M = 18, BOTTOM = H - 22, CW = W - 2 * M;
+  const accent = hexToRgb(r.accent);
+  const dark = mix(accent, [0, 0, 0], 0.3);
+  const bg: RGB = [250, 247, 240];
+  const names = `${pdfText(r.names[0])} & ${pdfText(r.names[1])}`;
 
-  const accent = hexToRgb(d.primaryColor || "#C9A96E");
-  const accentDark = mix(accent, [0, 0, 0], 0.25);
-
-  // Palette: prefer explicit hex colors from the site, else derive from primary
-  const paletteRgb: [number, number, number][] =
-    d.paletteColors && d.paletteColors.length > 0
-      ? d.paletteColors.slice(0, 6).map((h) => hexToRgb(h))
-      : buildPalette(accent);
-
-  // Preload optional palette image (uploaded on the site)
-  const paletteImg = d.paletteImageUrl ? await loadImage(d.paletteImageUrl) : null;
-
-  const setAccent = () => pdf.setTextColor(accentDark[0], accentDark[1], accentDark[2]);
-  const setAccentDraw = () => pdf.setDrawColor(accentDark[0], accentDark[1], accentDark[2]);
-  const setAccentFill = () => pdf.setFillColor(accent[0], accent[1], accent[2]);
-
-  const ensureSpace = (needed: number, y: number) => {
-    if (y + needed > H - 25) {
-      pdf.addPage();
-      pdf.setFillColor(245, 241, 232);
-      pdf.rect(0, 0, W, H, "F");
-      return M;
-    }
-    return y;
-  };
-
-  // Draws either the uploaded palette image (if any) or a swatch strip, centered at cx.
-  // Returns the total height consumed.
-  const drawPalette = (cx: number, cy: number, maxW = 90, maxH = 18) => {
-    if (paletteImg) {
-      const { w, h, offsetX } = fitInto(paletteImg.w, paletteImg.h, maxW, maxH);
-      try {
-        pdf.addImage(paletteImg.dataUrl, "JPEG", cx - maxW / 2 + offsetX, cy, w, h, undefined, "FAST");
-      } catch {
-        try { pdf.addImage(paletteImg.dataUrl, "PNG", cx - maxW / 2 + offsetX, cy, w, h, undefined, "FAST"); } catch {}
-      }
-      return h;
-    }
-    const swatchW = 14, swatchH = 6, gap = 2;
-    const totalW = paletteRgb.length * swatchW + (paletteRgb.length - 1) * gap;
-    let x = cx - totalW / 2;
-    for (const c of paletteRgb) {
-      pdf.setFillColor(c[0], c[1], c[2]);
-      pdf.rect(x, cy, swatchW, swatchH, "F");
-      x += swatchW + gap;
-    }
-    return swatchH;
-  };
-
-  // ============ PAGE 1: Cover ============
-  pdf.setFillColor(245, 241, 232);
-  pdf.rect(0, 0, W, H, "F");
-
-  if (d.photoUrl) {
-    const img = await loadImage(d.photoUrl);
-    if (img) {
-      const boxW = W - 2 * M;
-      const boxH = 130;
-      const { w, h, offsetX, offsetY } = fitInto(img.w, img.h, boxW, boxH);
-      try {
-        pdf.addImage(img.dataUrl, "JPEG", M + offsetX, M + offsetY, w, h, undefined, "FAST");
-      } catch {
-        try { pdf.addImage(img.dataUrl, "PNG", M + offsetX, M + offsetY, w, h, undefined, "FAST"); } catch {}
-      }
-    }
+  // Preload every photo once, in parallel.
+  const urls = new Set<string>(r.coverPhotos);
+  for (const s of r.sections) {
+    if (s.kind === "story" && s.photo) urls.add(s.photo);
+    if (s.kind === "block" && s.image) urls.add(s.image);
+    if (s.kind === "places") s.places.forEach((p) => p.photo && urls.add(p.photo));
+    if (s.kind === "program") s.steps.forEach((p) => p.image_url && urls.add(p.image_url));
+    if (s.kind === "gallery") s.photos.forEach((p) => urls.add(p));
+    if (s.kind === "palette") s.photos.forEach((p) => urls.add(p));
+    if (s.kind === "stay") s.items.forEach((p) => p.image && urls.add(p.image));
   }
+  const imgs = new Map<string, Img | null>();
+  await Promise.all([...urls].map(async (u) => imgs.set(u, await loadImage(u))));
+  const img = (u?: string) => (u ? imgs.get(u) || null : null);
 
-  setAccentDraw();
-  pdf.setLineWidth(0.4);
-  pdf.line(W / 2 - 20, 160, W / 2 + 20, 160);
-
-  setAccent();
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(9);
-  pdf.text("VOTRE INVITATION", W / 2, 172, { align: "center" });
-
-  pdf.setTextColor(30, 30, 30);
-  pdf.setFont("times", "italic");
-  pdf.setFontSize(32);
-  pdf.text(`${d.partner1} & ${d.partner2}`, W / 2, 190, { align: "center" });
-
-  if (d.date) {
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(11);
-    pdf.setTextColor(80, 80, 80);
-    pdf.text(d.date, W / 2, 202, { align: "center" });
-  }
-
-
-
-
-  pdf.setFont("times", "italic");
-  pdf.setFontSize(14);
-  pdf.setTextColor(30, 30, 30);
-  pdf.text(`Cher·e ${d.guestName},`, W / 2, 228, { align: "center" });
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(10);
-  pdf.setTextColor(90, 90, 90);
-  const intro = pdf.splitTextToSize(
-    "Nous serions honoré·es de vous compter parmi nous pour célébrer notre union. Vous trouverez dans les pages suivantes toutes les informations pratiques pour partager ce moment avec nous.",
-    W - 2 * M - 20
-  );
-  pdf.text(intro, W / 2, 238, { align: "center" });
-
-  setAccentDraw();
-  pdf.line(W / 2 - 15, H - 22, W / 2 + 15, H - 22);
-  pdf.setFontSize(8);
-  pdf.setTextColor(140, 140, 140);
-  pdf.text("Noces de Cana", W / 2, H - 16, { align: "center" });
-
-  // Solid black button (no emoji — helvetica lacks glyphs and outputs Ø<ßè)
-  const buttonRow = (label: string, url: string, yy: number, width = 70) => {
-    const h = 9;
-    const x = (W - width) / 2;
-    pdf.setFillColor(30, 30, 30);
-    pdf.rect(x, yy, width, h, "F");
-    pdf.setTextColor(255, 253, 245);
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(9);
-    pdf.text(label, W / 2, yy + h / 2 + 1.5, { align: "center" });
-    pdf.link(x, yy, width, h, { url });
-  };
-
-  const buttonInline = (label: string, url: string, x: number, yy: number, width = 40) => {
-    const h = 7;
-    pdf.setFillColor(30, 30, 30);
-    pdf.rect(x, yy, width, h, "F");
-    pdf.setTextColor(255, 253, 245);
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(8);
-    pdf.text(label, x + width / 2, yy + h / 2 + 1.4, { align: "center" });
-    pdf.link(x, yy, width, h, { url });
-  };
-
-  // ============ PAGE 2: Informations pratiques (only if there is content) ============
-  const hasInfos =
-    d.ceremonyLocation || d.ceremonyAddress ||
-    d.receptionLocation || d.receptionAddress ||
-    d.dressCode ||
-    (d.menu && (d.menu.starter || d.menu.main || d.menu.dessert));
-
-  if (hasInfos) {
-    pdf.addPage();
-    pdf.setFillColor(245, 241, 232);
+  let y = M;
+  const paint = () => {
+    pdf.setFillColor(...bg);
     pdf.rect(0, 0, W, H, "F");
-
-    let y = M + 5;
-    setAccent();
+    pdf.setDrawColor(...accent);
+    pdf.setLineWidth(0.3);
+    pdf.rect(7, 7, W - 14, H - 14);
     pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(7.5);
+    pdf.setTextColor(150, 150, 150);
+    pdf.text(`${names}  ·  Noces de Cana`, W / 2, H - 11, { align: "center" });
+  };
+  const newPage = () => { pdf.addPage(); paint(); y = M + 2; };
+  const ensure = (h: number) => { if (y + h > BOTTOM) newPage(); };
+
+  /** Draws a photo whole inside the box, centred; returns the height used. */
+  const photo = (u: string | undefined, x: number, top: number, boxW: number, boxH: number, centreV = false) => {
+    const im = img(u);
+    if (!im) return 0;
+    const k = Math.min(boxW / im.w, boxH / im.h);
+    const w = im.w * k, h = im.h * k;
+    try { pdf.addImage(im.data, "JPEG", x + (boxW - w) / 2, top + (centreV ? (boxH - h) / 2 : 0), w, h, undefined, "FAST"); } catch { return 0; }
+    return centreV ? boxH : h;
+  };
+  const label = (text: string) => {
+    ensure(22);
+    pdf.setFont("helvetica", "bold");
     pdf.setFontSize(9);
-    pdf.text("INFORMATIONS PRATIQUES", W / 2, y, { align: "center" });
-    y += 6;
-    setAccentDraw();
+    pdf.setTextColor(...dark);
+    pdf.text(pdfText(text).toUpperCase(), W / 2, y, { align: "center", charSpace: 0.6 });
+    y += 3.5;
+    pdf.setDrawColor(...accent);
+    pdf.setLineWidth(0.4);
     pdf.line(W / 2 - 15, y, W / 2 + 15, y);
-    y += 10;
-
-    const section = (title: string) => {
-      y = ensureSpace(14, y);
-      pdf.setFont("times", "italic");
-      pdf.setFontSize(14);
-      pdf.setTextColor(30, 30, 30);
-      pdf.text(title, M, y);
-      y += 6;
-    };
-    const line = (label: string, value?: string | null) => {
-      if (!value) return;
-      y = ensureSpace(8, y);
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(8);
-      pdf.setTextColor(120, 120, 120);
-      pdf.text(label.toUpperCase(), M, y);
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(10);
-      pdf.setTextColor(40, 40, 40);
-      const wrapped = pdf.splitTextToSize(value, W - 2 * M - 35);
-      pdf.text(wrapped, M + 35, y);
-      y += Math.max(5, wrapped.length * 4.5) + 1;
-    };
-
-    if (d.ceremonyLocation || d.ceremonyAddress) {
-      section("Cérémonie");
-      line("Lieu", d.ceremonyLocation);
-      line("Adresse", d.ceremonyAddress);
-      line("Heure", d.ceremonyTime);
-      y += 3;
-      y = ensureSpace(12, y);
-      buttonRow("Y ALLER", gmapsUrl([d.ceremonyLocation, d.ceremonyAddress].filter(Boolean).join(" ")), y, 60);
-      y += 14;
+    y += 9;
+  };
+  const para = (text: string, o: { size?: number; font?: "helvetica" | "times"; style?: string; color?: RGB; width?: number; align?: "center" | "left"; x?: number; gap?: number } = {}) => {
+    const t = pdfText(text);
+    if (!t) return;
+    const size = o.size ?? 10.5, lh = size * 0.47;
+    pdf.setFont(o.font ?? "helvetica", o.style ?? "normal");
+    pdf.setFontSize(size);
+    pdf.setTextColor(...(o.color ?? ([70, 70, 70] as RGB)));
+    const width = o.width ?? CW - 16;
+    const lines: string[] = pdf.splitTextToSize(t, width);
+    const align = o.align ?? "center";
+    const x = o.x ?? (align === "center" ? W / 2 : M);
+    for (const ln of lines) {
+      ensure(lh + 1);
+      pdf.text(ln, x, y, { align });
+      y += lh;
     }
-
-    if (d.receptionLocation || d.receptionAddress) {
-      section("Réception");
-      line("Lieu", d.receptionLocation);
-      line("Adresse", d.receptionAddress);
-      line("Heure", d.receptionTime);
-      y += 3;
-      y = ensureSpace(12, y);
-      buttonRow("Y ALLER", gmapsUrl([d.receptionLocation, d.receptionAddress].filter(Boolean).join(" ")), y, 60);
-      y += 14;
-    }
-
-    if (d.dressCode) {
-      section("Dress code");
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(10);
-      pdf.setTextColor(40, 40, 40);
-      const dc = pdf.splitTextToSize(d.dressCode, W - 2 * M);
-      pdf.text(dc, M, y);
-      y += dc.length * 5 + 4;
-    }
-
-    if (d.menu && (d.menu.starter || d.menu.main || d.menu.dessert)) {
-      section("Votre menu");
-      line("Entrée", d.menu.starter);
-      line("Plat", d.menu.main);
-      line("Dessert", d.menu.dessert);
-      y += 4;
-    }
-  }
-
-  // ============ Programme ============
-  if (d.program && d.program.length > 0) {
-    pdf.addPage();
-    pdf.setFillColor(245, 241, 232);
-    pdf.rect(0, 0, W, H, "F");
-
-    let py = M + 5;
-    setAccent();
-    pdf.setFont("helvetica", "normal");
+    y += o.gap ?? 3;
+  };
+  const button = (text: string, url: string, x = W / 2, width?: number) => {
+    const t = pdfText(text).toUpperCase() || "OUVRIR";
+    pdf.setFont("helvetica", "bold");
     pdf.setFontSize(9);
-    pdf.text("PROGRAMME", W / 2, py, { align: "center" });
-    py += 5;
-    setAccentDraw();
-    pdf.line(W / 2 - 15, py, W / 2 + 15, py);
-    py += 10;
+    const w = width ?? Math.min(CW, Math.max(55, pdf.getTextWidth(t) + 18));
+    const h = 10;
+    ensure(h + 4);
+    const left = x - w / 2;
+    pdf.setFillColor(...accent);
+    pdf.roundedRect(left, y, w, h, 5, 5, "F");
+    const lum = 0.299 * accent[0] + 0.587 * accent[1] + 0.114 * accent[2];
+    pdf.setTextColor(...((lum > 160 ? [30, 30, 30] : [255, 253, 245]) as RGB));
+    pdf.text(t, x, y + h / 2 + 1.4, { align: "center", maxWidth: w - 6 });
+    pdf.link(left, y, w, h, { url });
+    y += h + 5;
+  };
+  const sectionStart = (min = 70) => { if (y > M + 10 && y + min > BOTTOM) newPage(); else if (y > M + 10) y += 8; };
 
-    const cardH = 70;
-    const imgW = 55;
-
-    const startProgramPage = () => {
-      pdf.addPage();
-      pdf.setFillColor(245, 241, 232);
-      pdf.rect(0, 0, W, H, "F");
-      let ny = M + 5;
-      setAccent();
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(9);
-      pdf.text("PROGRAMME (SUITE)", W / 2, ny, { align: "center" });
-      ny += 5;
-      setAccentDraw();
-      pdf.line(W / 2 - 15, ny, W / 2 + 15, ny);
-      return ny + 10;
-    };
-
-    for (const p of d.program) {
-      if (py + cardH > H - M) {
-        py = startProgramPage();
-      }
-
-      if (p.image_url) {
-        const imgObj = await loadImage(p.image_url);
-        if (imgObj) {
-          const { w, h, offsetX, offsetY } = fitInto(imgObj.w, imgObj.h, imgW, cardH);
-          try {
-            pdf.addImage(imgObj.dataUrl, "JPEG", M + offsetX, py + offsetY, w, h, undefined, "FAST");
-          } catch {
-            try { pdf.addImage(imgObj.dataUrl, "PNG", M + offsetX, py + offsetY, w, h, undefined, "FAST"); } catch {}
-          }
-        }
-      }
-
-      const textX = M + imgW + 8;
-      const textW = W - textX - M;
-      let ty = py + 6;
-
-      if (p.time) {
-        pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(10);
-        setAccent();
-        pdf.text(p.time, textX, ty);
-        ty += 6;
-      }
-      if (p.title) {
-        pdf.setFont("times", "italic");
-        pdf.setFontSize(15);
-        pdf.setTextColor(30, 30, 30);
-        const t = pdf.splitTextToSize(p.title, textW);
-        pdf.text(t, textX, ty);
-        ty += t.length * 6;
-      }
-      if (p.location) {
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(9);
-        pdf.setTextColor(90, 90, 90);
-        const loc = pdf.splitTextToSize(p.location, textW);
-        pdf.text(loc, textX, ty);
-        ty += loc.length * 4.5 + 1;
-      }
-      if (p.description) {
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(9);
-        pdf.setTextColor(110, 110, 110);
-        const desc = pdf.splitTextToSize(p.description, textW);
-        const maxLines = Math.min(desc.length, 3);
-        pdf.text(desc.slice(0, maxLines), textX, ty);
-        ty += maxLines * 4.5 + 3;
-      }
-      if (p.address || p.location) {
-        buttonInline(
-          "Y ALLER",
-          gmapsUrl([p.location, p.address].filter(Boolean).join(" ")),
-          textX,
-          Math.min(ty, py + cardH - 8),
-          36
-        );
-      }
-
-      py += cardH + 6;
-      pdf.setDrawColor(accent[0], accent[1], accent[2]);
-      pdf.setLineWidth(0.2);
-      pdf.line(M, py - 3, W - M, py - 3);
-    }
-  }
-
-  // ============ Hébergements: bouton juste après le texte ============
-  if (d.accommodations && d.accommodations.length > 0) {
-    const accs = d.accommodations;
-    for (let i = 0; i < accs.length; i++) {
-      const a = accs[i];
-      const isLast = i === accs.length - 1;
-      pdf.addPage();
-      pdf.setFillColor(245, 241, 232);
-      pdf.rect(0, 0, W, H, "F");
-
-      let py = M + 5;
-      setAccent();
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(9);
-      pdf.text("OÙ LOGER", W / 2, py, { align: "center" });
-      py += 5;
-      setAccentDraw();
-      pdf.line(W / 2 - 15, py, W / 2 + 15, py);
-      py += 10;
-
-      if (a.image_url) {
-        const imgObj = await loadImage(a.image_url);
-        if (imgObj) {
-          const boxW = W - 2 * M;
-          const boxH = isLast ? 80 : 110;
-          const { w, h, offsetX, offsetY } = fitInto(imgObj.w, imgObj.h, boxW, boxH);
-          try {
-            pdf.addImage(imgObj.dataUrl, "JPEG", M + offsetX, py + offsetY, w, h, undefined, "FAST");
-          } catch {
-            try { pdf.addImage(imgObj.dataUrl, "PNG", M + offsetX, py + offsetY, w, h, undefined, "FAST"); } catch {}
-          }
-          py += boxH + 10;
-        }
-      }
-
-      pdf.setFont("times", "italic");
-      pdf.setFontSize(22);
-      pdf.setTextColor(30, 30, 30);
-      const nm = pdf.splitTextToSize(a.name || "Hébergement", W - 2 * M);
-      pdf.text(nm, W / 2, py, { align: "center" });
-      py += nm.length * 9;
-
-      const meta = [a.platform, a.distance, a.price].filter(Boolean).join("  ·  ");
-      if (meta) {
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(10);
-        pdf.setTextColor(120, 120, 120);
-        pdf.text(meta, W / 2, py, { align: "center" });
-        py += 6;
-      }
-
-      if (a.description) {
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(11);
-        pdf.setTextColor(90, 90, 90);
-        const dd = pdf.splitTextToSize(a.description, W - 2 * M - 20);
-        pdf.text(dd, W / 2, py + 4, { align: "center" });
-        py += dd.length * 5 + 6;
-      }
-
-      // Bouton juste après le texte
-      if (a.url) {
-        py += 4;
-        buttonRow("RÉSERVER / VOIR", a.url, py, 80);
-        py += 14;
-      }
-
-      // Sur la dernière page hébergement : petit mot cadeaux + palette en grand
-      if (isLast) {
-        if (d.giftsUrl) {
-          py += 8;
-          setAccent();
-          pdf.setFont("helvetica", "normal");
-          pdf.setFontSize(9);
-          pdf.text("LISTE DE CADEAUX & CAGNOTTE", W / 2, py, { align: "center" });
-          py += 6;
-          pdf.setFont("times", "italic");
-          pdf.setFontSize(11);
-          pdf.setTextColor(80, 80, 80);
-          const giftMsg = pdf.splitTextToSize(
-            "Votre présence est le plus beau des cadeaux. Mais si vous souhaitez nous faire plaisir, retrouvez notre liste et notre cagnotte sur votre page de confirmation.",
-            W - 2 * M - 20
-          );
-          pdf.text(giftMsg, W / 2, py, { align: "center" });
-          py += giftMsg.length * 5 + 4;
-        }
-
-
-
-        // Palette en grand, centrée, avec titre "NOTRE PALETTE"
-        const remaining = H - 25 - py;
-        if (remaining > 30) {
-          const paletteBlockTop = py + Math.max(6, (remaining - 60) / 2);
-          setAccent();
-          pdf.setFont("helvetica", "normal");
-          pdf.setFontSize(10);
-          pdf.text("NOTRE PALETTE", W / 2, paletteBlockTop, { align: "center" });
-          setAccentDraw();
-          pdf.line(W / 2 - 18, paletteBlockTop + 3, W / 2 + 18, paletteBlockTop + 3);
-          const maxW = Math.min(W - 2 * M, 150);
-          const maxH = Math.min(remaining - 20, 55);
-          drawPalette(W / 2, paletteBlockTop + 10, maxW, maxH);
-        }
-      }
-    }
-  }
-
-
-  // ============ Closing thank-you page ============
-  pdf.addPage();
-  pdf.setFillColor(245, 241, 232);
-  pdf.rect(0, 0, W, H, "F");
-
-  setAccent();
-  pdf.setFont("helvetica", "normal");
+  // ============ Cover ============
+  paint();
+  y = M + 2;
+  // The same picture uploaded twice (different links) is shown once.
+  const seen = new Set<string>();
+  const covers = r.coverPhotos.filter((u) => { const im = img(u); if (!im || seen.has(im.data)) return false; seen.add(im.data); return true; });
+  if (covers.length >= 2) {
+    const gap = 5, bw = (CW - gap) / 2;
+    const used = Math.max(photo(covers[0], M, y, bw, 125, true), photo(covers[1], M + bw + gap, y, bw, 125, true));
+    y += used + 10;
+  } else if (covers.length === 1) {
+    y += photo(covers[0], M, y, CW, 135) + 10;
+  } else y = 80;
+  pdf.setFont("helvetica", "bold");
   pdf.setFontSize(9);
-  pdf.text("AVEC GRATITUDE", W / 2, H / 2 - 30, { align: "center" });
-  setAccentDraw();
-  pdf.line(W / 2 - 15, H / 2 - 26, W / 2 + 15, H / 2 - 26);
-
+  pdf.setTextColor(...dark);
+  pdf.text(pdfText(r.eyebrow).toUpperCase(), W / 2, y, { align: "center", charSpace: 0.6 });
+  y += 13;
   pdf.setFont("times", "italic");
-  pdf.setFontSize(22);
   pdf.setTextColor(30, 30, 30);
-  pdf.text(d.guestName, W / 2, H / 2 - 10, { align: "center" });
+  let ns = 34;
+  pdf.setFontSize(ns);
+  while (pdf.getTextWidth(names) > CW && ns > 20) { ns -= 2; pdf.setFontSize(ns); }
+  pdf.text(names, W / 2, y, { align: "center" });
+  y += 9;
+  if (r.date) para(r.date.charAt(0).toUpperCase() + r.date.slice(1), { size: 11, color: [90, 90, 90], gap: 6 });
+  pdf.setDrawColor(...accent);
+  pdf.line(W / 2 - 20, y, W / 2 + 20, y);
+  y += 10;
+  if (r.guestName) para(`Cher·e ${r.guestName},`, { font: "times", style: "italic", size: 15, color: [30, 30, 30], gap: 2 });
+  para(r.welcome, { size: 10.5, gap: 5 });
+  const info = [r.personalCode && `Votre code : ${r.personalCode}`, r.tableName && `Votre table : ${r.tableName}`].filter(Boolean).join("   ·   ");
+  if (info) para(info, { size: 10, style: "bold", color: dark, gap: 5 });
+  button("Voir l'invitation en ligne", r.siteUrl);
 
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(11);
-  pdf.setTextColor(90, 90, 90);
-  const thanks = pdf.splitTextToSize(
-    "Merci du fond du cœur d'avoir accepté notre invitation. Votre présence sera pour nous le plus précieux des cadeaux, et nous avons hâte de partager ce jour unique à vos côtés.",
-    W - 2 * M - 30
-  );
-  pdf.text(thanks, W / 2, H / 2, { align: "center" });
+  // ============ Sections, in the site's order ============
+  newPage();
+  for (const s of r.sections) drawSection(s);
 
-  pdf.setFont("times", "italic");
-  pdf.setFontSize(14);
-  pdf.setTextColor(30, 30, 30);
-  pdf.text(`${d.partner1} & ${d.partner2}`, W / 2, H / 2 + 30, { align: "center" });
+  function drawSection(s: RecapSection) {
+    switch (s.kind) {
+      case "story": {
+        sectionStart(90);
+        label(s.title || "Notre histoire");
+        if (s.photo && img(s.photo)) { ensure(85); y += photo(s.photo, M, y, CW, 80) + 6; }
+        para(s.text, { size: 10.5, gap: 4 });
+        break;
+      }
+      case "quote": {
+        sectionStart(40);
+        para(`« ${pdfText(s.text)} »`, { font: "times", style: "italic", size: 13, color: [50, 50, 50], gap: 2 });
+        if (s.author) para(`— ${s.author}`, { size: 9, color: dark, gap: 4 });
+        break;
+      }
+      case "places": {
+        sectionStart(90);
+        label(s.title);
+        for (const p of s.places) {
+          ensure(p.photo && img(p.photo) ? 100 : 40);
+          if (p.photo && img(p.photo)) y += photo(p.photo, M, y, CW, 65) + 6;
+          para(p.title, { font: "times", style: "italic", size: 17, color: [30, 30, 30], gap: 1 });
+          para(p.name, { size: 11, style: "bold", color: [50, 50, 50], gap: 0.5 });
+          para(p.address, { size: 10, color: [100, 100, 100], gap: 0.5 });
+          if (p.time) para(p.time, { size: 10, style: "bold", color: dark, gap: 2 });
+          button(s.mapLabel, p.mapsUrl);
+          y += 4;
+        }
+        break;
+      }
+      case "dress": {
+        sectionStart(35);
+        label(s.title);
+        para(s.text, { gap: 4 });
+        break;
+      }
+      case "menu": {
+        sectionStart(40);
+        label(s.title);
+        for (const [k, v] of [["Entrée", s.starter], ["Plat", s.main], ["Dessert", s.dessert]] as const) if (v) para(`${k} : ${v}`, { gap: 1.5 });
+        y += 3;
+        break;
+      }
+      case "program": {
+        sectionStart(80);
+        label(s.title);
+        const imgW = 48, cardH = 48;
+        for (const st of s.steps) {
+          const hasImg = !!(st.image_url && img(st.image_url));
+          const tx = hasImg ? M + imgW + 8 : M + 6, tw = W - M - tx;
+          // Measure the text to size the card.
+          pdf.setFontSize(9);
+          const desc: string[] = st.description ? pdf.splitTextToSize(pdfText(st.description), tw) : [];
+          pdf.setFontSize(15);
+          const tl: string[] = pdf.splitTextToSize(pdfText(st.title), tw);
+          const textH = (st.time ? 6 : 0) + tl.length * 6.5 + (st.location ? 5 : 0) + Math.min(desc.length, 6) * 4.3 + (st.location || st.address ? 14 : 2);
+          const h = Math.max(hasImg ? cardH : 0, textH + 4);
+          ensure(h + 6);
+          const top = y;
+          if (hasImg) photo(st.image_url, M, top, imgW, cardH, true);
+          let ty = top + 6;
+          if (st.time) { pdf.setFont("helvetica", "bold"); pdf.setFontSize(10); pdf.setTextColor(...dark); pdf.text(pdfText(st.time), tx, ty); ty += 6; }
+          pdf.setFont("times", "italic"); pdf.setFontSize(15); pdf.setTextColor(30, 30, 30); pdf.text(tl, tx, ty); ty += tl.length * 6.5;
+          if (st.location) { pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(90, 90, 90); pdf.text(pdfText(st.location), tx, ty, { maxWidth: tw }); ty += 5; }
+          if (desc.length) { pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(110, 110, 110); pdf.text(desc.slice(0, 6), tx, ty); ty += Math.min(desc.length, 6) * 4.3 + 2; }
+          if (st.location || st.address) {
+            const q = [st.location, st.address].filter(Boolean).join(" ");
+            const by = y; y = Math.min(ty, top + h - 10);
+            const bw = 38;
+            button("Y aller", `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`, tx + bw / 2, bw);
+            y = by;
+          }
+          y = top + h + 3;
+          pdf.setDrawColor(...mix(accent, [255, 255, 255], 0.4));
+          pdf.setLineWidth(0.2);
+          pdf.line(M, y, W - M, y);
+          y += 5;
+        }
+        break;
+      }
+      case "gallery": {
+        const ok = s.photos.filter((u) => img(u));
+        if (!ok.length) break;
+        sectionStart(100);
+        label(s.title);
+        const gap = 5, cw = (CW - gap) / 2, ch = 80;
+        for (let i = 0; i < ok.length; i += 2) {
+          ensure(ch + gap);
+          photo(ok[i], M, y, cw, ch, true);
+          if (ok[i + 1]) photo(ok[i + 1], M + cw + gap, y, cw, ch, true);
+          y += ch + gap;
+        }
+        y += 3;
+        break;
+      }
+      case "palette": {
+        sectionStart(70);
+        label(s.title);
+        para(s.text, { gap: 6 });
+        if (s.colors.length) {
+          const n = Math.min(s.colors.length, 8), d = Math.min(22, (CW - (n - 1) * 6) / n), gap = 6;
+          ensure(d + 6);
+          let x = W / 2 - (n * d + (n - 1) * gap) / 2;
+          for (const col of s.colors.slice(0, 8)) {
+            pdf.setFillColor(...hexToRgb(col));
+            pdf.setDrawColor(255, 255, 255);
+            pdf.setLineWidth(1.2);
+            pdf.circle(x + d / 2, y + d / 2, d / 2, "FD");
+            x += d + gap;
+          }
+          y += d + 8;
+        }
+        const ph = s.photos.filter((u) => img(u));
+        if (ph.length) {
+          ensure(90);
+          if (ph.length > 1) { const cw = (CW - 5) / 2; photo(ph[0], M, y, cw, 85, true); photo(ph[1], M + cw + 5, y, cw, 85, true); y += 90; }
+          else y += photo(ph[0], M, y, CW, 85) + 5;
+        }
+        break;
+      }
+      case "stay": {
+        sectionStart(80);
+        label(s.title);
+        para(s.text, { gap: 5 });
+        for (const a of s.items) {
+          ensure(a.image && img(a.image) ? 95 : 35);
+          if (a.image && img(a.image)) y += photo(a.image, M, y, CW, 60) + 5;
+          para(a.name, { font: "times", style: "italic", size: 16, color: [30, 30, 30], gap: 1 });
+          if (a.meta) para(a.meta, { size: 9.5, color: dark, gap: 1 });
+          para(a.description, { size: 10, gap: 2 });
+          if (a.url) button(s.button, a.url);
+          y += 4;
+        }
+        break;
+      }
+      case "gifts": {
+        sectionStart(60);
+        label(s.title || "Cadeaux");
+        para(s.text, { gap: 5 });
+        for (const l of s.links) button(l.label, l.url);
+        if (s.iban) para(`IBAN : ${s.iban}`, { size: 10, style: "bold", color: [60, 60, 60], gap: 4 });
+        break;
+      }
+      case "block": {
+        sectionStart(60);
+        if (s.title) label(s.title);
+        if (s.image && img(s.image)) { ensure(80); y += photo(s.image, M, y, CW, 75) + 5; }
+        para(s.text, { gap: 4 });
+        if (s.link) button(s.link.label, s.link.url);
+        break;
+      }
+    }
+  }
 
+  // ============ Closing (same page when there is room) ============
+  if (y + 95 > BOTTOM) { newPage(); y = H / 2 - 30; } else y += 22;
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(9);
+  pdf.setTextColor(...dark);
+  pdf.text("AVEC GRATITUDE", W / 2, y, { align: "center", charSpace: 0.6 });
+  y += 4;
+  pdf.setDrawColor(...accent);
+  pdf.line(W / 2 - 15, y, W / 2 + 15, y);
+  y += 14;
+  if (r.guestName) para(r.guestName, { font: "times", style: "italic", size: 22, color: [30, 30, 30], gap: 4 });
+  para("Merci du fond du cœur d'avoir accepté notre invitation. Votre présence sera pour nous le plus précieux des cadeaux, et nous avons hâte de partager ce jour unique à vos côtés.", { size: 11, gap: 10 });
+  para(names, { font: "times", style: "italic", size: 16, color: [30, 30, 30] });
 
   return pdf.output("blob");
-}
-
-export async function generateQrDataUrl(_url: string): Promise<string> {
-  return "";
 }

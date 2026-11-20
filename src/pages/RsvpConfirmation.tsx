@@ -3,17 +3,11 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Download, Loader2, Sparkles, Gift, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { generateInvitationPdf } from "@/lib/invitationPdf";
+import { buildInvitationRecap } from "@/lib/invitationRecap";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { giftVisible, paymentLabel, giftProgress, giftSectionLabel } from "@/lib/gifts";
 import { withSiteNames } from "@/lib/envelope";
-
-const formatDate = (iso?: string | null) => {
-  if (!iso) return null;
-  try {
-    return new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  } catch { return iso; }
-};
 
 const RsvpConfirmation = ({ giftsOnly = false }: { giftsOnly?: boolean }) => {
   const { slug } = useParams();
@@ -57,28 +51,10 @@ const RsvpConfirmation = ({ giftsOnly = false }: { giftsOnly?: boolean }) => {
     if (!wedding || !guest) return;
     setDownloading(true);
     try {
-      const blob = await generateInvitationPdf({
-        partner1: wedding.partner1_name,
-        partner2: wedding.partner2_name,
-        date: formatDate(wedding.wedding_date),
-        ceremonyLocation: wedding.ceremony_location,
-        ceremonyAddress: wedding.ceremony_address,
-        ceremonyTime: wedding.ceremony_time,
-        receptionLocation: wedding.reception_location,
-        receptionAddress: wedding.reception_address,
-        receptionTime: wedding.reception_time,
-        dressCode: wedding.dress_code,
-        guestName: `${guest.first_name} ${guest.last_name || ""}`.trim(),
-        guestCount: guest.guest_count,
-        menu: { starter: guest.starter_choice, main: guest.main_choice, dessert: guest.dessert_choice },
-        program: (wedding.program_items as any[]) || [],
-        accommodations: (wedding.accommodations as any[]) || [],
-        photoUrl: wedding.couple_photo_url || wedding.hero_image_url,
-        primaryColor: wedding.primary_color,
-        paletteImageUrl: (wedding as any).palette_image_url,
-        paletteColors: (wedding as any).palette_colors,
-        giftsUrl: typeof window !== "undefined" ? window.location.href : undefined,
-      });
+      // Same content as the site (Lovus editor settings first), gifts buttons included.
+      const { count } = await supabase.from("gift_items").select("id", { count: "exact", head: true }).eq("wedding_id", wedding.id);
+      const recap = buildInvitationRecap(wedding, guest, cagnotte, count || 0, window.location.origin);
+      const blob = await generateInvitationPdf(recap);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

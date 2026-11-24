@@ -518,6 +518,7 @@ export type Database = {
       guestbook_entries: {
         Row: {
           created_at: string
+          guest_id: string | null
           id: string
           is_approved: boolean
           is_pinned: boolean
@@ -528,6 +529,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          guest_id?: string | null
           id?: string
           is_approved?: boolean
           is_pinned?: boolean
@@ -538,6 +540,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          guest_id?: string | null
           id?: string
           is_approved?: boolean
           is_pinned?: boolean
@@ -547,6 +550,13 @@ export type Database = {
           wedding_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "guestbook_entries_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "guestbook_entries_wedding_id_fkey"
             columns: ["wedding_id"]

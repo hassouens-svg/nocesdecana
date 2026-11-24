@@ -5,10 +5,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Check, X, Pin, PinOff, Trash2, Download } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
+import { toast } from "sonner";
+import { GUESTBOOK_STYLES, resolveGuestbookStyle, withGuestbookStyle, type GuestbookStyleId } from "@/lib/guestbookStyle";
 
 export default function Guestbook() {
-  const { wedding } = useWedding();
+  const { wedding, refresh } = useWedding();
   const [entries, setEntries] = useState<any[]>([]);
+  const [savingStyle, setSavingStyle] = useState(false);
 
   async function load() {
     if (!wedding) return;
@@ -18,6 +21,20 @@ export default function Guestbook() {
   useEffect(() => { load(); }, [wedding?.id]);
 
   if (!wedding) return null;
+
+  const currentStyle = resolveGuestbookStyle(wedding.invitation_content);
+  async function selectStyle(style: GuestbookStyleId) {
+    if (!wedding || style === currentStyle) return;
+    setSavingStyle(true);
+    const { error } = await supabase
+      .from("weddings")
+      .update({ invitation_content: withGuestbookStyle(wedding.invitation_content, style) as any })
+      .eq("id", wedding.id);
+    if (!error) await refresh();
+    setSavingStyle(false);
+    if (error) toast.error("Impossible d'enregistrer le style.");
+    else toast.success("Format d'affichage enregistré.");
+  }
 
   async function update(id: string, updates: any) { await supabase.from("guestbook_entries").update(updates).eq("id", id); load(); }
   async function remove(id: string) { await supabase.from("guestbook_entries").delete().eq("id", id); load(); }
@@ -51,6 +68,36 @@ export default function Guestbook() {
 
   return (
     <DashboardLayout title="Livre d'or">
+      <div className="bg-card border border-border p-4 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 className="text-sm font-medium">Affichage sur le site (modèle Lovus)</h2>
+            <p className="text-xs text-foreground/60">Choisissez comment les mots validés apparaissent sur votre invitation.</p>
+          </div>
+          {savingStyle && <span className="text-xs text-foreground/50">Enregistrement…</span>}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {GUESTBOOK_STYLES.map((opt) => {
+            const active = currentStyle === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                disabled={savingStyle}
+                onClick={() => selectStyle(opt.id)}
+                className={`text-left p-3 border transition-colors ${active ? "border-gold-dark bg-gold/10" : "border-border hover:border-foreground/30"}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">{opt.label}</span>
+                  {active && <span className="text-[10px] uppercase tracking-wider text-gold-dark font-semibold">Actif</span>}
+                </div>
+                <p className="text-xs text-foreground/60 mt-1">{opt.description}</p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="flex justify-between items-center mb-6">
         <p className="text-sm text-foreground/60">{entries.length} message{entries.length > 1 ? "s" : ""} · {pending} en attente</p>
         <button onClick={exportPdf} className="text-xs uppercase tracking-widest px-4 py-2 border border-foreground/20 hover:border-gold-dark flex items-center gap-2">

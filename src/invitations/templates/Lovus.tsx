@@ -14,6 +14,7 @@ import { lovusPartScale, photoFitOf, resolveLovusContent, resolveLovusHeroPhotos
 import { FitPhoto } from "@/components/public/FitPhoto";
 import RsvpPage from "@/pages/RsvpPage";
 import { giftVisible, paymentLabel, giftSectionLabel } from "@/lib/gifts";
+import { LovusGuestbook } from "../LovusGuestbook";
 
 /**
  * "Lovus" — one-page wedding website: fixed header with script logo, full-screen
@@ -544,6 +545,9 @@ function LovusBase({ data, preview, demo, variant }: TemplateProps & { variant: 
       </>)}
 
       {c.order.map((k) => <Fragment key={k}>{part(k, k.startsWith("block:") ? <Block id={k.slice(6)} /> : sections[k])}</Fragment>)}
+      {data.sections_enabled?.guestbook !== false && (
+        <LovusGuestbook weddingId={data.wedding_id} content={data.content} preview={preview} demo={demo} gold={gold} grey={grey} script={script} />
+      )}
       {/* 9. Footer */}
       {part("footer", <footer className="text-center" style={{ background: grey, color: "var(--inv-on-primary)" }}>
         <div className="py-[calc(4rem*var(--lv-sp,1))] px-5">

@@ -116,12 +116,15 @@ export default function PhotoUpload() {
   const hasSelection = mode === "photo" ? photos.length > 0 : mode === "video" ? !!video : !!audio;
 
   async function uploadOneFile(blob: Blob | File, ext: string, mediaType: "photo" | "video" | "audio", duration?: number) {
-    const path = `${wedding.id}/${crypto.randomUUID()}.${ext}`;
     const contentType = blob.type || (mediaType === "photo" ? "image/jpeg" : mediaType === "video" ? "video/mp4" : "audio/webm");
-    const { error: upErr } = await supabase.storage.from("gallery").upload(path, blob, {
-      contentType, cacheControl: "3600", upsert: false,
-    });
-    if (upErr) throw upErr;
+    const form = new FormData();
+    form.append("kind", "gallery");
+    form.append("wedding_id", wedding.id);
+    form.append("ext", ext);
+    form.append("file", blob instanceof File ? blob : new File([blob], `souvenir.${ext}`, { type: contentType }));
+    const { data: upData, error: upErr } = await supabase.functions.invoke("public-media-upload", { body: form });
+    if (upErr || !upData?.path) throw upErr || new Error(upData?.error || "Échec de l'envoi du fichier");
+    const path = upData.path as string;
     const { error: insErr } = await supabase.from("gallery_photos").insert({
       wedding_id: wedding.id,
       storage_path: path,

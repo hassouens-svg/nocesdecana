@@ -209,8 +209,8 @@ const RsvpPage = ({ embedSlug }: { embedSlug?: string } = {}) => {
             giftsTitle = (c as any).title || "";
             cagnottePaymentUrl = (c as any).payment_url || "";
             giftsUrl = `${window.location.origin}/${slug}/cadeaux`;
-            const { data: gi } = await supabase.from("gift_items").select("title,price,image_url,external_url").eq("wedding_id", wedding.id).is("reserved_by_name", null).order("created_at", { ascending: false }).limit(6);
-            giftsList = gi || [];
+            const { data: gi } = await supabase.rpc("get_public_gifts", { _wedding_id: wedding.id });
+            giftsList = ((gi as any[]) || []).filter((g) => !g.reserved_by_name).slice(0, 6).map(({ title, price, image_url, external_url }) => ({ title, price, image_url, external_url }));
           }
         } catch {}
 

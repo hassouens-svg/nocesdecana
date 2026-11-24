@@ -1344,7 +1344,7 @@ function GiftsCTASection({ wedding, accent, primary, headingFont, dark }: { wedd
   useEffect(() => {
     if (!wedding?.id) return;
     supabase.rpc("get_public_cagnotte", { _wedding_id: wedding.id }).then(({ data }) => setCagnotte(Array.isArray(data) ? data[0] ?? null : data));
-    supabase.from("gift_items").select("id", { count: "exact", head: true }).eq("wedding_id", wedding.id).then(({ count }) => setGiftCount(count || 0));
+    supabase.rpc("get_public_gifts", { _wedding_id: wedding.id }).then(({ data }) => setGiftCount(Array.isArray(data) ? data.length : 0));
   }, [wedding?.id]);
 
   const hasCagnotte = !!(cagnotte && (cagnotte.payment_url || cagnotte.iban));

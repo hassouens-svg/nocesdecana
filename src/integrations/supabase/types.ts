@@ -2574,6 +2574,28 @@ export type Database = {
           style: string
         }[]
       }
+      get_public_gifts: {
+        Args: { _wedding_id: string }
+        Returns: {
+          created_at: string
+          description: string | null
+          external_url: string | null
+          id: string
+          image_url: string | null
+          price: number | null
+          reservation_note: string | null
+          reserved_at: string | null
+          reserved_by_name: string | null
+          title: string
+          wedding_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "gift_items"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_public_menus: {
         Args: { _wedding_id: string }
         Returns: {

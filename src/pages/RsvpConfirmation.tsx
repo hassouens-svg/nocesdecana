@@ -40,8 +40,8 @@ const RsvpConfirmation = ({ giftsOnly = false }: { giftsOnly?: boolean }) => {
         const c = Array.isArray(cRows) ? cRows[0] ?? null : cRows;
         setCagnotte(c);
         if (giftsOnly || giftVisible(c, "after")) {
-          const { data: gi } = await supabase.from("gift_items").select("*").eq("wedding_id", w.id).order("created_at", { ascending: false });
-          setGifts(gi || []);
+          const { data: gi } = await supabase.rpc("get_public_gifts", { _wedding_id: w.id });
+          setGifts((gi as any[]) || []);
         }
       }
     })();
@@ -52,7 +52,8 @@ const RsvpConfirmation = ({ giftsOnly = false }: { giftsOnly?: boolean }) => {
     setDownloading(true);
     try {
       // Same content as the site (Lovus editor settings first), gifts buttons included.
-      const { count } = await supabase.from("gift_items").select("id", { count: "exact", head: true }).eq("wedding_id", wedding.id);
+      const { data: gi } = await supabase.rpc("get_public_gifts", { _wedding_id: wedding.id });
+      const count = Array.isArray(gi) ? gi.length : 0;
       const recap = buildInvitationRecap(wedding, guest, cagnotte, count || 0, window.location.origin);
       const blob = await generateInvitationPdf(recap);
       const url = URL.createObjectURL(blob);

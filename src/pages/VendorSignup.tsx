@@ -44,10 +44,12 @@ export default function VendorSignup() {
       const urls: string[] = [];
       for (const file of Array.from(files)) {
         if (file.size > 50 * 1024 * 1024) { toast.error(`${file.name} trop volumineux (max 50 Mo)`); continue; }
-        const path = `submissions/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${file.name}`;
-        const { error } = await supabase.storage.from("vendors").upload(path, file, { upsert: false });
-        if (error) { toast.error(error.message); continue; }
-        urls.push(supabase.storage.from("vendors").getPublicUrl(path).data.publicUrl);
+        const form = new FormData();
+        form.append("kind", "vendor_submission");
+        form.append("file", file);
+        const { data, error } = await supabase.functions.invoke("public-media-upload", { body: form });
+        if (error || !data?.publicUrl) { toast.error(error?.message || data?.error || "Échec de l'envoi"); continue; }
+        urls.push(data.publicUrl);
       }
       if (kind === "photos") setPhotos(prev => [...prev, ...urls]);
       else setVideos(prev => [...prev, ...urls]);

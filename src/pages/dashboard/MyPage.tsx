@@ -7,6 +7,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { mergePageDraft } from "@/lib/pageDraft";
 import { ENVELOPE_REVEALS, ENVELOPE_CARD_RATIO, envelopeInitials, envelopeNames, envelopeReveal } from "@/lib/envelope";
 import { FitPhoto } from "@/components/public/FitPhoto";
+import { HexColorInput } from "@/components/dashboard/HexColorInput";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { useWedding } from "@/hooks/useWedding";
@@ -365,12 +366,14 @@ export default function MyPage() {
                       <div className="text-xs" style={{ color: p.primary }}>{p.name}</div>
                     </button>
                   ))}
-                  <label className="flex items-center gap-2 text-xs">
-                    <input type="color" value={f.primary_color || "#000"} onChange={e => setF({ ...f, primary_color: e.target.value })} className="w-10 h-10" /> Couleur principale
-                  </label>
-                  <label className="flex items-center gap-2 text-xs">
-                    <input type="color" value={f.secondary_color || "#fff"} onChange={e => setF({ ...f, secondary_color: e.target.value })} className="w-10 h-10" /> Couleur fond
-                  </label>
+                  <div className="block text-xs">
+                    <span className="mb-1 block">Couleur principale</span>
+                    <HexColorInput label="Couleur principale" value={f.primary_color || "#000000"} onChange={hex => setF({ ...f, primary_color: hex })} />
+                  </div>
+                  <div className="block text-xs">
+                    <span className="mb-1 block">Couleur fond</span>
+                    <HexColorInput label="Couleur fond" value={f.secondary_color || "#ffffff"} onChange={hex => setF({ ...f, secondary_color: hex })} />
+                  </div>
                 </div>
                 <div className="border-t border-border pt-4">
                   <div className="text-xs uppercase tracking-widest text-foreground/60 mb-2">Palette de couleurs du mariage (s'affiche sur la page)</div>
@@ -402,9 +405,9 @@ export default function MyPage() {
                     <div className="flex flex-wrap gap-3 items-start">
                       {(f.palette_colors || []).map((c: string, i: number) => (
                         <div key={i} className="relative group flex flex-col items-center gap-1">
-                          <input type="color" value={c} onChange={e => { const arr = [...f.palette_colors]; arr[i] = e.target.value; setF({ ...f, palette_colors: arr }); }} className="w-12 h-12 rounded-full border-2 border-border cursor-pointer" style={{ backgroundColor: c }} />
-                          <span className="text-[10px] text-foreground/60 max-w-[64px] text-center leading-tight">{nameFromHex(c)}</span>
-                          <button onClick={() => setF({ ...f, palette_colors: f.palette_colors.filter((_: any, j: number) => j !== i) })} className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-white rounded-full text-[10px] opacity-0 group-hover:opacity-100">×</button>
+                          <HexColorInput compact label={`Pastille ${i + 1}`} value={c} onChange={hex => { const arr = [...f.palette_colors]; arr[i] = hex; setF({ ...f, palette_colors: arr }); }} />
+                          <span className="text-[10px] text-foreground/60 max-w-[92px] text-center leading-tight">{nameFromHex(c)}</span>
+                          <button aria-label={`Retirer la pastille ${i + 1}`} onClick={() => setF({ ...f, palette_colors: f.palette_colors.filter((_: any, j: number) => j !== i) })} className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground rounded-full text-[10px] opacity-0 group-hover:opacity-100 focus:opacity-100">×</button>
                         </div>
                       ))}
                       {(f.palette_colors || []).length < 6 && (

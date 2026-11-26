@@ -10,6 +10,7 @@ import { InvitationRenderer } from "@/invitations/InvitationRenderer";
 import { lovusThemeOverrides, toWeddingData } from "@/invitations/mapWedding";
 import { INVITATION_FONTS, resolveTheme } from "@/invitations/theme";
 import { PhotoFitDialog } from "@/components/dashboard/PhotoFitDialog";
+import { HexColorInput } from "@/components/dashboard/HexColorInput";
 import { LOVUS_LIMITS, LOVUS_SECTIONS, STORY_SHAPES, photoFitOf, resolveLovusContent, resolveLovusOrder, type LovusContent, type LovusSectionId } from "@/invitations/lovusContent";
 import type { InvitationTheme } from "@/invitations/types";
 
@@ -240,9 +241,9 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
             <p className="text-xs text-foreground/60">Les boutons et le fond suivent la « Palette personnalisée » de Ma page (couleur principale et couleur fond).</p>
             <div className="grid grid-cols-3 gap-2">
               {([["primary", "Couleur des textes"]] as const).map(([k, l]) => (
-                <label key={k} className="text-xs"><span className={lbl}>{l}</span>
-                  <input type="color" value={theme[k]} onChange={(e) => { setTheme({ ...theme, [k]: e.target.value }); setDirty(true); }} className="w-full h-10" />
-                </label>
+                <div key={k} className="text-xs"><span className={lbl}>{l}</span>
+                  <HexColorInput label={l} value={theme[k]} onChange={(hex) => { setTheme({ ...theme, [k]: hex }); setDirty(true); }} />
+                </div>
               ))}
             </div>
             {([["headingFont", "Police des titres"], ["bodyFont", "Police du texte"]] as const).map(([k, l]) => (

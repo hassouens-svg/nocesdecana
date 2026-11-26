@@ -1,5 +1,15 @@
 // Small French color-name lookup + palette extraction from an image.
 
+/** Accept #RGB or #RRGGBB, with or without the leading hash. */
+export function normalizeHexColor(value: string): string | null {
+  const match = value.trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!match) return null;
+  const raw = match[1].length === 3
+    ? match[1].split("").map((char) => char + char).join("")
+    : match[1];
+  return `#${raw.toUpperCase()}`;
+}
+
 const NAMED_COLORS: { name: string; hex: string; aliases?: string[] }[] = [
   { name: "Blanc", hex: "#ffffff" },
   { name: "Ivoire", hex: "#f5efe0" },

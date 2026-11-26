@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FitPhoto } from "@/components/public/FitPhoto";
+import { FitPhoto, useImageRatio } from "@/components/public/FitPhoto";
 import { photoFitOf, type LovusContent } from "./lovusContent";
 import type { WeddingData } from "./types";
 import { formatWeddingDate } from "./sections";
@@ -16,7 +16,13 @@ export function CoutureHero({ data, content: c, slides, active, onSlide, onConti
   const reduce = useReducedMotion();
   const [replay, setReplay] = useState(0);
   const d = c.display;
-  return <section className="lv-couture-hero" aria-label="Accueil de l’invitation">
+  const ratio = useImageRatio(slides[active]);
+  const safeRatio = ratio && Number.isFinite(ratio) && ratio > 0 ? ratio : 4 / 3;
+  const photoStyle = {
+    "--lv-photo-ratio": safeRatio,
+    "--lv-photo-max": `${safeRatio * 70}svh`,
+  } as CSSProperties;
+  return <section className="lv-couture-hero" aria-label="Accueil de l’invitation" style={photoStyle}>
     <div className="lv-curtain-art" aria-hidden="true" />
     <div className="lv-couture-photo">
       {slides.map((src, i) => {

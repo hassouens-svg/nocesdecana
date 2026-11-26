@@ -1,0 +1,39 @@
+.lovus-couture {
+  --lv-ink: var(--inv-on-secondary);
+  --lv-satin: color-mix(in srgb, var(--inv-secondary) 86%, var(--inv-accent));
+  --lv-edge: color-mix(in srgb, var(--inv-accent) 70%, var(--inv-secondary));
+  --lv-shadow: color-mix(in srgb, var(--inv-primary) 22%, transparent);
+  color: var(--lv-ink);
+}
+.lv-couture-hero { position: relative; padding: 6rem 12% calc(3rem * var(--lv-sp, 1)); text-align: center; min-height: min(90svh, 1000px); background: var(--inv-secondary); }
+.lv-couture-photo { position: relative; width: min(100%, 900px); height: min(56svh, 660px); min-height: 240px; margin: auto; overflow: hidden; border: 2px solid var(--lv-edge); border-radius: 45% 45% 0 0; box-shadow: 0 14px 45px var(--lv-shadow); }
+.lv-couture-names { font-family: var(--inv-heading); font-size: calc(58px * var(--lv-fs, 1)); line-height: 1.15; overflow-wrap: anywhere; color: var(--inv-accent); margin-top: 1.2rem; }
+.lv-couture-subtitle { font-size: calc(13px * var(--lv-fs, 1)); margin-top: .75rem; color: var(--lv-ink); }
+.lv-curtain-art { position: absolute; inset: 0; background: var(--lv-curtain-image) center / 100% 100% no-repeat; pointer-events: none; z-index: 2; }
+.lv-curtain-art::after { content: ''; position: absolute; inset: 0; background: var(--inv-accent); mask: var(--lv-curtain-image) center / 100% 100% no-repeat; mix-blend-mode: color; opacity: .48; }
+.lv-opening-curtain { position: absolute; top: 0; bottom: 0; width: 50.5%; z-index: 5; background: repeating-linear-gradient(90deg, var(--lv-satin) 0%, var(--inv-secondary) 9%, var(--lv-edge) 15%, var(--lv-satin) 22%); box-shadow: inset 0 0 45px var(--lv-shadow); border-inline: 1px solid var(--lv-edge); pointer-events: none; }
+.lv-opening-curtain.left { left: 0; }
+.lv-opening-curtain.right { right: 0; }
+.lv-couture-controls { position: absolute; inset: 45% 5% auto; display: flex; justify-content: space-between; z-index: 3; pointer-events: none; }
+.lv-couture-controls button { pointer-events: auto; background: var(--inv-accent); color: var(--inv-on-accent); border-radius: 50%; }
+.lv-curtain-replay { position: absolute; bottom: 12px; right: 14px; z-index: 3; color: var(--inv-accent); background: var(--inv-secondary); border: 1px solid var(--lv-edge); }
+.lovus-couture [data-lovus-part]:not([data-lovus-part="hero"]):not([data-lovus-part="footer"]) { position: relative; isolation: isolate; background: var(--inv-secondary); }
+.lovus-couture [data-lovus-part]:not([data-lovus-part="hero"]):not([data-lovus-part="footer"])::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--lv-floral-image) center / 100% 100% no-repeat; opacity: .7; }
+.lovus-couture [data-lovus-part] > section { position: relative; background: transparent !important; padding-inline: 12%; }
+.lovus-couture [data-lovus-part="story"] h2 { text-align: center; color: var(--inv-accent) !important; }
+.lv-story-photo { position: relative; flex-shrink: 0; width: min(100%, 380px); overflow: hidden; border: 2px solid var(--lv-edge); box-shadow: 0 12px 36px var(--lv-shadow); }
+.lv-story-photo.arch { aspect-ratio: 3/4; border-radius: 50% 50% 0 0; }
+.lv-story-photo.circle { aspect-ratio: 1; border-radius: 50%; }
+.lv-story-photo.rounded { aspect-ratio: 4/5; border-radius: 8px; }
+.lv-story-photo.square { aspect-ratio: 1; }
+.lv-whole-photo { object-fit: contain !important; }
+.lovus-couture [data-lovus-part="story"] p { text-align: center; }
+.lovus-couture [data-lovus-part]::before { mask-image: linear-gradient(90deg, var(--inv-primary), transparent 13%, transparent 87%, var(--inv-primary)); }
+.lovus-couture [data-lovus-part] > section h2 { overflow-wrap: anywhere; }
+.lovus-couture [data-lovus-part="couple"] img, .lovus-couture [data-lovus-part="events"] img, .lovus-couture [data-lovus-part="program"] img { border: 2px solid var(--lv-edge); border-radius: 45% 45% 0 0; }
+.lovus-couture [data-lovus-part="gallery"] img { border: 1px solid var(--lv-edge); }
+.lovus-couture [data-lovus-part="couple"] > section { margin-top: 0; padding-top: calc(4rem * var(--lv-sp, 1)); }
+.lovus-couture [data-lovus-part="couple"] > section > div > span { display: none; }
+@media (min-width: 768px) { .lv-couture-names { font-size: calc(76px * var(--lv-fs, 1)); } .lv-curtain-art { background-size: 100% 100%; } }
+@media (max-width: 600px) { .lv-couture-hero { padding-inline: 12%; min-height: 88svh; } .lv-couture-names { font-size: min(calc(42px * var(--lv-fs, 1)), 38px); } .lv-curtain-art { mask-image: linear-gradient(90deg, var(--inv-primary) 5%, transparent 14%, transparent 86%, var(--inv-primary) 95%); } .lovus-couture [data-lovus-part] > section { padding-inline: 12%; } .lv-story-photo { max-width: 300px; } }
+@media (prefers-reduced-motion: reduce) { .lv-opening-curtain { display: none; } }

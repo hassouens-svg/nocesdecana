@@ -22,7 +22,7 @@ export const INVITATION_TEMPLATES: InvitationTemplateDef[] = [
   {
     id: "lovus-3",
     name: "Lovus 3",
-    description: "Prénoms sur diaporama, lieux sur fond sombre, grandes sections mariée et marié.",
+    description: "Rideaux de satin animés, décors fleuris et photos encadrées, dans les couleurs de votre mariage.",
     defaultTheme: LOVUS_THEME,
     component: Lovus3,
   },

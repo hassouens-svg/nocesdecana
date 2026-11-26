@@ -178,7 +178,7 @@ export default function WeddingPage() {
   // Lovus chosen: the public site IS the Lovus invitation (single experience)
   const lovusTpl = isLovus(wedding.invitation_template) ? getInvitationTemplate(wedding.invitation_template) ?? undefined : undefined;
   if (lovusTpl && !templateOverride) {
-    return <>{envelopeOverlay}<InvitationRenderer template={lovusTpl} data={toWeddingData(wedding, null)} themeOverrides={lovusThemeOverrides(wedding)} /></>;
+    return <>{envelopeOverlay}<InvitationRenderer template={lovusTpl} data={toWeddingData(wedding, null)} themeOverrides={lovusThemeOverrides(wedding)} introReady={!envelopeOverlay} /></>;
   }
 
   if (weddingDate && rsvpDeadline && new Date() < rsvpDeadline) {

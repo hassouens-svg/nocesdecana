@@ -1,6 +1,6 @@
 import lovusThumb from "@/assets/lovus/hero-2.jpg";
 import lovusThumb2 from "@/assets/lovus/bride.jpg";
-import lovusThumb3 from "@/assets/lovus/hero-1.jpg";
+import lovusCurtainThumb from "@/assets/lovus/curtains.asset.json";
 import { INVITATION_TEMPLATES, isLovus } from "@/invitations/registry";
 import { LovusEditorPanel } from "@/pages/dashboard/LovusEditor";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -319,7 +319,7 @@ export default function MyPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {INVITATION_TEMPLATES.map((t) => {
                     const active = (wedding as any).invitation_template === t.id;
-                    const thumb = t.id === "lovus-2" ? lovusThumb2 : t.id === "lovus-3" ? lovusThumb3 : lovusThumb;
+                    const thumb = t.id === "lovus-2" ? lovusThumb2 : t.id === "lovus-3" ? lovusCurtainThumb.url : lovusThumb;
                     return (
                   <div key={t.id} className={`border ${active ? "border-gold-dark ring-2 ring-gold-dark" : "border-border"} bg-card flex flex-col`}>
                     <div className="relative aspect-[3/4] overflow-hidden">

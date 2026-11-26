@@ -69,6 +69,8 @@ export interface TemplateProps {
   preview?: boolean;
   /** Full-size demo with sample data: animations play, RSVP is not sent */
   demo?: boolean;
+  /** Start a staged introduction only once the shared envelope has opened. */
+  introReady?: boolean;
 }
 
 export interface InvitationTemplateDef {

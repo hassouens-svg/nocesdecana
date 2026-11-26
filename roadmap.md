@@ -1,4 +1,5 @@
 # Tâches
+- [x] Lovus 3 : rideaux animés après l’enveloppe, décor floral assorti au thème, photos adaptatives et fonctions partagées ; aperçu avec données réelles et RSVP ouverts sur ordinateur et mobile (images CDN servies localement pour cet essai).
 - [x] Lovus 1 : accueil en deux parties (photos encadrées en haut, « X & Y vous invitent » en dessous) ; vérifié mobile et ordinateur.
 - [x] Mail de confirmation RSVP : même programme que le site (photos d'étapes Lovus, étapes vides et programme masqué exclus).
 - [x] Permettre de placer les textes d’accueil du haut au bas avec mouvement doux de la photo.

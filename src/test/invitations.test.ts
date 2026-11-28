@@ -35,9 +35,25 @@ describe("invitation base", () => {
 });
 
 import { getInvitationTemplate, INVITATION_TEMPLATES } from "@/invitations/registry";
-describe("Lovus", () => {
-  it("is the only animated invitation template", () => {
-    expect(INVITATION_TEMPLATES.map((t) => t.id)).toEqual(["lovus", "lovus-2", "lovus-3"]);
+describe("Animated templates", () => {
+  it("offers the three Lovus variants and Royal Élégance", () => {
+    expect(INVITATION_TEMPLATES.map((t) => t.id)).toEqual(["lovus", "lovus-2", "lovus-3", "royal-elegance"]);
+  });
+
+  it("keeps the Lovus editor reserved to the Lovus variants", async () => {
+    const { isLovus } = await import("@/invitations/registry");
+    expect(isLovus("lovus-3")).toBe(true);
+    expect(isLovus("royal-elegance")).toBe(false);
+    expect(getInvitationTemplate("royal-elegance")?.name).toBe("Royal Élégance");
+  });
+});
+
+import { TEMPLATES } from "@/lib/templates";
+describe("Premium site templates", () => {
+  it("still exist so Ma page can offer them next to the animated ones", () => {
+    expect(TEMPLATES.filter((t) => t.tier === "premium").map((t) => t.id)).toEqual(
+      ["editorial-blanc", "cinema-doree", "noir-couture", "ivory-elegance", "midnight-garden", "blush-moderne"],
+    );
   });
 });
 

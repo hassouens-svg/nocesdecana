@@ -155,6 +155,16 @@ export default function MyPage() {
 
   if (!wedding || !f) return null;
 
+  /** Choosing a site template switches off any animated invitation template, otherwise the animated one keeps showing. */
+  const pickSiteTemplate = async (t: (typeof TEMPLATES)[number]) => {
+    const hadAnimated = !!(f.invitation_template || (wedding as any).invitation_template);
+    setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary, font_pair: t.fontPair, invitation_template: null });
+    if (!hadAnimated) return;
+    const { error } = await supabase.from("weddings").update({ invitation_template: null } as any).eq("id", wedding.id);
+    if (error) toast.error("Impossible d'enregistrer");
+    else { refresh(); setPreviewKey((k) => k + 1); toast.success(`${t.name} choisi : enregistrez la page pour appliquer ses couleurs`); }
+  };
+
   const save = async () => {
     const { error } = await supabase.from("weddings").update({
       template_id: f.template_id, primary_color: f.primary_color, secondary_color: f.secondary_color, font_pair: f.font_pair,
@@ -305,8 +315,8 @@ export default function MyPage() {
                     <TemplateCard
                       key={t.id}
                       template={t}
-                      selected={f.template_id === t.id}
-                      onSelect={() => setF({ ...f, template_id: t.id, primary_color: t.palette.primary, secondary_color: t.palette.secondary, font_pair: t.fontPair })}
+                      selected={!f.invitation_template && f.template_id === t.id}
+                      onSelect={() => pickSiteTemplate(t)}
                       onPreview={() => window.open(`/${wedding.slug}?template=${t.id}&intro=0`, '_blank')}
                     />
                   ))}
@@ -323,6 +333,18 @@ export default function MyPage() {
                     const thumb = t.id === "lovus-2" ? lovusThumb2 : t.id === "lovus-3" ? lovusCurtainThumb.url : lovusThumb;
                     return (
                   <div key={t.id} className={`border ${active ? "border-gold-dark ring-2 ring-gold-dark" : "border-border"} bg-card flex flex-col`}>
+                    {t.id === "royal-elegance" ? (
+                    <div className="relative aspect-[3/4] overflow-hidden flex items-center justify-center" style={{ background: "#FAF6EE" }}>
+                      <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold tracking-widest bg-gold text-primary-foreground">{active ? "ACTIF" : "PREMIUM"}</span>
+                      <div className="w-16 h-16 rounded-full flex items-center justify-center shadow-lg" style={{ background: "radial-gradient(circle at 35% 30%, #E6C886, #C9A45C 55%, #8E6C2E)" }}>
+                        <span style={{ fontFamily: "Pinyon Script", color: "#3B2F2A", fontSize: 26 }}>{envelopeInitials(wedding.partner1_name, wedding.partner2_name, wedding.envelope_monogram)}</span>
+                      </div>
+                      <div className="absolute bottom-4 inset-x-0 text-center px-2">
+                        <div className="text-[9px] tracking-[0.3em]" style={{ color: "#C9A45C" }}>ENVELOPPE ANIMÉE</div>
+                        <div style={{ fontFamily: "Pinyon Script", color: "#3B2F2A", fontSize: 24 }}>{t.name}</div>
+                      </div>
+                    </div>
+                    ) : (
                     <div className="relative aspect-[3/4] overflow-hidden">
                       <img src={thumb} alt={t.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-foreground/40" />
@@ -333,6 +355,7 @@ export default function MyPage() {
                         <div className="text-[10px] leading-snug mt-1 opacity-90 hidden sm:block">{t.description}</div>
                       </div>
                     </div>
+                    )}
                     <div className="p-2 flex flex-wrap gap-1 justify-between items-center">
                       <button onClick={() => window.open(active ? `/${wedding.slug}` : `/invitation-apercu/${t.id}`, "_blank")} className="text-[11px] uppercase tracking-widest border border-gold-dark px-2 py-1">Aperçu</button>
                       {!active && <button onClick={async () => {
@@ -347,6 +370,15 @@ export default function MyPage() {
                   </div>
                     );
                   })}
+                  {TEMPLATES.filter(t => t.tier === 'premium').map(t => (
+                    <TemplateCard
+                      key={t.id}
+                      template={t}
+                      selected={!f.invitation_template && f.template_id === t.id}
+                      onSelect={() => pickSiteTemplate(t)}
+                      onPreview={() => window.open(`/${wedding.slug}?template=${t.id}&intro=0`, '_blank')}
+                    />
+                  ))}
                 </div>
                 {isLovus(f.invitation_template) && <p className="mt-3 text-xs text-foreground/60">Les 3 modèles Lovus partagent les mêmes textes, photos et réglages : vous pouvez passer de l'un à l'autre sans rien perdre.</p>}
                 {isLovus(f.invitation_template) && (
@@ -721,7 +753,7 @@ export default function MyPage() {
             <Section title="Contenu principal">
               <Field label="Message d'accueil (court)"><input value={f.welcome_message || ""} onChange={e => setF({ ...f, welcome_message: e.target.value })} className="input" /></Field>
               <Field label="Notre histoire"><textarea value={f.story_text || ""} onChange={e => setF({ ...f, story_text: e.target.value })} rows={5} className="input" /></Field>
-              {isLovus(f.invitation_template) ? <Button asChild variant="outline"><a href="/dashboard/cadeaux">Cadeaux & dons</a></Button> : <><Field label="Don / cagnotte — texte"><input value={f.donation_text || ""} onChange={e => setF({ ...f, donation_text: e.target.value })} className="input" /></Field>
+              {f.invitation_template && INVITATION_TEMPLATES.some(t => t.id === f.invitation_template) ? <Button asChild variant="outline"><a href="/dashboard/cadeaux">Cadeaux & dons</a></Button> : <><Field label="Don / cagnotte — texte"><input value={f.donation_text || ""} onChange={e => setF({ ...f, donation_text: e.target.value })} className="input" /></Field>
               <Field label="Don — label bouton"><input value={f.donation_button_label || ""} onChange={e => setF({ ...f, donation_button_label: e.target.value })} className="input" /></Field>
               <Field label="Don — URL externe"><input value={f.donation_url || ""} onChange={e => setF({ ...f, donation_url: e.target.value })} className="input" placeholder="https://…" /></Field>
               </>}
@@ -998,7 +1030,7 @@ export default function MyPage() {
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="bg-card border border-border overflow-hidden">
             <div className="p-3 bg-secondary text-xs uppercase tracking-widest text-foreground/60 flex justify-between items-center gap-2">
-              <span className="truncate">Aperçu live · {isLovus(f.invitation_template) ? INVITATION_TEMPLATES.find(t => t.id === f.invitation_template)?.name : TEMPLATES.find(t => t.id === f.template_id)?.name}{previewMode === "envelope" && " · Enveloppe"}</span>
+              <span className="truncate">Aperçu live · {INVITATION_TEMPLATES.find(t => t.id === f.invitation_template)?.name ?? TEMPLATES.find(t => t.id === f.template_id)?.name}{previewMode === "envelope" && " · Enveloppe"}</span>
               <div className="flex items-center gap-2">
                 {f.envelope_intro_enabled && (
                   <button onClick={() => setPreviewMode(previewMode === "envelope" ? "site" : "envelope")} className="text-[10px] uppercase tracking-widest border border-border px-2 py-1 hover:border-gold-dark">

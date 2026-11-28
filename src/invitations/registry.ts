@@ -1,4 +1,5 @@
 import Lovus, { Lovus2, Lovus3 } from "./templates/Lovus";
+import RoyalElegance from "./templates/RoyalElegance";
 import type { InvitationTemplateDef } from "./types";
 
 const LOVUS_THEME = { primary: "#626570", secondary: "#FFFFFF", accent: "#D4AF37", headingFont: "Allura", bodyFont: "Merriweather" };
@@ -25,6 +26,13 @@ export const INVITATION_TEMPLATES: InvitationTemplateDef[] = [
     description: "Rideaux de satin animés, décors fleuris et photos encadrées, dans les couleurs de votre mariage.",
     defaultTheme: LOVUS_THEME,
     component: Lovus3,
+  },
+  {
+    id: "royal-elegance",
+    name: "Royal Élégance",
+    description: "Papier ivoire, ornements dorés et sceau de cire. Classique, religieux, chic.",
+    defaultTheme: { primary: "#3B2F2A", secondary: "#FAF6EE", accent: "#C9A45C", headingFont: "Pinyon Script", bodyFont: "Cormorant Garamond" },
+    component: RoyalElegance,
   },
 ];
 

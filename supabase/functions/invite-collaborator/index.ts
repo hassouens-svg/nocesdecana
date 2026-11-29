@@ -1,5 +1,6 @@
-// Owner of a wedding creates an organisation access (max 3) for someone: account with email + password,
-// collaborator row, and an automatic email with the access details.
+// Owner of a wedding creates an organisation access for someone: account with email + password,
+// collaborator row (optionally linked to poles, with full rights or rights on those poles only),
+// and an automatic email with the access details and a link straight to their pole.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3.23.8'
@@ -11,6 +12,8 @@ const Body = z.object({
   email: z.string().trim().email().max(255),
   password: z.string().min(8).max(72),
   loginUrl: z.string().url().max(300).optional(),
+  poleIds: z.array(z.string().uuid()).max(50).optional(),
+  scope: z.enum(['all', 'poles']).optional(),
 })
 
 const json = (body: unknown, status = 200) =>
@@ -34,8 +37,16 @@ Deno.serve(async (req) => {
     const { data: isAdmin } = await sb.from('admins').select('id').eq('user_id', caller.id).maybeSingle()
     if (wedding.user_id !== caller.id && !isAdmin) return json({ error: 'Seul le compte des mariés peut créer des accès.' }, 403)
 
-    const { count } = await sb.from('wedding_collaborators').select('id', { count: 'exact', head: true }).eq('wedding_id', weddingId)
-    if ((count ?? 0) >= 3) return json({ error: 'Vous avez déjà 3 accès. Retirez-en un pour en ajouter un autre.' }, 400)
+    // Poles must belong to this wedding; "poles only" rights need at least one pole.
+    const askedPoles = [...new Set(parsed.data.poleIds || [])]
+    let poles: { id: string; name: string }[] = []
+    if (askedPoles.length) {
+      const { data } = await sb.from('team_poles').select('id, name, position').eq('wedding_id', weddingId).in('id', askedPoles).order('position')
+      poles = (data || []) as any[]
+      if (poles.length !== askedPoles.length) return json({ error: 'Un des pôles choisis est introuvable.' }, 400)
+    }
+    const scope = parsed.data.scope === 'poles' ? 'poles' : 'all'
+    if (scope === 'poles' && !poles.length) return json({ error: 'Choisissez au moins un pôle pour un accès limité à ses pôles.' }, 400)
 
     // Existing account? Link it without touching its password.
     const { data: existingId } = await sb.rpc('find_auth_user_id', { _email: email })
@@ -54,6 +65,7 @@ Deno.serve(async (req) => {
 
     const { data: row, error: insErr } = await sb.from('wedding_collaborators').insert({
       wedding_id: weddingId, user_id: userId, first_name: firstName, last_name: lastName, email, invited_by: caller.id,
+      pole_ids: poles.map((p) => p.id), scope,
     }).select('*').single()
     if (insErr) {
       if (newAccount) await sb.auth.admin.deleteUser(userId!)
@@ -63,6 +75,14 @@ Deno.serve(async (req) => {
 
     const inviterName = [caller.user_metadata?.first_name, caller.user_metadata?.last_name].filter(Boolean).join(' ')
       || `${wedding.partner1_name} & ${wedding.partner2_name}`
+    const loginUrl = parsed.data.loginUrl || 'https://nocesdecana.app/connexion'
+    // Link to the person's pole: login page, then Tâches › Par pôle opened on their first pole.
+    let poleUrl = ''
+    if (poles.length) {
+      const u = new URL(loginUrl)
+      u.searchParams.set('redirect', `/dashboard/taches?wedding=${weddingId}&pole=${poles[0].id}`)
+      poleUrl = u.toString()
+    }
     const { error: mailErr } = await sb.functions.invoke('send-transactional-email', {
       body: {
         templateName: 'collaborator-invite',
@@ -76,7 +96,10 @@ Deno.serve(async (req) => {
           email,
           password: newAccount ? password : '',
           existingAccount: !newAccount,
-          loginUrl: parsed.data.loginUrl || 'https://nocesdecana.app/connexion',
+          loginUrl,
+          poleNames: poles.map((p) => p.name),
+          poleUrl,
+          scope,
         },
       },
     })

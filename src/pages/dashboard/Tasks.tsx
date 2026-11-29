@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
-import { useWedding } from "@/hooks/useWedding";
+import { useWedding, setActiveWedding } from "@/hooks/useWedding";
+import { useSearchParams } from "react-router-dom";
+import { isPoleLimited } from "@/lib/collaborators";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Plus, X, Sparkles, Users, ListChecks, GanttChart, Wallet,
@@ -27,8 +29,15 @@ const TABS = ["Vue d'ensemble", "Tableau", "Par pôle", "Pôles & Équipe", "Gan
 type Tab = typeof TABS[number];
 
 export default function Tasks() {
-  const { wedding } = useWedding();
-  const [tab, setTab] = useState<Tab>("Vue d'ensemble");
+  const { wedding, collaborator, refresh } = useWedding();
+  const [params] = useSearchParams();
+  // Link from an access email: /dashboard/taches?wedding=…&pole=… opens « Par pôle » on that pole.
+  const linkWedding = params.get("wedding");
+  const linkPole = params.get("pole");
+  const [tab, setTab] = useState<Tab>(linkPole ? "Par pôle" : "Vue d'ensemble");
+  useEffect(() => {
+    if (wedding && linkWedding && wedding.id !== linkWedding) { setActiveWedding(linkWedding); refresh(); }
+  }, [wedding?.id, linkWedding]);
   const [tasks, setTasks] = useState<any[]>([]);
   const [poles, setPoles] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
@@ -232,6 +241,13 @@ export default function Tasks() {
 
   return (
     <DashboardLayout title="Gestion de projet">
+      {isPoleLimited(collaborator) && (
+        <div className="mb-4 border border-gold/40 bg-gold/5 p-3 text-xs text-foreground/70">
+          Vous voyez toute l'organisation. Vous pouvez modifier {(collaborator.pole_ids || []).length > 1 ? "vos pôles" : "votre pôle"}{" "}
+          <strong>{poles.filter((p) => (collaborator.pole_ids || []).includes(p.id)).map((p) => p.name).join(", ")}</strong>{" "}
+          : tâches, membres de l'équipe, réunions et fiche du pôle. Le reste est en lecture seule.
+        </div>
+      )}
       <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <div className="flex gap-1 bg-secondary/40 p-1 rounded">
           {TABS.map(t => (
@@ -306,6 +322,8 @@ export default function Tasks() {
       {tab === "Par pôle" && (
         <PoleBoard
           wedding={wedding}
+          collaborator={collaborator}
+          initialPoleId={linkPole}
           poles={poles}
           members={members}
           tasks={tasks}

@@ -15,7 +15,7 @@ import { Link } from "react-router-dom";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import { splitTaskLines } from "@/lib/taskLines";
-import { collaboratorName } from "@/lib/collaborators";
+import { canEditPole, collaboratorName, isPoleLimited } from "@/lib/collaborators";
 
 const DEFAULT_FOLDERS = [
   { name: "Comptes rendus", format: "minutes" },
@@ -28,6 +28,9 @@ const TASK_STATUS_LABELS: Record<string, string> = {
 
 export default function MeetingMinutes() {
   const { wedding, user, collaborator } = useWedding();
+  // Access limited to some poles: new documents go to their first pole, and only their poles can be chosen.
+  const poleLimited = isPoleLimited(collaborator);
+  const myDefaultPole: string | null = poleLimited ? (collaborator?.pole_ids || [])[0] ?? null : null;
   const editorName =
     collaboratorName(collaborator) ||
     (user?.user_metadata?.first_name as string) ||
@@ -109,7 +112,7 @@ export default function MeetingMinutes() {
       wedding_id: wedding.id,
       title: fmt === "mission" ? "Nouvelle fiche de mission" : "Nouvelle réunion",
       meeting_date: today, content_html: "",
-      folder_id: folder?.id || null, doc_format: fmt,
+      folder_id: folder?.id || null, doc_format: fmt, pole_id: myDefaultPole,
     } as any).select().single();
     if (error) { toast.error("Erreur création"); return; }
     setList((l) => [data, ...l]);
@@ -169,7 +172,7 @@ export default function MeetingMinutes() {
       const { data, error } = await supabase.from("meeting_minutes").insert({
         wedding_id: wedding.id, title, meeting_date, content_html: finalHtml,
         detected_entities: { names: detectedNames, poles: detectedPoles } as any,
-        folder_id: folder?.id || null, doc_format: folder?.format || "minutes",
+        folder_id: folder?.id || null, doc_format: folder?.format || "minutes", pole_id: myDefaultPole,
       } as any).select().single();
       if (error) throw error;
       setList((l) => [data, ...l]);
@@ -714,8 +717,8 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
                 <div>
                   <label className="text-xs uppercase tracking-widest text-foreground/50">Pôle concerné</label>
                   <select value={active.pole_id || ""} onChange={(e) => setActive({ ...active, pole_id: e.target.value || null })} className="w-full mt-1 px-3 py-2 border border-border bg-background">
-                    <option value="">Toutes les équipes</option>
-                    {poles.map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
+                    {!poleLimited && <option value="">Toutes les équipes</option>}
+                    {poles.filter((p) => canEditPole(collaborator, p.id) || p.id === active.pole_id).map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
                   </select>
                 </div>
                 <div className="md:col-span-3">
@@ -736,8 +739,8 @@ ${due ? `<div style="color:#666;font-size:13px;margin-top:4px;">${escapeHtml(due
                 <div>
                   <label className="text-xs uppercase tracking-widest text-foreground/50">Pôle concerné</label>
                   <select value={active.pole_id || ""} onChange={(e) => setActive({ ...active, pole_id: e.target.value || null })} className="w-full mt-1 px-3 py-2 border border-border bg-background">
-                    <option value="">Toutes les équipes</option>
-                    {poles.map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
+                    {!poleLimited && <option value="">Toutes les équipes</option>}
+                    {poles.filter((p) => canEditPole(collaborator, p.id) || p.id === active.pole_id).map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
                   </select>
                 </div>
                 <div className="md:col-span-3">

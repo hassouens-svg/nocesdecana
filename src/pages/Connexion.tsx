@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { safeRedirect } from "@/lib/collaborators";
+import { setActiveWedding } from "@/hooks/useWedding";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { DemoButton } from "@/components/demo/DemoButton";
@@ -8,6 +10,9 @@ import { Loader2 } from "lucide-react";
 
 const Connexion = () => {
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  // Link from an access email (e.g. straight to the person's pole), same-site paths only.
+  const redirect = safeRedirect(params.get("redirect"));
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
   const [loading, setLoading] = useState(false);
@@ -45,7 +50,11 @@ const Connexion = () => {
       // Check if wedding exists → go to dashboard, sinon onboarding
       // The dashboard finds the couple's own wedding or the ones shared through an organisation access,
       // and sends everyone else to the onboarding / organiser space.
-      nav("/dashboard");
+      if (redirect) {
+        const weddingId = new URLSearchParams(redirect.split("?")[1] || "").get("wedding");
+        if (weddingId) setActiveWedding(weddingId);
+      }
+      nav(redirect || "/dashboard");
     } catch (err) {
       toast.error(humanError(err));
     } finally {

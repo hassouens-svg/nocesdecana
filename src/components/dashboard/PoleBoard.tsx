@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { TaskBoard } from "@/components/dashboard/TaskBoard";
 import { TaskModal } from "@/components/dashboard/TaskModal";
+import { canEditPole, isPoleLimited } from "@/lib/collaborators";
 
 export const TASK_STATUSES = [
   { id: "todo", label: "À faire", color: "bg-secondary text-foreground/70" },
@@ -19,8 +20,8 @@ export const TASK_STATUSES = [
 const fullName = (m: any) => [m?.first_name, m?.last_name].filter(Boolean).join(" ").trim();
 
 /* =========================== POLE CARDS GRID =========================== */
-export function PoleBoard({ wedding, poles, members, tasks, taskAssignees, taskPoles = {}, onChange }: any) {
-  const [openPoleId, setOpenPoleId] = useState<string | null>(null);
+export function PoleBoard({ wedding, poles, members, tasks, taskAssignees, taskPoles = {}, onChange, collaborator = null, initialPoleId = null }: any) {
+  const [openPoleId, setOpenPoleId] = useState<string | null>(initialPoleId);
 
   // Une tâche appartient à un pôle si c'est son pôle principal OU si elle y est rattachée (multi-pôles)
   const tasksForPole = (pid: string) =>
@@ -37,6 +38,7 @@ export function PoleBoard({ wedding, poles, members, tasks, taskAssignees, taskP
         tasks={tasksForPole(openPole.id)}
         taskAssignees={taskAssignees}
         taskPoles={taskPoles}
+        canEdit={canEditPole(collaborator, openPole.id)}
         onBack={() => setOpenPoleId(null)}
         onChange={onChange}
       />
@@ -68,6 +70,9 @@ export function PoleBoard({ wedding, poles, members, tasks, taskAssignees, taskP
             className="text-left bg-card border border-border p-5 hover:shadow-soft transition-all"
             style={{ borderTop: `3px solid ${p.color}` }}
           >
+            {isPoleLimited(collaborator) && canEditPole(collaborator, p.id) && (
+              <span className="inline-block mb-2 px-2 py-0.5 text-[10px] uppercase tracking-widest bg-gold text-primary-foreground">Votre pôle</span>
+            )}
             <div className="flex items-start justify-between gap-2">
               <h3 className="display text-xl leading-tight">{p.name}</h3>
               <span className="w-3 h-3 rounded-full shrink-0 mt-1.5" style={{ background: p.color }} />
@@ -99,7 +104,7 @@ export function PoleBoard({ wedding, poles, members, tasks, taskAssignees, taskP
 }
 
 /* ============================= POLE DETAIL ============================= */
-function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, taskPoles = {}, onBack, onChange }: any) {
+function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, taskPoles = {}, onBack, onChange, canEdit = true }: any) {
   const [mission, setMission] = useState(pole.mission || "");
   const [description, setDescription] = useState(pole.description || "");
   const [respId, setRespId] = useState(pole.responsible_member_id || "");
@@ -196,20 +201,20 @@ function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, taskP
         <button onClick={onBack} className="flex items-center gap-2 text-sm text-foreground/60 hover:text-foreground">
           <ArrowLeft className="w-4 h-4" /> Tous les pôles
         </button>
-        <div className="flex gap-2">
+        {canEdit ? <div className="flex gap-2">
           <button onClick={() => setImportOpen(true)} className="flex items-center gap-2 px-3 py-2 border border-border bg-card text-xs md:text-sm hover:bg-secondary">
             <Upload className="w-4 h-4 text-gold-dark" /> Importer un document
           </button>
           <button onClick={savePole} disabled={saving} className="flex items-center gap-2 px-3 py-2 bg-soft-black text-ivory text-xs md:text-sm disabled:opacity-50">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Enregistrer
           </button>
-        </div>
+        </div> : <span className="text-xs text-foreground/60 border border-border px-3 py-2">Lecture seule : ce pôle n'est pas le vôtre</span>}
       </div>
 
       {/* Fiche pôle */}
       <div className="bg-card border border-border p-5" style={{ borderTop: `3px solid ${pole.color}` }}>
         <h2 className="display text-2xl mb-4">{pole.name}</h2>
-        <div className="grid md:grid-cols-2 gap-4">
+        <fieldset disabled={!canEdit} className="grid md:grid-cols-2 gap-4 disabled:opacity-80">
           <div>
             <label className="text-[10px] uppercase tracking-widest text-foreground/50">Mission principale</label>
             <input value={mission} onChange={e => setMission(e.target.value)} placeholder="Ex. Garantir le bon déroulé de la cérémonie"
@@ -228,8 +233,11 @@ function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, taskP
               placeholder="Périmètre, objectifs, points d'attention…"
               className="w-full mt-1 bg-background border border-border px-3 py-2 text-sm" />
           </div>
-        </div>
+        </fieldset>
       </div>
+
+      {/* Équipe du pôle : ajout direct, visible aussi dans Pôles & Équipe */}
+      <PoleTeam wedding={wedding} pole={pole} members={members} canEdit={canEdit} onChange={onChange} />
 
       {/* Résumé statuts */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -260,7 +268,7 @@ function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, taskP
                 <LayoutGrid className="w-3.5 h-3.5" /> Kanban
               </button>
             </div>
-            <button onClick={addRow} className="text-xs px-3 py-1.5 bg-soft-black text-ivory flex items-center gap-1"><Plus className="w-3 h-3" /> Ligne</button>
+            {canEdit && <button onClick={addRow} className="text-xs px-3 py-1.5 bg-soft-black text-ivory flex items-center gap-1"><Plus className="w-3 h-3" /> Ligne</button>}
           </div>
         </div>
         {view === "kanban" ? (
@@ -323,6 +331,83 @@ function PoleDetail({ wedding, pole, poles, members, tasks, taskAssignees, taskP
           onClose={() => setImportOpen(false)}
           onDone={() => { setImportOpen(false); onChange(); }}
         />
+      )}
+    </div>
+  );
+}
+
+/* ============================== POLE TEAM ============================== */
+/* Team members of this pole. Added here = same team_members rows as « Pôles & Équipe ». */
+function PoleTeam({ wedding, pole, members, canEdit, onChange }: any) {
+  const team = members.filter((m: any) => m.pole_id === pole.id);
+  const empty = { first_name: "", last_name: "", email: "", phone: "", role_label: "" };
+  const [f, setF] = useState(empty);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!f.first_name.trim()) { toast.error("Prénom requis"); return; }
+    setBusy(true);
+    const { error } = await supabase.from("team_members").insert({
+      wedding_id: wedding.id, pole_id: pole.id,
+      first_name: f.first_name.trim(), last_name: f.last_name.trim() || null,
+      email: f.email.trim() || null, phone: f.phone.trim() || null, role_label: f.role_label.trim() || null,
+    });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`${f.first_name.trim()} ajouté·e à l'équipe ${pole.name}`);
+    setF(empty); setOpen(false); onChange();
+  };
+
+  const remove = async (m: any) => {
+    if (!window.confirm(`Retirer ${fullName(m)} de l'équipe ? La personne est supprimée de Pôles & Équipe.`)) return;
+    const { error } = await supabase.from("team_members").delete().eq("id", m.id);
+    if (error) toast.error(error.message); else onChange();
+  };
+
+  const input = "bg-background border border-border px-3 py-2 text-sm";
+  return (
+    <div className="bg-card border border-border">
+      <div className="flex items-center justify-between gap-2 flex-wrap p-4 border-b border-border">
+        <h3 className="display text-xl flex items-center gap-2"><Users className="w-4 h-4 text-gold-dark" /> Équipe du pôle <span className="text-sm text-foreground/50">({team.length})</span></h3>
+        {canEdit && !open && (
+          <button onClick={() => setOpen(true)} className="text-xs px-3 py-1.5 bg-soft-black text-ivory flex items-center gap-1"><Plus className="w-3 h-3" /> Membre</button>
+        )}
+      </div>
+      {open && (
+        <form onSubmit={add} className="p-4 border-b border-border grid grid-cols-2 gap-3">
+          <input aria-label="Prénom" required maxLength={80} placeholder="Prénom *" value={f.first_name} onChange={e => setF({ ...f, first_name: e.target.value })} className={input} />
+          <input aria-label="Nom" maxLength={80} placeholder="Nom" value={f.last_name} onChange={e => setF({ ...f, last_name: e.target.value })} className={input} />
+          <input aria-label="Email" type="email" maxLength={255} placeholder="Email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} className={input} />
+          <input aria-label="Téléphone" maxLength={40} placeholder="Téléphone" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} className={input} />
+          <input aria-label="Rôle" maxLength={80} placeholder="Rôle (ex. Placement des invités)" value={f.role_label} onChange={e => setF({ ...f, role_label: e.target.value })} className={`${input} col-span-2`} />
+          <div className="col-span-2 flex justify-end gap-2">
+            <button type="button" onClick={() => { setOpen(false); setF(empty); }} className="px-3 py-1.5 border border-border text-xs flex items-center gap-1"><X className="w-3 h-3" /> Annuler</button>
+            <button type="submit" disabled={busy} className="px-3 py-1.5 bg-soft-black text-ivory text-xs flex items-center gap-1 disabled:opacity-50">
+              {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />} Ajouter à l'équipe
+            </button>
+          </div>
+        </form>
+      )}
+      {team.length === 0 ? (
+        <p className="p-4 text-sm text-foreground/50">Aucun membre dans ce pôle pour l'instant.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {team.map((m: any) => (
+            <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+              <div className="min-w-0">
+                <div className="font-medium">{fullName(m)}{pole.responsible_member_id === m.id && <span className="ml-2 text-[10px] uppercase tracking-widest text-gold-dark">Responsable</span>}</div>
+                <div className="text-xs text-foreground/60 truncate">{[m.role_label, m.email, m.phone].filter(Boolean).join(" · ") || "—"}</div>
+              </div>
+              {canEdit && (
+                <button type="button" onClick={() => remove(m)} aria-label={`Retirer ${fullName(m)} de l'équipe`} className="text-foreground/50 hover:text-destructive shrink-0">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

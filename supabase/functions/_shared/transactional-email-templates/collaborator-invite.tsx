@@ -13,7 +13,16 @@ interface Props {
   password?: string
   existingAccount?: boolean
   loginUrl?: string
+  /** Poles this access was created for (empty = whole wedding) */
+  poleNames?: string[]
+  /** Login link that opens Tâches › Par pôle on the person's pole */
+  poleUrl?: string
+  /** 'all' = edits everything, 'poles' = sees everything, edits only their poles */
+  scope?: 'all' | 'poles'
 }
+
+const listNames = (names: string[]) =>
+  names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}`
 
 const gold = '#C9A961'
 const ivory = '#FAF7F2'
@@ -22,8 +31,12 @@ const soft = '#1A1A1A'
 export const CollaboratorInviteEmail = ({
   firstName = '', partner1 = '', partner2 = '', inviterName = '', email = '', password = '',
   existingAccount = false, loginUrl = 'https://nocesdecana.app/connexion',
+  poleNames = [], poleUrl = '', scope = 'all',
 }: Props) => {
   const couple = [partner1, partner2].filter(Boolean).join(' & ') || 'des mariés'
+  const poles = (poleNames || []).filter(Boolean)
+  const poleLabel = poles.length > 1 ? `les pôles ${listNames(poles)}` : poles.length ? `le pôle ${poles[0]}` : ''
+  const limited = scope === 'poles' && poles.length > 0
   return (
     <Html lang="fr">
       <Head />
@@ -40,8 +53,16 @@ export const CollaboratorInviteEmail = ({
           <Text style={{ fontSize: '16px', color: '#333', lineHeight: '1.6' }}>Bonjour {firstName || 'à vous'},</Text>
           <Text style={{ fontSize: '15px', color: '#444', lineHeight: '1.6' }}>
             {inviterName ? <><strong>{inviterName}</strong> vous invite</> : 'Vous êtes invité·e'} à participer à l'organisation du mariage de <strong>{couple}</strong> sur Noces de Cana.
-            Vous pourrez tout voir et tout modifier : invités, budget, tâches, plan de table, menus, page d'invitation…
+            {!poles.length && ' Vous pourrez tout voir et tout modifier : invités, budget, tâches, plan de table, menus, page d\'invitation…'}
           </Text>
+          {poles.length > 0 && (
+            <Text style={{ fontSize: '15px', color: '#444', lineHeight: '1.6' }}>
+              Ces accès ont été créés pour <strong>{poleLabel}</strong>.{' '}
+              {limited
+                ? <>Vous voyez toute l'organisation du mariage, et vous gérez {poles.length > 1 ? 'vos pôles' : 'votre pôle'} : tâches, membres de votre équipe, réunions et fiche du pôle.</>
+                : <>Vous pouvez tout voir et tout modifier sur le mariage, et vous retrouvez directement {poles.length > 1 ? 'vos pôles' : 'votre pôle'} avec le bouton ci-dessous.</>}
+            </Text>
+          )}
 
           <div style={{ backgroundColor: '#ffffff', border: `1px solid ${gold}55`, padding: '20px', margin: '20px 0' }}>
             <Text style={{ fontSize: '12px', color: gold, letterSpacing: '2px', textTransform: 'uppercase' as const, margin: '0 0 12px' }}>Vos accès</Text>
@@ -52,8 +73,8 @@ export const CollaboratorInviteEmail = ({
           </div>
 
           <Section style={{ textAlign: 'center' as const, margin: '28px 0' }}>
-            <Button href={loginUrl} style={{ backgroundColor: soft, color: ivory, padding: '14px 28px', textDecoration: 'none', fontSize: '13px', letterSpacing: '2px', textTransform: 'uppercase' as const }}>
-              Me connecter
+            <Button href={poleUrl || loginUrl} style={{ backgroundColor: soft, color: ivory, padding: '14px 28px', textDecoration: 'none', fontSize: '13px', letterSpacing: '2px', textTransform: 'uppercase' as const }}>
+              {poleUrl ? (poles.length > 1 ? 'Accéder à mes pôles' : 'Accéder à mon pôle') : 'Me connecter'}
             </Button>
           </Section>
 
@@ -74,6 +95,12 @@ export const CollaboratorInviteEmail = ({
 export const template = {
   component: CollaboratorInviteEmail,
   displayName: 'Invitation à organiser',
-  subject: (d: Props) => `Vous êtes invité·e à organiser le mariage de ${[d?.partner1, d?.partner2].filter(Boolean).join(' & ') || 'vos proches'}`,
-  previewData: { firstName: 'Claire', partner1: 'Emmanuella', partner2: 'Hass', inviterName: 'Emmanuella', email: 'claire@example.com', password: 'Mariage2027!', loginUrl: 'https://nocesdecana.app/connexion' },
+  subject: (d: Props) => {
+    const couple = [d?.partner1, d?.partner2].filter(Boolean).join(' & ') || 'vos proches'
+    const poles = (d?.poleNames || []).filter(Boolean)
+    return poles.length
+      ? `Vos accès pour ${poles.length > 1 ? `les pôles ${listNames(poles)}` : `le pôle ${poles[0]}`} — mariage de ${couple}`
+      : `Vous êtes invité·e à organiser le mariage de ${couple}`
+  },
+  previewData: { firstName: 'Claire', partner1: 'Emmanuella', partner2: 'Hass', inviterName: 'Emmanuella', email: 'claire@example.com', password: 'Mariage2027!', loginUrl: 'https://nocesdecana.app/connexion', poleNames: ['Cérémonie'], poleUrl: 'https://nocesdecana.app/connexion?redirect=%2Fdashboard%2Ftaches', scope: 'poles' },
 } satisfies TemplateEntry

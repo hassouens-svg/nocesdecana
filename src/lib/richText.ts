@@ -67,6 +67,25 @@ export function sanitizeRichText(input?: string | null): string {
   return Array.from(root.childNodes).map(serializeNode).join("");
 }
 
+const PASTED_TEXT_COLOR = "#1C1A17";
+
+/** Keep useful formatting from the clipboard, but never import its text colour. */
+export function sanitizePastedRichText(input?: string | null): string {
+  const clean = sanitizeRichText(input);
+  if (!clean) return "";
+  if (typeof DOMParser === "undefined") {
+    return `<span style="color:${PASTED_TEXT_COLOR}">${clean}</span>`;
+  }
+  const doc = new DOMParser().parseFromString(`<div>${clean}</div>`, "text/html");
+  const root = doc.body.firstElementChild;
+  if (!root) return "";
+  root.querySelectorAll<HTMLElement>("[style]").forEach((el) => {
+    el.style.removeProperty("color");
+    if (!el.getAttribute("style")?.trim()) el.removeAttribute("style");
+  });
+  return `<span style="color:${PASTED_TEXT_COLOR}">${root.innerHTML}</span>`;
+}
+
 export function stripRichText(input?: string | null): string {
   if (!input) return "";
   if (!hasRichMarkup(input)) return input;

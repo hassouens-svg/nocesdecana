@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ClipboardEvent } from "react";
 import { Bold, Italic, Eraser } from "lucide-react";
-import { hasRichMarkup, sanitizeRichText } from "@/lib/richText";
+import { hasRichMarkup, sanitizePastedRichText, sanitizeRichText } from "@/lib/richText";
 
 interface RichTextEditorProps {
   value: string;
@@ -91,6 +91,18 @@ export default function RichTextEditor({ value, onChange, placeholder = "Écrive
     restoreSelection();
     document.execCommand("styleWithCSS", false, "true");
     document.execCommand(cmd, false, arg);
+    saveSelection();
+    emit();
+  };
+
+  const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const clipboard = event.clipboardData;
+    const html = clipboard.getData("text/html");
+    const source = html && hasRichMarkup(html) ? html : clipboard.getData("text/plain");
+    const clean = sanitizePastedRichText(source);
+    if (!clean) return;
+    document.execCommand("insertHTML", false, clean);
     saveSelection();
     emit();
   };
@@ -210,6 +222,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Écrive
         contentEditable
         suppressContentEditableWarning
         data-placeholder={placeholder}
+        onPaste={handlePaste}
         onInput={emit}
         onKeyUp={saveSelection}
         onMouseUp={saveSelection}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasRichMarkup, sanitizeRichText, stripRichText } from "./richText";
+import { hasRichMarkup, sanitizePastedRichText, sanitizeRichText, stripRichText } from "./richText";
 
 describe("richText", () => {
   it("preserves bold, color, font-family, font-size and line breaks", () => {
@@ -18,6 +18,17 @@ describe("richText", () => {
     expect(clean).not.toContain("onclick");
     expect(clean).not.toContain("script");
     expect(clean).toContain("Texte");
+  });
+
+  it("pastes copied text in black instead of importing an invisible white colour", () => {
+    const copied = '<p><span style="color:#ffffff;font-size:18px"><strong>Texte biblique</strong></span></p><p><font color="white">Second paragraphe</font></p>';
+    const clean = sanitizePastedRichText(copied);
+    expect(clean).toContain('style="color:#1C1A17"');
+    expect(clean).toContain("<strong>Texte biblique</strong>");
+    expect(clean).toMatch(/font-size:\s*18px/);
+    expect(clean).toContain("Second paragraphe");
+    expect(clean).not.toContain("#ffffff");
+    expect(clean).not.toContain("color:white");
   });
 
   it("extracts plain text with line breaks for PDF", () => {

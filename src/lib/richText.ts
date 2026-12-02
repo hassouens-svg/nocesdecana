@@ -67,23 +67,11 @@ export function sanitizeRichText(input?: string | null): string {
   return Array.from(root.childNodes).map(serializeNode).join("");
 }
 
-const PASTED_TEXT_COLOR = "#1C1A17";
-
-/** Keep useful formatting from the clipboard, but never import its text colour. */
+/** Paste only text and line breaks so the invitation's own typography always applies. */
 export function sanitizePastedRichText(input?: string | null): string {
-  const clean = sanitizeRichText(input);
-  if (!clean) return "";
-  if (typeof DOMParser === "undefined") {
-    return `<span style="color:${PASTED_TEXT_COLOR}">${clean}</span>`;
-  }
-  const doc = new DOMParser().parseFromString(`<div>${clean}</div>`, "text/html");
-  const root = doc.body.firstElementChild;
-  if (!root) return "";
-  root.querySelectorAll<HTMLElement>("[style]").forEach((el) => {
-    el.style.removeProperty("color");
-    if (!el.getAttribute("style")?.trim()) el.removeAttribute("style");
-  });
-  return `<span style="color:${PASTED_TEXT_COLOR}">${root.innerHTML}</span>`;
+  const text = stripRichText(input);
+  if (!text) return "";
+  return escapeHtml(text).replace(/\n/g, "<br />");
 }
 
 export function stripRichText(input?: string | null): string {

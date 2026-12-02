@@ -107,6 +107,20 @@ export default function RichTextEditor({ value, onChange, placeholder = "Écrive
     emit();
   };
 
+  const clearFormatting = () => {
+    restoreSelection();
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    if (range.collapsed) return;
+    const holder = document.createElement("div");
+    holder.appendChild(range.extractContents());
+    const plain = sanitizePastedRichText(holder.innerHTML);
+    document.execCommand("insertHTML", false, plain);
+    saveSelection();
+    emit();
+  };
+
   const applyInlineStyle = (prop: "fontFamily" | "fontSize" | "color", val: string) => {
     restoreSelection();
     const sel = window.getSelection();
@@ -124,6 +138,11 @@ export default function RichTextEditor({ value, onChange, placeholder = "Écrive
     if (val) span.style[prop] = val;
     try {
       span.appendChild(range.extractContents());
+      const cssProp = { fontFamily: "font-family", fontSize: "font-size", color: "color" }[prop];
+      span.querySelectorAll<HTMLElement>("[style]").forEach((child) => {
+        child.style.removeProperty(cssProp);
+        if (!child.getAttribute("style")?.trim()) child.removeAttribute("style");
+      });
       range.insertNode(span);
       sel.removeAllRanges();
       const next = document.createRange();
@@ -208,9 +227,9 @@ export default function RichTextEditor({ value, onChange, placeholder = "Écrive
 
         <button
           type="button"
-          title="Effacer la mise en forme"
+          title="Effacer la mise en forme et revenir au style du site"
           aria-label="Effacer la mise en forme"
-          onMouseDown={(e) => { e.preventDefault(); saveSelection(); runCmd("removeFormat"); }}
+          onMouseDown={(e) => { e.preventDefault(); saveSelection(); clearFormatting(); }}
           className="h-8 w-8 ml-auto flex items-center justify-center border border-border bg-background hover:bg-muted text-foreground/70"
         >
           <Eraser className="w-3.5 h-3.5" />

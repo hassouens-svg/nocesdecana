@@ -20,15 +20,13 @@ describe("richText", () => {
     expect(clean).toContain("Texte");
   });
 
-  it("pastes copied text in black instead of importing an invisible white colour", () => {
+  it("pastes plain text so the site's own colour and typography apply", () => {
     const copied = '<p><span style="color:#ffffff;font-size:18px"><strong>Texte biblique</strong></span></p><p><font color="white">Second paragraphe</font></p>';
     const clean = sanitizePastedRichText(copied);
-    expect(clean).toContain('style="color:#1C1A17"');
-    expect(clean).toContain("<strong>Texte biblique</strong>");
-    expect(clean).toMatch(/font-size:\s*18px/);
-    expect(clean).toContain("Second paragraphe");
-    expect(clean).not.toContain("#ffffff");
-    expect(clean).not.toContain("color:white");
+    expect(clean).toBe("Texte biblique<br />Second paragraphe");
+    expect(clean).not.toContain("style=");
+    expect(clean).not.toContain("font-family");
+    expect(clean).not.toContain("<strong>");
   });
 
   it("extracts plain text with line breaks for PDF", () => {

@@ -24,6 +24,7 @@ export type Database = {
           type: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           actor_name?: string | null
@@ -51,6 +52,7 @@ export type Database = {
           id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -79,6 +81,7 @@ export type Database = {
           vendor_name: string | null
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           actual_amount?: number | null
           category: string
@@ -132,6 +135,7 @@ export type Database = {
           title: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_amount?: number | null
@@ -180,6 +184,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -218,6 +223,7 @@ export type Database = {
           updated_at: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           format?: string
@@ -257,6 +263,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -289,6 +296,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -317,6 +325,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -342,6 +351,7 @@ export type Database = {
           token: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -377,6 +387,7 @@ export type Database = {
           view_count: number
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_analyzed?: boolean
           ai_confidence?: string | null
@@ -433,6 +444,7 @@ export type Database = {
           title: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -474,6 +486,7 @@ export type Database = {
           side: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -527,6 +540,7 @@ export type Database = {
           photo_url: string | null
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           guest_id?: string | null
@@ -607,6 +621,7 @@ export type Database = {
           table_id: string | null
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           access_token?: string
           answered_by_id?: string | null
@@ -733,6 +748,7 @@ export type Database = {
           id: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           author: string
           content: string
@@ -770,6 +786,7 @@ export type Database = {
           updated_by_name: string | null
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           attendees?: string | null
           content_html?: string
@@ -843,7 +860,7 @@ export type Database = {
       }
       menus: {
         Row: {
-          cocktail_items: Json
+          cocktail_items: NonNullable<Json>
           created_at: string
           cuisine_styles: string[]
           desserts: Json | null
@@ -860,8 +877,9 @@ export type Database = {
           starters: Json | null
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
-          cocktail_items?: Json
+          cocktail_items?: NonNullable<Json>
           created_at?: string
           cuisine_styles?: string[]
           desserts?: Json | null
@@ -879,7 +897,7 @@ export type Database = {
           wedding_id: string
         }
         Update: {
-          cocktail_items?: Json
+          cocktail_items?: NonNullable<Json>
           created_at?: string
           cuisine_styles?: string[]
           desserts?: Json | null
@@ -917,6 +935,7 @@ export type Database = {
           note: string | null
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -948,6 +967,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           reminders?: boolean
           rsvp_received?: boolean
@@ -977,7 +997,7 @@ export type Database = {
           length: number
           name: string
           notes: string | null
-          position_3d: Json
+          position_3d: NonNullable<Json>
           position_x: number | null
           position_y: number | null
           radius: number
@@ -987,6 +1007,7 @@ export type Database = {
           wedding_id: string
           width: number
         }
+        ComputedFields: never
         Insert: {
           capacity?: number
           chair_count?: number | null
@@ -997,7 +1018,7 @@ export type Database = {
           length?: number
           name: string
           notes?: string | null
-          position_3d?: Json
+          position_3d?: NonNullable<Json>
           position_x?: number | null
           position_y?: number | null
           radius?: number
@@ -1017,7 +1038,7 @@ export type Database = {
           length?: number
           name?: string
           notes?: string | null
-          position_3d?: Json
+          position_3d?: NonNullable<Json>
           position_x?: number | null
           position_y?: number | null
           radius?: number
@@ -1040,6 +1061,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company?: string | null
           created_at?: string
@@ -1076,6 +1098,7 @@ export type Database = {
           updated_at: string | null
           welcome_video_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           cgu_text?: string | null
           checklist_template_enabled?: boolean
@@ -1114,6 +1137,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -1146,6 +1170,7 @@ export type Database = {
           plan_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -1193,6 +1218,7 @@ export type Database = {
           updated_at: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_months?: number
@@ -1236,15 +1262,16 @@ export type Database = {
           created_at: string
           filename: string | null
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           updated_at: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           filename?: string | null
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           updated_at?: string
           wedding_id: string
         }
@@ -1252,7 +1279,7 @@ export type Database = {
           created_at?: string
           filename?: string | null
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           updated_at?: string
           wedding_id?: string
         }
@@ -1277,6 +1304,7 @@ export type Database = {
           updated_at: string
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_seconds?: number | null
@@ -1307,6 +1335,7 @@ export type Database = {
           id: string
           photo_id: string
         }
+        ComputedFields: never
         Insert: {
           author_name: string
           content: string
@@ -1343,6 +1372,7 @@ export type Database = {
           subject: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1375,6 +1405,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1397,6 +1428,7 @@ export type Database = {
           member_id: string
           task_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           member_id: string
@@ -1430,6 +1462,7 @@ export type Database = {
           pole_id: string
           task_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           pole_id: string
@@ -1480,6 +1513,7 @@ export type Database = {
           title: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           budget_item_id?: string | null
@@ -1568,6 +1602,7 @@ export type Database = {
           share_token: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -1615,6 +1650,7 @@ export type Database = {
           responsible_member_id: string | null
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -1664,6 +1700,7 @@ export type Database = {
           timeline_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           comment?: string | null
@@ -1714,6 +1751,7 @@ export type Database = {
           vendor_id: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           contacted_at?: string | null
           created_at?: string
@@ -1773,6 +1811,7 @@ export type Database = {
           website: string | null
           youtube_url: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           approved_vendor_id?: string | null
@@ -1850,6 +1889,7 @@ export type Database = {
           wedding_id: string | null
           youtube_url: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           city?: string | null
@@ -1924,9 +1964,12 @@ export type Database = {
           id: string
           invited_by: string | null
           last_name: string
+          pole_ids: string[]
+          scope: string
           user_id: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1934,6 +1977,8 @@ export type Database = {
           id?: string
           invited_by?: string | null
           last_name?: string
+          pole_ids?: string[]
+          scope?: string
           user_id: string
           wedding_id: string
         }
@@ -1944,6 +1989,8 @@ export type Database = {
           id?: string
           invited_by?: string | null
           last_name?: string
+          pole_ids?: string[]
+          scope?: string
           user_id?: string
           wedding_id?: string
         }
@@ -1968,6 +2015,7 @@ export type Database = {
           updated_at: string
           wedding_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -2002,7 +2050,7 @@ export type Database = {
         Row: {
           accent_color: string | null
           accommodations: Json | null
-          african_ambiance_images: Json
+          african_ambiance_images: NonNullable<Json>
           african_dot_text: string | null
           african_dresscode_text: string | null
           african_families_text: string | null
@@ -2047,18 +2095,18 @@ export type Database = {
           envelope_reveal: string
           envelope_seal_color: string | null
           envelope_style: string | null
-          features_enabled: Json
+          features_enabled: NonNullable<Json>
           floating_photos: string[]
           floating_photos_enabled: boolean
           font_pair: string | null
           hero_image_url: string | null
           id: string
-          invitation_content: Json
+          invitation_content: NonNullable<Json>
           invitation_gallery: string[]
           invitation_pdf_parts: Json | null
           invitation_quote: string | null
           invitation_template: string | null
-          invitation_theme: Json
+          invitation_theme: NonNullable<Json>
           is_demo: boolean
           is_suspended: boolean
           is_traditional_african: boolean
@@ -2079,7 +2127,7 @@ export type Database = {
           notify_rsvp: boolean
           notify_tasks: boolean
           page_password: string | null
-          palette_colors: Json
+          palette_colors: NonNullable<Json>
           palette_image_url: string | null
           partner1_email: string | null
           partner1_name: string
@@ -2098,8 +2146,8 @@ export type Database = {
           reception_message: string | null
           reception_parking: string | null
           reception_time: string | null
-          room_3d_config: Json
-          room_canvas: Json
+          room_3d_config: NonNullable<Json>
+          room_canvas: NonNullable<Json>
           room_length: number | null
           room_shape: string | null
           room_width: number | null
@@ -2110,18 +2158,18 @@ export type Database = {
           rsvp_companions_message_visible: boolean
           rsvp_deadline: string | null
           rsvp_dietary_enabled: boolean
-          rsvp_notices: Json
+          rsvp_notices: NonNullable<Json>
           rsvp_personal_message: string | null
           rsvp_personal_only: boolean
           rsvp_questions: Json | null
           secondary_color: string | null
-          section_images: Json
+          section_images: NonNullable<Json>
           sections_enabled: Json | null
           slug: string
           souvenirs_cover_path: string | null
           souvenirs_public: boolean
           souvenirs_tagline: string | null
-          story_chapters: Json
+          story_chapters: NonNullable<Json>
           story_image_url: string | null
           story_text: string | null
           table_page_button_label: string | null
@@ -2141,10 +2189,11 @@ export type Database = {
           welcome_message: string | null
           welcome_notes: string | null
         }
+        ComputedFields: never
         Insert: {
           accent_color?: string | null
           accommodations?: Json | null
-          african_ambiance_images?: Json
+          african_ambiance_images?: NonNullable<Json>
           african_dot_text?: string | null
           african_dresscode_text?: string | null
           african_families_text?: string | null
@@ -2189,18 +2238,18 @@ export type Database = {
           envelope_reveal?: string
           envelope_seal_color?: string | null
           envelope_style?: string | null
-          features_enabled?: Json
+          features_enabled?: NonNullable<Json>
           floating_photos?: string[]
           floating_photos_enabled?: boolean
           font_pair?: string | null
           hero_image_url?: string | null
           id?: string
-          invitation_content?: Json
+          invitation_content?: NonNullable<Json>
           invitation_gallery?: string[]
           invitation_pdf_parts?: Json | null
           invitation_quote?: string | null
           invitation_template?: string | null
-          invitation_theme?: Json
+          invitation_theme?: NonNullable<Json>
           is_demo?: boolean
           is_suspended?: boolean
           is_traditional_african?: boolean
@@ -2221,7 +2270,7 @@ export type Database = {
           notify_rsvp?: boolean
           notify_tasks?: boolean
           page_password?: string | null
-          palette_colors?: Json
+          palette_colors?: NonNullable<Json>
           palette_image_url?: string | null
           partner1_email?: string | null
           partner1_name: string
@@ -2240,8 +2289,8 @@ export type Database = {
           reception_message?: string | null
           reception_parking?: string | null
           reception_time?: string | null
-          room_3d_config?: Json
-          room_canvas?: Json
+          room_3d_config?: NonNullable<Json>
+          room_canvas?: NonNullable<Json>
           room_length?: number | null
           room_shape?: string | null
           room_width?: number | null
@@ -2252,18 +2301,18 @@ export type Database = {
           rsvp_companions_message_visible?: boolean
           rsvp_deadline?: string | null
           rsvp_dietary_enabled?: boolean
-          rsvp_notices?: Json
+          rsvp_notices?: NonNullable<Json>
           rsvp_personal_message?: string | null
           rsvp_personal_only?: boolean
           rsvp_questions?: Json | null
           secondary_color?: string | null
-          section_images?: Json
+          section_images?: NonNullable<Json>
           sections_enabled?: Json | null
           slug: string
           souvenirs_cover_path?: string | null
           souvenirs_public?: boolean
           souvenirs_tagline?: string | null
-          story_chapters?: Json
+          story_chapters?: NonNullable<Json>
           story_image_url?: string | null
           story_text?: string | null
           table_page_button_label?: string | null
@@ -2286,7 +2335,7 @@ export type Database = {
         Update: {
           accent_color?: string | null
           accommodations?: Json | null
-          african_ambiance_images?: Json
+          african_ambiance_images?: NonNullable<Json>
           african_dot_text?: string | null
           african_dresscode_text?: string | null
           african_families_text?: string | null
@@ -2331,18 +2380,18 @@ export type Database = {
           envelope_reveal?: string
           envelope_seal_color?: string | null
           envelope_style?: string | null
-          features_enabled?: Json
+          features_enabled?: NonNullable<Json>
           floating_photos?: string[]
           floating_photos_enabled?: boolean
           font_pair?: string | null
           hero_image_url?: string | null
           id?: string
-          invitation_content?: Json
+          invitation_content?: NonNullable<Json>
           invitation_gallery?: string[]
           invitation_pdf_parts?: Json | null
           invitation_quote?: string | null
           invitation_template?: string | null
-          invitation_theme?: Json
+          invitation_theme?: NonNullable<Json>
           is_demo?: boolean
           is_suspended?: boolean
           is_traditional_african?: boolean
@@ -2363,7 +2412,7 @@ export type Database = {
           notify_rsvp?: boolean
           notify_tasks?: boolean
           page_password?: string | null
-          palette_colors?: Json
+          palette_colors?: NonNullable<Json>
           palette_image_url?: string | null
           partner1_email?: string | null
           partner1_name?: string
@@ -2382,8 +2431,8 @@ export type Database = {
           reception_message?: string | null
           reception_parking?: string | null
           reception_time?: string | null
-          room_3d_config?: Json
-          room_canvas?: Json
+          room_3d_config?: NonNullable<Json>
+          room_canvas?: NonNullable<Json>
           room_length?: number | null
           room_shape?: string | null
           room_width?: number | null
@@ -2394,18 +2443,18 @@ export type Database = {
           rsvp_companions_message_visible?: boolean
           rsvp_deadline?: string | null
           rsvp_dietary_enabled?: boolean
-          rsvp_notices?: Json
+          rsvp_notices?: NonNullable<Json>
           rsvp_personal_message?: string | null
           rsvp_personal_only?: boolean
           rsvp_questions?: Json | null
           secondary_color?: string | null
-          section_images?: Json
+          section_images?: NonNullable<Json>
           sections_enabled?: Json | null
           slug?: string
           souvenirs_cover_path?: string | null
           souvenirs_public?: boolean
           souvenirs_tagline?: string | null
-          story_chapters?: Json
+          story_chapters?: NonNullable<Json>
           story_image_url?: string | null
           story_text?: string | null
           table_page_button_label?: string | null
@@ -2432,7 +2481,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_site_stats: { Args: never; Returns: Json }
+      admin_site_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       can_write_wedding_folder: {
         Args: { _folder: string; _user_id: string }
         Returns: boolean
@@ -2441,11 +2490,22 @@ export type Database = {
         Args: { _guest_id: string; _token: string; _value: boolean }
         Returns: undefined
       }
+      collaborator_manages_pole: {
+        Args: { _pole_id: string; _user_id: string; _wedding_id: string }
+        Returns: boolean
+      }
+      collaborator_manages_task: {
+        Args: { _task_id: string; _user_id: string }
+        Returns: boolean
+      }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
-      email_queue_dispatch: { Args: never; Returns: undefined }
+      email_queue_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
@@ -2513,7 +2573,7 @@ export type Database = {
           length: number
           name: string
           notes: string | null
-          position_3d: Json
+          position_3d: NonNullable<Json>
           position_x: number | null
           position_y: number | null
           radius: number
@@ -2576,7 +2636,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      get_public_config: { Args: never; Returns: Json }
+      get_public_config: { Args: Record<PropertyKey, never>; Returns: Json }
       get_public_envelope: {
         Args: { _wedding_id: string }
         Returns: {
@@ -2609,7 +2669,7 @@ export type Database = {
       get_public_menus: {
         Args: { _wedding_id: string }
         Returns: {
-          cocktail_items: Json
+          cocktail_items: NonNullable<Json>
           created_at: string
           cuisine_styles: string[]
           desserts: Json | null
@@ -2669,7 +2729,7 @@ export type Database = {
         }[]
       }
       get_public_souvenir_weddings: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           cover_path: string
           id: string
@@ -2791,7 +2851,7 @@ export type Database = {
         Returns: {
           accent_color: string | null
           accommodations: Json | null
-          african_ambiance_images: Json
+          african_ambiance_images: NonNullable<Json>
           african_dot_text: string | null
           african_dresscode_text: string | null
           african_families_text: string | null
@@ -2836,18 +2896,18 @@ export type Database = {
           envelope_reveal: string
           envelope_seal_color: string | null
           envelope_style: string | null
-          features_enabled: Json
+          features_enabled: NonNullable<Json>
           floating_photos: string[]
           floating_photos_enabled: boolean
           font_pair: string | null
           hero_image_url: string | null
           id: string
-          invitation_content: Json
+          invitation_content: NonNullable<Json>
           invitation_gallery: string[]
           invitation_pdf_parts: Json | null
           invitation_quote: string | null
           invitation_template: string | null
-          invitation_theme: Json
+          invitation_theme: NonNullable<Json>
           is_demo: boolean
           is_suspended: boolean
           is_traditional_african: boolean
@@ -2868,7 +2928,7 @@ export type Database = {
           notify_rsvp: boolean
           notify_tasks: boolean
           page_password: string | null
-          palette_colors: Json
+          palette_colors: NonNullable<Json>
           palette_image_url: string | null
           partner1_email: string | null
           partner1_name: string
@@ -2887,8 +2947,8 @@ export type Database = {
           reception_message: string | null
           reception_parking: string | null
           reception_time: string | null
-          room_3d_config: Json
-          room_canvas: Json
+          room_3d_config: NonNullable<Json>
+          room_canvas: NonNullable<Json>
           room_length: number | null
           room_shape: string | null
           room_width: number | null
@@ -2899,18 +2959,18 @@ export type Database = {
           rsvp_companions_message_visible: boolean
           rsvp_deadline: string | null
           rsvp_dietary_enabled: boolean
-          rsvp_notices: Json
+          rsvp_notices: NonNullable<Json>
           rsvp_personal_message: string | null
           rsvp_personal_only: boolean
           rsvp_questions: Json | null
           secondary_color: string | null
-          section_images: Json
+          section_images: NonNullable<Json>
           sections_enabled: Json | null
           slug: string
           souvenirs_cover_path: string | null
           souvenirs_public: boolean
           souvenirs_tagline: string | null
-          story_chapters: Json
+          story_chapters: NonNullable<Json>
           story_image_url: string | null
           story_text: string | null
           table_page_button_label: string | null
@@ -2963,6 +3023,10 @@ export type Database = {
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_wedding_collaborator: {
+        Args: { _user_id: string; _wedding_id: string }
+        Returns: boolean
+      }
+      is_wedding_full_collaborator: {
         Args: { _user_id: string; _wedding_id: string }
         Returns: boolean
       }
@@ -3053,7 +3117,10 @@ export type Database = {
         Args: { _guest_id: string; _roster_id: string; _wedding_id: string }
         Returns: undefined
       }
-      rsvp_new_personal_code: { Args: never; Returns: string }
+      rsvp_new_personal_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       rsvp_norm: { Args: { _s: string }; Returns: string }
       rsvp_partner_invite_allowed: {
         Args: {

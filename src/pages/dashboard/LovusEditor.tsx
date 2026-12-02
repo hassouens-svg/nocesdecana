@@ -10,6 +10,7 @@ import { InvitationRenderer } from "@/invitations/InvitationRenderer";
 import { lovusThemeOverrides, toWeddingData } from "@/invitations/mapWedding";
 import { INVITATION_FONTS, resolveTheme } from "@/invitations/theme";
 import { PhotoFitDialog } from "@/components/dashboard/PhotoFitDialog";
+import RichTextEditor from "@/components/dashboard/RichTextEditor";
 import { HexColorInput } from "@/components/dashboard/HexColorInput";
 import { LOVUS_LIMITS, LOVUS_SECTIONS, STORY_SHAPES, photoFitOf, resolveLovusContent, resolveLovusOrder, type LovusContent, type LovusSectionId } from "@/invitations/lovusContent";
 import type { InvitationTheme } from "@/invitations/types";
@@ -329,7 +330,7 @@ export function LovusEditorPanel({ embedded, onSaved }: { embedded?: boolean; on
           {Panel({ id: "story", label: "Notre histoire", children: <>
             <p className="text-xs text-foreground/60">Une photo sur le côté (sur ordinateur) et votre petit texte. Sur téléphone, la photo passe au-dessus.</p>
             <Txt label="Titre" value={c.story.title} onChange={(v) => set("story", { title: v })} />
-            <Txt label="Votre histoire" value={c.story.text} onChange={(v) => set("story", { text: v })} area />
+            <div className="block"><span className={lbl}>Votre histoire</span><RichTextEditor value={c.story.text} onChange={(v) => set("story", { text: v })} placeholder="Racontez votre histoire…" minHeight={120} /></div>
             <Photo label="Photo" value={c.story.photo} onChange={(v) => set("story", { photo: v })} upload={upload} hint="Aucune" />
             <div className="grid grid-cols-2 gap-2">
               <label className="block"><span className={lbl}>Forme de la photo</span>

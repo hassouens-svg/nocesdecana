@@ -8,6 +8,7 @@ import { mergePageDraft } from "@/lib/pageDraft";
 import { ENVELOPE_REVEALS, ENVELOPE_CARD_RATIO, envelopeInitials, envelopeNames, envelopeReveal } from "@/lib/envelope";
 import { FitPhoto } from "@/components/public/FitPhoto";
 import { HexColorInput } from "@/components/dashboard/HexColorInput";
+import RichTextEditor from "@/components/dashboard/RichTextEditor";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { useWedding } from "@/hooks/useWedding";
@@ -752,7 +753,7 @@ export default function MyPage() {
           {tab === "content" && (
             <Section title="Contenu principal">
               <Field label="Message d'accueil (court)"><input value={f.welcome_message || ""} onChange={e => setF({ ...f, welcome_message: e.target.value })} className="input" /></Field>
-              <Field label="Notre histoire"><textarea value={f.story_text || ""} onChange={e => setF({ ...f, story_text: e.target.value })} rows={5} className="input" /></Field>
+              <Field label="Notre histoire"><RichTextEditor value={f.story_text || ""} onChange={v => setF({ ...f, story_text: v })} placeholder="Racontez votre histoire… Sélectionnez un mot pour changer sa police, le mettre en gras ou en couleur." /></Field>
               {f.invitation_template && INVITATION_TEMPLATES.some(t => t.id === f.invitation_template) ? <Button asChild variant="outline"><a href="/dashboard/cadeaux">Cadeaux & dons</a></Button> : <><Field label="Don / cagnotte — texte"><input value={f.donation_text || ""} onChange={e => setF({ ...f, donation_text: e.target.value })} className="input" /></Field>
               <Field label="Don — label bouton"><input value={f.donation_button_label || ""} onChange={e => setF({ ...f, donation_button_label: e.target.value })} className="input" /></Field>
               <Field label="Don — URL externe"><input value={f.donation_url || ""} onChange={e => setF({ ...f, donation_url: e.target.value })} className="input" placeholder="https://…" /></Field>

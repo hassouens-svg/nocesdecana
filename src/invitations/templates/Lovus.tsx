@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } fr
 import { ChevronLeft, ChevronRight, ChevronUp, Gift, Heart, X } from "lucide-react";
 import type { TemplateProps } from "../types";
 import { CalendarButton, CountdownBlock, formatWeddingDate, MusicToggle, RsvpForm } from "../sections";
+import RichText from "@/components/RichText";
 import hero1 from "@/assets/lovus/hero-1.jpg";
 import hero2 from "@/assets/lovus/hero-2.jpg";
 import bridePhoto from "@/assets/lovus/bride.jpg";
@@ -261,7 +262,7 @@ function LovusBase({ data, preview, demo, variant, introReady }: TemplateProps &
           )}
           <motion.div {...fade("up", 0.3)} className={`flex-1 text-center ${c.story.photo ? (c.story.side === "right" ? "md:text-right" : "md:text-left") : ""}`}>
             {variant !== 3 && c.story.title && <h2 className="text-[length:calc(40px*var(--lv-fs,1))] md:text-[length:calc(54px*var(--lv-fs,1))] leading-tight" style={{ ...script, color: grey }}>{c.story.title}</h2>}
-            {c.story.text && <p className="mt-5 leading-[1.9] text-[length:calc(15px*var(--lv-fs,1))] whitespace-pre-line">{c.story.text}</p>}
+            {c.story.text && <RichText value={c.story.text} className="mt-5 leading-[1.9] text-[length:calc(15px*var(--lv-fs,1))]" />}
           </motion.div>
         </div>
       </section>

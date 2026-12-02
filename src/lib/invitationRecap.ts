@@ -9,6 +9,7 @@ import { resolveLovusContent, resolveLovusHeroPhotos } from "@/invitations/lovus
 import { siteNames } from "@/lib/envelope";
 import { giftSectionLabel, giftVisible, paymentLabel } from "@/lib/gifts";
 import { applyPdfParts, pdfParts } from "@/lib/pdfParts";
+import { stripRichText } from "@/lib/richText";
 
 export type RecapLink = { label: string; url: string };
 export type RecapPlace = { title: string; name: string; address: string; time: string; mapsUrl: string; photo?: string };
@@ -169,7 +170,7 @@ function buildFullRecap(w: any, guest: RecapGuest | null, cag: any, giftCount: n
   // Other templates: "Ma page" fields.
   const sections: RecapSection[] = [];
   const push = (s: RecapSection | null) => { if (s) sections.push(s); };
-  if (enabled("story") && (w.story_text || https(w.story_image_url))) push({ kind: "story", title: "Notre histoire", text: w.story_text || "", ...(https(w.story_image_url) ? { photo: https(w.story_image_url) } : {}) });
+  if (enabled("story") && (w.story_text || https(w.story_image_url))) push({ kind: "story", title: "Notre histoire", text: stripRichText(w.story_text), ...(https(w.story_image_url) ? { photo: https(w.story_image_url) } : {}) });
   if (w.invitation_quote) push({ kind: "quote", text: w.invitation_quote, author: "" });
   const places: RecapPlace[] = [];
   const venue = (title: string, name?: string, address?: string, time?: string, gps?: string, photo?: string) => {

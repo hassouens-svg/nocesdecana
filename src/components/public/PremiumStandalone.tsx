@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TplProps } from "./PublicTemplates";
 import { LANGS, Lang, tr, formatDateLong, isRtl } from "@/lib/i18n";
+import RichText from "@/components/RichText";
 import floralArch from "@/assets/premium-floral-arch.jpg";
 import mediterraneanScene from "@/assets/premium-mediterranean.jpg";
 import candlelightScene from "@/assets/premium-candlelight.jpg";
@@ -228,9 +229,7 @@ function Candlelight(props: TplProps) {
             {tr("storyTitle", lang)}
           </h2>
           <div style={{ width: 50, height: 1, background: C.gold, margin: "1.8rem auto", opacity: 0.6 }} />
-          <p style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "clamp(1.1rem,2.2vw,1.35rem)", fontWeight: 400, color: C.muted, lineHeight: 2 }}>
-            {wedding.story_text || wedding.welcome_message}
-          </p>
+          <RichText value={wedding.story_text || wedding.welcome_message} style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "clamp(1.1rem,2.2vw,1.35rem)", fontWeight: 400, color: C.muted, lineHeight: 2 }} />
         </section>
       )}
 
@@ -405,9 +404,7 @@ function Editorial(props: TplProps) {
               <h2 style={{ fontFamily: "'Italiana',serif", fontSize: "clamp(2rem,4.5vw,3.5rem)", fontWeight: 400, marginTop: "1rem", marginBottom: "1.5rem", color: C.ink, lineHeight: 1.15 }}>
                 {tr("unforgettable", lang)}
               </h2>
-              <p style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "clamp(1.1rem,2.2vw,1.4rem)", color: C.muted, lineHeight: 1.85, fontWeight: 400 }}>
-                {wedding.story_text || wedding.welcome_message}
-              </p>
+              <RichText value={wedding.story_text || wedding.welcome_message} style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "clamp(1.1rem,2.2vw,1.4rem)", color: C.muted, lineHeight: 1.85, fontWeight: 400 }} />
             </div>
           </div>
         </section>
@@ -585,9 +582,7 @@ function Mediterranean(props: TplProps) {
               {tr("twoSouls", lang)}
             </h2>
             <div style={{ width: 50, height: 2, background: C.primary, marginBottom: "1.5rem" }} />
-            <p style={{ fontSize: "1rem", color: C.muted, lineHeight: 1.95, fontWeight: 300 }}>
-              {wedding.story_text || wedding.welcome_message}
-            </p>
+            <RichText value={wedding.story_text || wedding.welcome_message} style={{ fontSize: "1rem", color: C.muted, lineHeight: 1.95, fontWeight: 300 }} />
             {wedding.dress_code && (
               <p style={{ marginTop: "1.5rem", fontSize: "0.72rem", letterSpacing: "0.18em", textTransform: "uppercase", color: C.accent }}>👗 {tr("dressCode", lang)} : {wedding.dress_code}</p>
             )}

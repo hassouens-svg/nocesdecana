@@ -8,6 +8,7 @@ import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { getTemplate } from "@/lib/templates";
 import { PremiumStandalone } from "./PremiumStandalone";
+import RichText from "@/components/RichText";
 import { useImageBrightness } from "@/hooks/useImageBrightness";
 import { nameFromHex } from "@/lib/colorNames";
 import { AfricanSections } from "./AfricanSections";
@@ -1201,7 +1202,7 @@ export function PublicTemplate(props: TplProps) {
                   </div>
                 );
               })()}
-              <p className="text-lg md:text-xl text-center md:text-left leading-relaxed opacity-90" style={{ fontFamily: headingFont }}>{wedding.story_text || wedding.welcome_message}</p>
+              <RichText value={wedding.story_text || wedding.welcome_message} className="text-lg md:text-xl text-center md:text-left leading-relaxed opacity-90" style={{ fontFamily: headingFont }} />
             </div>
           </div>
         </section>

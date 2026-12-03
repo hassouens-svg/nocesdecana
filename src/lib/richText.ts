@@ -74,6 +74,15 @@ export function sanitizePastedRichText(input?: string | null): string {
   return escapeHtml(text).replace(/\n/g, "<br />");
 }
 
+/** Save as plain text with line breaks when no bold/italic/colour/font styling is used,
+ *  so older cached browsers never display raw <div>/<br /> tags. */
+export function serializeRichTextForSave(input?: string | null): string {
+  const clean = sanitizeRichText(input);
+  if (!clean) return "";
+  const hasStyling = /<(strong|b|em|i|u)\b|\sstyle="/i.test(clean);
+  return hasStyling ? clean : stripRichText(clean);
+}
+
 export function stripRichText(input?: string | null): string {
   if (!input) return "";
   if (!hasRichMarkup(input)) return input;

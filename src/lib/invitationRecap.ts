@@ -145,7 +145,7 @@ function buildFullRecap(w: any, guest: RecapGuest | null, cag: any, giftCount: n
       }
       if (id === "gifts") { push(giftsSection(w, cag, giftCount, origin, c.gifts.title, c.gifts.text)); continue; }
       if (!shown(id)) continue;
-      if (id === "story" && (c.story.text || c.story.photo)) push({ kind: "story", title: c.story.title, text: c.story.text, ...(c.story.photo ? { photo: c.story.photo } : {}) });
+      if (id === "story" && (c.story.text || c.story.photo)) push({ kind: "story", title: c.story.title, text: stripRichText(c.story.text), ...(c.story.photo ? { photo: c.story.photo } : {}) });
       if (id === "quote" && quoteText) push({ kind: "quote", text: quoteText, author: quoteAuthor });
       if (id === "events") {
         if (places.length) push({ kind: "places", title: "Les lieux", places, mapLabel: c.events.map_button || "Voir sur la carte" });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasRichMarkup, sanitizePastedRichText, sanitizeRichText, stripRichText } from "./richText";
+import { hasRichMarkup, sanitizePastedRichText, sanitizeRichText, serializeRichTextForSave, stripRichText } from "./richText";
 
 describe("richText", () => {
   it("preserves bold, color, font-family, font-size and line breaks", () => {
@@ -32,5 +32,17 @@ describe("richText", () => {
   it("extracts plain text with line breaks for PDF", () => {
     expect(stripRichText("<p>Paragraphe 1</p><p><strong>Paragraphe 2</strong></p>")).toBe("Paragraphe 1\nParagraphe 2");
     expect(hasRichMarkup("Texte simple\n\nAvec saut")).toBe(false);
+  });
+
+  it("saves plain text without HTML tags when no formatting is applied", () => {
+    const unstyled = "Marc 10:9<div><br />Tout a commencé en 2020.</div><div><br />Le 13 février 2022.</div>";
+    const saved = serializeRichTextForSave(unstyled);
+    expect(saved).not.toContain("<div");
+    expect(saved).not.toContain("<br");
+    expect(saved).toContain("Tout a commencé en 2020.");
+    expect(saved).toContain("Le 13 février 2022.");
+
+    const styled = '<div><span style="color:#A67C37"><strong>Notre histoire</strong></span></div>';
+    expect(serializeRichTextForSave(styled)).toContain("<strong>Notre histoire</strong>");
   });
 });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ClipboardEvent } from "react";
 import { Bold, Italic, Eraser } from "lucide-react";
-import { hasRichMarkup, sanitizePastedRichText, sanitizeRichText } from "@/lib/richText";
+import { hasRichMarkup, sanitizePastedRichText, sanitizeRichText, serializeRichTextForSave } from "@/lib/richText";
 
 interface RichTextEditorProps {
   value: string;
@@ -62,7 +62,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Écrive
     const el = editorRef.current;
     if (!el) return;
     const raw = el.innerHTML;
-    const clean = raw === "<br>" ? "" : sanitizeRichText(raw);
+    const clean = raw === "<br>" ? "" : serializeRichTextForSave(raw);
     lastHtml.current = clean;
     onChange(clean);
   };

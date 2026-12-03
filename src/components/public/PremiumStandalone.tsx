@@ -688,8 +688,8 @@ export function PremiumStandalone(props: TplProps) {
       <a
         href={`/${slug}/rsvp`}
         style={{
-          position: "fixed", bottom: 16, right: 16, zIndex: 50,
-          padding: "0.85rem 1.4rem", background: primary, color: "#fff",
+          position: "fixed", bottom: "max(1.25rem, env(safe-area-inset-bottom))", right: 16, zIndex: 50,
+          padding: "0.65rem 1.15rem", borderRadius: 9999, background: primary, color: "#fff",
           fontSize: "0.7rem", letterSpacing: "0.25em", textTransform: "uppercase",
           textDecoration: "none", boxShadow: "0 8px 24px rgba(0,0,0,0.25)",
         }}

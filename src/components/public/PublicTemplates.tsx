@@ -483,7 +483,7 @@ function Guestbook({ entries, onSubmit, name, setName, msg, setMsg, primary, acc
 
 function FloatingRsvp({ wedding, primary }: any) {
   return (
-    <Link to={`/${wedding.slug}/rsvp`} className="fixed bottom-4 right-4 z-50 px-6 py-3 text-xs tracking-widest uppercase text-white shadow-lg hover:opacity-90 transition-opacity" style={{ backgroundColor: primary }}>
+    <Link to={`/${wedding.slug}/rsvp`} className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-50 px-4 py-2.5 sm:px-6 sm:py-3 rounded-full text-xs tracking-widest uppercase text-white shadow-lg hover:opacity-90 transition-opacity" style={{ backgroundColor: primary }}>
       <Mail className="w-4 h-4 inline mr-2" /> S'inscrire
     </Link>
   );

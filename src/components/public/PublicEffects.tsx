@@ -119,12 +119,14 @@ export function PublicEffects({
 function makeParticles(n: number) {
   const arr: { left: number; duration: number; delay: number; size: number; opacity: number }[] = [];
   for (let i = 0; i < n; i++) {
+    // Keep particles near the left/right edges so they never obscure centered text on mobile
+    const onLeft = i % 2 === 0;
     arr.push({
-      left: Math.random() * 100,
+      left: onLeft ? Math.random() * 12 : 88 + Math.random() * 12,
       duration: 8 + Math.random() * 14,
       delay: -Math.random() * 20,
-      size: 10 + Math.random() * 22,
-      opacity: 0.35 + Math.random() * 0.5,
+      size: 10 + Math.random() * 16,
+      opacity: 0.2 + Math.random() * 0.28,
     });
   }
   return arr;

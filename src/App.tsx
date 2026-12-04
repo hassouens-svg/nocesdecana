@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,68 +7,77 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TourProvider } from "@/components/tour/TourContext";
-import Landing from "./pages/Landing";
-import Inscription from "./pages/Inscription";
-import PlannerSpace from "./pages/PlannerSpace";
-import Connexion from "./pages/Connexion";
-import MotDePasseOublie from "./pages/MotDePasseOublie";
-import ResetPassword from "./pages/ResetPassword";
-import Onboarding from "./pages/Onboarding";
-import WeddingPage from "./pages/WeddingPage";
-import RsvpPage from "./pages/RsvpPage";
-import RsvpConfirmation from "./pages/RsvpConfirmation";
-import InvitePage from "./pages/InvitePage";
-import InvitationV2Page from "./pages/InvitationV2Page";
-import PhotoUpload from "./pages/PhotoUpload";
-import SouvenirsIndex from "./pages/SouvenirsIndex";
-import SouvenirsFeed from "./pages/SouvenirsFeed";
-import VendorSignup from "./pages/VendorSignup";
-import VendorsDirectory from "./pages/VendorsDirectory";
-import TeamPage from "./pages/TeamPage";
-import AdminVendorSubmissions from "./pages/admin/AdminVendorSubmissions";
-import TeamMemberPage from "./pages/TeamMemberPage";
-import TeamPublicPage from "./pages/TeamPublicPage";
-import NotFound from "./pages/NotFound";
-import Unsubscribe from "./pages/Unsubscribe";
-import CheckinPage from "./pages/CheckinPage";
-import DashboardHome from "./pages/dashboard/Home";
-import Guests from "./pages/dashboard/Guests";
-import Tasks from "./pages/dashboard/Tasks";
-import Budget from "./pages/dashboard/Budget";
-import Menus from "./pages/dashboard/Menus";
-import Vendors from "./pages/dashboard/Vendors";
-import MyVendors from "./pages/dashboard/MyVendors";
-import MyPage from "./pages/dashboard/MyPage";
-import Gallery from "./pages/dashboard/Gallery";
-import TablePage from "./pages/TablePage";
-import Envelope from "./pages/dashboard/Envelope";
-import InvitationSetup from "./pages/dashboard/InvitationSetup";
-import InvitationTemplatePreview from "./pages/InvitationTemplatePreview";
-import InvitationTemplates from "./pages/dashboard/InvitationTemplates";
-import LovusEditor from "./pages/dashboard/LovusEditor";
-import Moodboard from "./pages/dashboard/Moodboard";
-import Journal from "./pages/dashboard/Journal";
-import Gifts from "./pages/dashboard/Gifts";
-import SeatingPlan from "./pages/dashboard/SeatingPlan";
-import Settings from "./pages/dashboard/Settings";
-import Guestbook from "./pages/dashboard/Guestbook";
-import Guides from "./pages/dashboard/Guides";
-import Timelines from "./pages/dashboard/Timelines";
-import MeetingMinutes from "./pages/dashboard/MeetingMinutes";
-import AdminLogin from "./pages/admin/AdminLogin";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminWeddings from "./pages/admin/AdminWeddings";
-import AdminWeddingDetail from "./pages/admin/AdminWeddingDetail";
-import AdminAccounts from "./pages/admin/AdminAccounts";
-import AdminConfig from "./pages/admin/AdminConfig";
-import AdminVendors from "./pages/admin/AdminVendors";
-import AdminMessages from "./pages/admin/AdminMessages";
-import AdminFeatures from "./pages/admin/AdminFeatures";
-import AdminStats from "./pages/admin/AdminStats";
-import AdminCallRequests from "./pages/admin/AdminCallRequests";
-import { HelpChat } from "./components/guides/HelpChat";
 import { showSiteHelpers } from "./lib/siteHelpers";
 import { HelpersToggle, useHelpersHidden } from "./components/guides/HelpersToggle";
+import { FeatureGate } from "./components/dashboard/FeatureGate";
+
+// Each screen is loaded only when it is opened. Guests who open an invitation
+// must not have to download the dashboard, the admin area, the 3D plan de table,
+// the PDF exporters or the AI chat before seeing their invitation.
+const Landing = lazy(() => import("./pages/Landing"));
+const Inscription = lazy(() => import("./pages/Inscription"));
+const PlannerSpace = lazy(() => import("./pages/PlannerSpace"));
+const Connexion = lazy(() => import("./pages/Connexion"));
+const MotDePasseOublie = lazy(() => import("./pages/MotDePasseOublie"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Onboarding = lazy(() => import("./pages/Onboarding"));
+const WeddingPage = lazy(() => import("./pages/WeddingPage"));
+const RsvpPage = lazy(() => import("./pages/RsvpPage"));
+const RsvpConfirmation = lazy(() => import("./pages/RsvpConfirmation"));
+const InvitePage = lazy(() => import("./pages/InvitePage"));
+const InvitationV2Page = lazy(() => import("./pages/InvitationV2Page"));
+const PhotoUpload = lazy(() => import("./pages/PhotoUpload"));
+const SouvenirsIndex = lazy(() => import("./pages/SouvenirsIndex"));
+const SouvenirsFeed = lazy(() => import("./pages/SouvenirsFeed"));
+const VendorSignup = lazy(() => import("./pages/VendorSignup"));
+const VendorsDirectory = lazy(() => import("./pages/VendorsDirectory"));
+const TeamPage = lazy(() => import("./pages/TeamPage"));
+const AdminVendorSubmissions = lazy(() => import("./pages/admin/AdminVendorSubmissions"));
+const TeamMemberPage = lazy(() => import("./pages/TeamMemberPage"));
+const TeamPublicPage = lazy(() => import("./pages/TeamPublicPage"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
+const CheckinPage = lazy(() => import("./pages/CheckinPage"));
+const DashboardHome = lazy(() => import("./pages/dashboard/Home"));
+const Guests = lazy(() => import("./pages/dashboard/Guests"));
+const Tasks = lazy(() => import("./pages/dashboard/Tasks"));
+const Budget = lazy(() => import("./pages/dashboard/Budget"));
+const Menus = lazy(() => import("./pages/dashboard/Menus"));
+const Vendors = lazy(() => import("./pages/dashboard/Vendors"));
+const MyVendors = lazy(() => import("./pages/dashboard/MyVendors"));
+const MyPage = lazy(() => import("./pages/dashboard/MyPage"));
+const Gallery = lazy(() => import("./pages/dashboard/Gallery"));
+const TablePage = lazy(() => import("./pages/TablePage"));
+const Envelope = lazy(() => import("./pages/dashboard/Envelope"));
+const InvitationSetup = lazy(() => import("./pages/dashboard/InvitationSetup"));
+const InvitationTemplatePreview = lazy(() => import("./pages/InvitationTemplatePreview"));
+const InvitationTemplates = lazy(() => import("./pages/dashboard/InvitationTemplates"));
+const LovusEditor = lazy(() => import("./pages/dashboard/LovusEditor"));
+const Moodboard = lazy(() => import("./pages/dashboard/Moodboard"));
+const Journal = lazy(() => import("./pages/dashboard/Journal"));
+const Gifts = lazy(() => import("./pages/dashboard/Gifts"));
+const SeatingPlan = lazy(() => import("./pages/dashboard/SeatingPlan"));
+const Settings = lazy(() => import("./pages/dashboard/Settings"));
+const Guestbook = lazy(() => import("./pages/dashboard/Guestbook"));
+const Guides = lazy(() => import("./pages/dashboard/Guides"));
+const Timelines = lazy(() => import("./pages/dashboard/Timelines"));
+const MeetingMinutes = lazy(() => import("./pages/dashboard/MeetingMinutes"));
+const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminWeddings = lazy(() => import("./pages/admin/AdminWeddings"));
+const AdminWeddingDetail = lazy(() => import("./pages/admin/AdminWeddingDetail"));
+const AdminAccounts = lazy(() => import("./pages/admin/AdminAccounts"));
+const AdminConfig = lazy(() => import("./pages/admin/AdminConfig"));
+const AdminVendors = lazy(() => import("./pages/admin/AdminVendors"));
+const AdminMessages = lazy(() => import("./pages/admin/AdminMessages"));
+const AdminFeatures = lazy(() => import("./pages/admin/AdminFeatures"));
+const AdminStats = lazy(() => import("./pages/admin/AdminStats"));
+const AdminCallRequests = lazy(() => import("./pages/admin/AdminCallRequests"));
+
+// The assistant and the contact panel are only for platform pages: loading them
+// on demand keeps the AI chat library out of the invitation download.
+const HelpChat = lazy(() => import("./components/guides/HelpChat").then((m) => ({ default: m.HelpChat })));
+const ContactSupport = lazy(() => import("./components/guides/ContactSupport").then((m) => ({ default: m.ContactSupport })));
 
 /** Help chat + support on platform pages only — never on what wedding guests see. */
 function SiteHelpers() {
@@ -76,15 +85,13 @@ function SiteHelpers() {
   const [hidden, setHidden] = useHelpersHidden();
   if (!showSiteHelpers(pathname)) return null;
   return (
-    <>
+    <Suspense fallback={null}>
       <HelpChat launcherHidden={hidden} />
       <ContactSupport launcherHidden={hidden} />
       <HelpersToggle hidden={hidden} onToggle={() => setHidden(!hidden)} />
-    </>
+    </Suspense>
   );
 }
-import { ContactSupport } from "./components/guides/ContactSupport";
-import { FeatureGate } from "./components/dashboard/FeatureGate";
 
 const queryClient = new QueryClient();
 
@@ -118,6 +125,20 @@ function AnalyticsTracker() {
   return null;
 }
 
+/** Shown while the screen that was asked for is being downloaded. */
+function ScreenLoader() {
+  return (
+    <div className="min-h-screen flex flex-col gap-3 items-center justify-center bg-ivory">
+      <div
+        role="status"
+        aria-label="Chargement"
+        className="w-6 h-6 rounded-full border-2 border-gold-dark/25 border-t-gold-dark animate-spin"
+      />
+      <p className="text-sm text-muted-foreground">Chargement…</p>
+    </div>
+  );
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -127,6 +148,7 @@ const App = () => (
         <TourProvider>
         <RecoveryRedirect />
         <AnalyticsTracker />
+        <Suspense fallback={<ScreenLoader />}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/inscription" element={<Inscription />} />
@@ -190,6 +212,7 @@ const App = () => (
           <Route path="/:slug/table" element={<TablePage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
         {/* Assistant IA + contact : disponibles sur tout le site */}
         <SiteHelpers />
         </TourProvider>

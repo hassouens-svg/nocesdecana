@@ -15,6 +15,8 @@ import { InvitationRenderer } from "@/invitations/InvitationRenderer";
 import { lovusThemeOverrides, toWeddingData } from "@/invitations/mapWedding";
 import logoNDC from "@/assets/logo-noces-de-cana.png";
 import { withSiteNames } from "@/lib/envelope";
+import { Button } from "@/components/ui/button";
+import { publicInvitationRequest } from "@/lib/publicInvitationRequest";
 
 const ENVELOPE_STYLES: Record<string, any> = {
   "kraft":        { bg: "#C8A87A", flap: "#B59565", accent: "#5C4732" },
@@ -32,6 +34,8 @@ export default function WeddingPage() {
   const [wedding, setWedding] = useState<any>(null);
   const [envelope, setEnvelope] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [unlocked, setUnlocked] = useState(false);
   const [pwd, setPwd] = useState("");
   const [pwdError, setPwdError] = useState("");
@@ -44,8 +48,16 @@ export default function WeddingPage() {
 
   useEffect(() => {
     if (!slug) return;
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(false);
+    setUnlocked(false);
+    setShowEnvelope(false);
     (async () => {
-      const { data: w } = await (supabase as any).rpc("get_public_wedding", { _slug: slug }) as { data: any };
+      try {
+      const w = await publicInvitationRequest<any>((signal) =>
+        (supabase as any).rpc("get_public_wedding", { _slug: slug }).abortSignal(signal));
+      if (cancelled) return;
       // Apply template override (preview mode) — does not persist
       if (w && templateOverride) {
         const tpl = getTemplate(templateOverride);
@@ -54,24 +66,38 @@ export default function WeddingPage() {
         w.secondary_color = tpl.palette.secondary;
         w.font_pair = tpl.fontPair;
       }
-      setWedding(withSiteNames(w));
       if (w) {
         // page_password is no longer returned to anon SELECT. Ask the server if a password is required.
-        const { data: requiresPwd } = await (supabase as any).rpc("wedding_requires_password", { _slug: slug });
-        if (!requiresPwd) setUnlocked(true);
         // L'enveloppe élégante s'affiche par défaut pour les invités, sauf si explicitement désactivée (?intro=0)
         const wantsEnvelope = introOverride !== "0" && (introOverride === "1" || w.envelope_intro_enabled !== false);
+        // Optional envelope settings must not hold up the invitation on slow networks.
+        const [requiresPwd, envRows] = await Promise.all([
+          publicInvitationRequest<boolean>((signal) =>
+            (supabase as any).rpc("wedding_requires_password", { _slug: slug }).abortSignal(signal)),
+          wantsEnvelope ? publicInvitationRequest<any>((signal) =>
+            supabase.rpc("get_public_envelope", { _wedding_id: w.id }).abortSignal(signal),
+            { timeoutMs: 4000, attempts: 1 }).catch(() => null) : Promise.resolve(null),
+        ]);
+        if (cancelled) return;
+        // A failed/invalid password check must never silently unlock a protected invitation.
+        if (typeof requiresPwd !== "boolean") throw new Error("Password check unavailable");
+        setUnlocked(!requiresPwd);
         if (wantsEnvelope) {
-          const { data: envRows } = await supabase.rpc("get_public_envelope", { _wedding_id: w.id });
           const e = Array.isArray(envRows) ? envRows[0] : envRows;
           // Show even with a placeholder if not yet configured (so preview always works)
           setEnvelope(e || { style: "ivory-gold", message: "" });
           setShowEnvelope(true);
         }
       }
-      setLoading(false);
+      setWedding(withSiteNames(w));
+      } catch {
+        if (!cancelled) setLoadError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
-  }, [slug, introOverride, templateOverride]);
+    return () => { cancelled = true; };
+  }, [slug, introOverride, templateOverride, loadAttempt]);
 
   useEffect(() => {
     if (!wedding || !unlocked) return;
@@ -101,7 +127,14 @@ export default function WeddingPage() {
     : "Découvrez notre site de mariage et confirmez votre présence.";
   useDocumentMeta({ title: ogTitle, description: ogDesc, image: ogImage });
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-ivory"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /></div>;
+  if (loading) return <div className="min-h-screen flex flex-col gap-3 items-center justify-center bg-ivory"><Loader2 className="w-6 h-6 animate-spin text-gold-dark" /><p role="status" className="text-sm text-muted-foreground">Ouverture de votre invitation…</p></div>;
+  if (loadError) return (
+    <div className="min-h-screen flex flex-col gap-4 items-center justify-center bg-ivory text-center px-6">
+      <h1 className="display text-2xl">L’invitation n’a pas pu se charger</h1>
+      <p role="alert" className="text-sm text-muted-foreground max-w-md">Le service ne répond pas pour le moment. Réessayez ; si cela persiste, ouvrez ce lien dans Safari ou Chrome, ou essayez une autre connexion.</p>
+      <Button onClick={() => setLoadAttempt(attempt => attempt + 1)}>Réessayer</Button>
+    </div>
+  );
   if (!wedding) return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-ivory text-center px-6">
       <div className="display text-3xl mb-3">Page introuvable</div>

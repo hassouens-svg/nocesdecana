@@ -24,4 +24,4 @@
 - [x] Fiche invité : situation + autorisation d'inviter son conjoint·e ; message spécial sur la réponse ; lien couple et fusion avec la fiche « Femme de X ».
 
 # Demande du 29 déc.
-- [ ] Publier la dernière version du site sur nocesdecana.app.
+- [ ] Publier la dernière version du site sur nocesdecana.app. — bloqué : backend Lovable Cloud en pause, 0 crédit Cloud disponible dans le workspace.
